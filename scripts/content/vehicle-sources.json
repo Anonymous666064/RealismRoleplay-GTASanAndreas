@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "description": "Inspected public Noclip San Andreas vehicle resources; hashes identify this dataset, not retail authenticity.",
+  "resources": [
+    {
+      "url": "https://z.noclip.website/GrandTheftAutoSanAndreas/models/generic/vehicle.txd",
+      "path": "vehicles/vehicle.txd",
+      "bytes": 1360296,
+      "sha256": "71f6557a304e49521c44f8111736f69bd958b84477e8296403975c03824e951f"
+    },
+    {
+      "url": "https://z.noclip.website/GrandTheftAutoSanAndreas/data/carcols.dat",
+      "path": "vehicles/carcols.dat",
+      "bytes": 15361,
+      "sha256": "4d43183de25aeb1b02ceb370883ac4ea8bbd3fc3fb9167418f8fbfd005ea7219"
+    },
+    {
+      "url": "https://z.noclip.website/GrandTheftAutoSanAndreas/data/vehicles.ide",
+      "path": "vehicles/vehicles.ide",
+      "bytes": 21093,
+      "sha256": "2d70455cda1ed89da9cc1a995ccb2539899b84360a2411c887d88617365ead37"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Google61/gta3sa.app/67f70cb72eb207aeca650ea9e8c10b0e7dda166a/handling.cfg",
+      "path": "vehicles/handling.cfg",
+      "bytes": 64016,
+      "sha256": "a5ef88e13ae32fa3acfaaf57d60a5514a934ae3213fc3373fb3e10dfc4ae5c49"
+    },
+    {
+      "url": "https://z.noclip.website/GrandTheftAutoSanAndreas/data/carmods.dat",
+      "path": "vehicles/carmods.dat",
+      "bytes": 9110,
+      "sha256": "64f8811b676094f62157272e41f8ccf017082ca31993f2ec8ac4dc29e731d40f"
+    }
+  ]
+}

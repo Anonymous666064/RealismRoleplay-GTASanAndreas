@@ -1,0 +1,1571 @@
+{
+  "date": "2026-12-15",
+  "ryder": [
+    {
+      "intro2Before": {
+        "cash": 350,
+        "hairdressing": 0,
+        "food": 0,
+        "passes": 1,
+        "respect": 3,
+        "control": true,
+        "area": 0,
+        "missionRunning": false,
+        "storyStage": 1,
+        "sweetContact": false
+      },
+      "intro2HealthCue": {
+        "shown": 176,
+        "hidden": 188,
+        "wrongPhase": 0,
+        "cleared": true,
+        "meals": [
+          {
+            "before": {
+              "health": 83.5777587890625,
+              "limit": 100,
+              "hours": 3,
+              "credit": 0,
+              "fat": 200,
+              "meals": 0,
+              "cash": 300
+            },
+            "after": {
+              "health": 99.5777587890625,
+              "limit": 100,
+              "hours": 0,
+              "credit": 16,
+              "fat": 202,
+              "meals": 1,
+              "cash": 298
+            }
+          }
+        ]
+      },
+      "intro2After": {
+        "cash": 298,
+        "hairdressing": 50,
+        "food": 2,
+        "passes": 2,
+        "respect": 6,
+        "control": true,
+        "area": 0,
+        "missionRunning": false,
+        "storyStage": 2,
+        "sweetContact": true
+      },
+      "passed": "INTRO_2",
+      "teleports": 0,
+      "skipped": [],
+      "gaveUp": [],
+      "pageErrors": [],
+      "terrainWarnings": [],
+      "checkpoint": {
+        "stage": 2,
+        "before": {
+          "textures": [
+            3139216588,
+            35494100,
+            681234315,
+            862081726,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "models": [
+            3139216588,
+            1855579351,
+            0,
+            1788110135,
+            2195962223,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "purchased": [
+            35494100,
+            2218
+          ],
+          "counters": {
+            "14": 0,
+            "20": 2,
+            "30": 0,
+            "31": 50,
+            "62": 52,
+            "66": 50,
+            "80": 0,
+            "200": 1
+          }
+        },
+        "restored": {
+          "textures": [
+            3139216588,
+            35494100,
+            681234315,
+            862081726,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "models": [
+            3139216588,
+            1855579351,
+            0,
+            1788110135,
+            2195962223,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "purchased": [
+            35494100,
+            2218
+          ],
+          "counters": {
+            "14": 0,
+            "20": 2,
+            "30": 0,
+            "31": 50,
+            "62": 52,
+            "66": 50,
+            "80": 0,
+            "200": 1
+          }
+        }
+      }
+    },
+    {
+      "intro2Before": {
+        "cash": 350,
+        "hairdressing": 0,
+        "food": 0,
+        "passes": 1,
+        "respect": 3,
+        "control": true,
+        "area": 0,
+        "missionRunning": false,
+        "storyStage": 1,
+        "sweetContact": false
+      },
+      "intro2HealthCue": {
+        "shown": 180,
+        "hidden": 184,
+        "wrongPhase": 0,
+        "cleared": true,
+        "meals": [
+          {
+            "before": {
+              "health": 83.7384033203125,
+              "limit": 100,
+              "hours": 3,
+              "credit": 0,
+              "fat": 200,
+              "meals": 0,
+              "cash": 300
+            },
+            "after": {
+              "health": 99.7384033203125,
+              "limit": 100,
+              "hours": 0,
+              "credit": 16,
+              "fat": 202,
+              "meals": 1,
+              "cash": 298
+            }
+          }
+        ]
+      },
+      "intro2After": {
+        "cash": 298,
+        "hairdressing": 50,
+        "food": 2,
+        "passes": 2,
+        "respect": 6,
+        "control": true,
+        "area": 0,
+        "missionRunning": false,
+        "storyStage": 2,
+        "sweetContact": true
+      },
+      "passed": "INTRO_2",
+      "teleports": 0,
+      "skipped": [],
+      "gaveUp": [],
+      "pageErrors": [],
+      "terrainWarnings": [
+        {
+          "sample": 353,
+          "message": "Terrain window installed without support confirmation: The new terrain obstructs the current player position."
+        }
+      ],
+      "checkpoint": {
+        "stage": 2,
+        "before": {
+          "textures": [
+            3139216588,
+            35494100,
+            681234315,
+            862081726,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "models": [
+            3139216588,
+            1855579351,
+            0,
+            1788110135,
+            2195962223,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "purchased": [
+            35494100,
+            2218
+          ],
+          "counters": {
+            "14": 0,
+            "20": 2,
+            "30": 0,
+            "31": 50,
+            "62": 52,
+            "66": 50,
+            "80": 0,
+            "200": 1
+          }
+        },
+        "restored": {
+          "textures": [
+            3139216588,
+            35494100,
+            681234315,
+            862081726,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "models": [
+            3139216588,
+            1855579351,
+            0,
+            1788110135,
+            2195962223,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "purchased": [
+            35494100,
+            2218
+          ],
+          "counters": {
+            "14": 0,
+            "20": 2,
+            "30": 0,
+            "31": 50,
+            "62": 52,
+            "66": 50,
+            "80": 0,
+            "200": 1
+          }
+        }
+      }
+    },
+    {
+      "intro2Before": {
+        "cash": 350,
+        "hairdressing": 0,
+        "food": 0,
+        "passes": 1,
+        "respect": 3,
+        "control": true,
+        "area": 0,
+        "missionRunning": false,
+        "storyStage": 1,
+        "sweetContact": false
+      },
+      "intro2HealthCue": {
+        "shown": 178,
+        "hidden": 186,
+        "wrongPhase": 0,
+        "cleared": true,
+        "meals": [
+          {
+            "before": {
+              "health": 83.57428741455078,
+              "limit": 100,
+              "hours": 3,
+              "credit": 0,
+              "fat": 200,
+              "meals": 0,
+              "cash": 300
+            },
+            "after": {
+              "health": 99.57428741455078,
+              "limit": 100,
+              "hours": 0,
+              "credit": 16,
+              "fat": 202,
+              "meals": 1,
+              "cash": 298
+            }
+          }
+        ]
+      },
+      "intro2After": {
+        "cash": 298,
+        "hairdressing": 50,
+        "food": 2,
+        "passes": 2,
+        "respect": 6,
+        "control": true,
+        "area": 0,
+        "missionRunning": false,
+        "storyStage": 2,
+        "sweetContact": true
+      },
+      "passed": "INTRO_2",
+      "teleports": 0,
+      "skipped": [],
+      "gaveUp": [],
+      "pageErrors": [],
+      "terrainWarnings": [],
+      "checkpoint": {
+        "stage": 2,
+        "before": {
+          "textures": [
+            3139216588,
+            35494100,
+            681234315,
+            862081726,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "models": [
+            3139216588,
+            1855579351,
+            0,
+            1788110135,
+            2195962223,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "purchased": [
+            35494100,
+            2218
+          ],
+          "counters": {
+            "14": 0,
+            "20": 2,
+            "30": 0,
+            "31": 50,
+            "62": 52,
+            "66": 50,
+            "80": 0,
+            "200": 1
+          }
+        },
+        "restored": {
+          "textures": [
+            3139216588,
+            35494100,
+            681234315,
+            862081726,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "models": [
+            3139216588,
+            1855579351,
+            0,
+            1788110135,
+            2195962223,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "purchased": [
+            35494100,
+            2218
+          ],
+          "counters": {
+            "14": 0,
+            "20": 2,
+            "30": 0,
+            "31": 50,
+            "62": 52,
+            "66": 50,
+            "80": 0,
+            "200": 1
+          }
+        }
+      }
+    }
+  ],
+  "trials": {
+    "balanced": {
+      "before": {
+        "staged": {
+          "health": 50,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "buy 25": {
+          "health": 90,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 250,
+          "meals": 25,
+          "cash": 4750
+        },
+        "end": {
+          "health": 90,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 260,
+          "meals": 26,
+          "cash": 4740
+        }
+      },
+      "after": {
+        "staged": {
+          "health": 50,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 0,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "buy 25": {
+          "health": 90,
+          "hours": 0,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 1000,
+          "fat": 200,
+          "food": 250,
+          "meals": 25,
+          "cash": 4750
+        },
+        "end": {
+          "health": 90,
+          "hours": 0,
+          "healthStat": 589,
+          "limit": 103,
+          "credit": 0,
+          "fat": 200,
+          "food": 260,
+          "meals": 26,
+          "cash": 4740
+        }
+      }
+    },
+    "clockControl": {
+      "before": {
+        "staged": {
+          "health": 50,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "end": {
+          "health": 50,
+          "hours": 52,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 125,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        }
+      },
+      "after": {
+        "staged": {
+          "health": 50,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 0,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "end": {
+          "health": 50,
+          "hours": 52,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 0,
+          "fat": 125,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        }
+      }
+    },
+    "clockMeal": {
+      "before": {
+        "staged": {
+          "health": 50,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "after": {
+          "health": 70,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 2,
+          "meals": 1,
+          "cash": 4998
+        },
+        "end": {
+          "health": 70,
+          "hours": 52,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 125,
+          "food": 2,
+          "meals": 1,
+          "cash": 4998
+        }
+      },
+      "after": {
+        "staged": {
+          "health": 50,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 0,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "after": {
+          "health": 70,
+          "hours": 36,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 20,
+          "fat": 200,
+          "food": 2,
+          "meals": 1,
+          "cash": 4998
+        },
+        "end": {
+          "health": 70,
+          "hours": 41,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 20,
+          "fat": 200,
+          "food": 2,
+          "meals": 1,
+          "cash": 4998
+        }
+      }
+    },
+    "cursor": {
+      "before": {
+        "staged": {
+          "health": 50,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "after": {
+          "health": 90,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 5,
+          "meals": 1,
+          "cash": 4995
+        },
+        "end": {
+          "health": 90,
+          "hours": 52,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 125,
+          "food": 5,
+          "meals": 1,
+          "cash": 4995
+        }
+      },
+      "after": {
+        "staged": {
+          "health": 50,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 0,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "after": {
+          "health": 90,
+          "hours": 27,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 40,
+          "fat": 200,
+          "food": 5,
+          "meals": 1,
+          "cash": 4995
+        },
+        "end": {
+          "health": 90,
+          "hours": 32,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 40,
+          "fat": 200,
+          "food": 5,
+          "meals": 1,
+          "cash": 4995
+        }
+      }
+    },
+    "drinkLong": {
+      "before": {
+        "staged": {
+          "health": 50,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "after": {
+          "health": 50,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 4999
+        },
+        "end": {
+          "health": 85,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 4999
+        }
+      },
+      "after": {
+        "staged": {
+          "health": 50,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 0,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "after": {
+          "health": 50,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 0,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 4999
+        },
+        "end": {
+          "health": 85,
+          "hours": 36,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 5,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 4999
+        }
+      }
+    },
+    "drinkMax": {
+      "before": {
+        "staged": {
+          "health": 100,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "after": {
+          "health": 100,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 4999
+        },
+        "end": {
+          "health": 100,
+          "hours": 0,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 202.5,
+          "food": 0,
+          "meals": 0,
+          "cash": 4999
+        }
+      },
+      "after": {
+        "staged": {
+          "health": 100,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 0,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "after": {
+          "health": 100,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 0,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 4999
+        },
+        "end": {
+          "health": 100,
+          "hours": 0,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 0,
+          "fat": 202.5,
+          "food": 0,
+          "meals": 0,
+          "cash": 4999
+        }
+      }
+    },
+    "drinkNear": {
+      "before": {
+        "staged": {
+          "health": 95,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "after": {
+          "health": 95,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 4999
+        },
+        "end": {
+          "health": 100,
+          "hours": 0,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 4999
+        }
+      },
+      "after": {
+        "staged": {
+          "health": 95,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 0,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "after": {
+          "health": 95,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 0,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 4999
+        },
+        "end": {
+          "health": 100,
+          "hours": 0,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 5,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 4999
+        }
+      }
+    },
+    "fractional": {
+      "before": {
+        "staged": {
+          "health": 50,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "buy 25": {
+          "health": 100,
+          "hours": 0,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 209.375,
+          "food": 125,
+          "meals": 25,
+          "cash": 4875
+        },
+        "end": {
+          "health": 100,
+          "hours": 0,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 209.75,
+          "food": 130,
+          "meals": 26,
+          "cash": 4870
+        }
+      },
+      "after": {
+        "staged": {
+          "health": 50,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 0,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "buy 25": {
+          "health": 99.75,
+          "hours": 0,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 975,
+          "fat": 212.5,
+          "food": 125,
+          "meals": 25,
+          "cash": 4875
+        },
+        "end": {
+          "health": 99.75,
+          "hours": 0,
+          "healthStat": 589,
+          "limit": 103,
+          "credit": 0,
+          "fat": 213,
+          "food": 130,
+          "meals": 26,
+          "cash": 4870
+        }
+      }
+    },
+    "menuHealth": {
+      "before": {
+        "staged": {
+          "health": 50,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "after": {
+          "health": 100,
+          "hours": 0,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 210,
+          "food": 10,
+          "meals": 1,
+          "cash": 4990
+        },
+        "end": {
+          "health": 100,
+          "hours": 5,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 210,
+          "food": 10,
+          "meals": 1,
+          "cash": 4990
+        }
+      },
+      "after": {
+        "staged": {
+          "health": 50,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 0,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "after": {
+          "health": 100,
+          "hours": 0,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 50,
+          "fat": 210,
+          "food": 10,
+          "meals": 1,
+          "cash": 4990
+        },
+        "end": {
+          "health": 100,
+          "hours": 5,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 50,
+          "fat": 210,
+          "food": 10,
+          "meals": 1,
+          "cash": 4990
+        }
+      }
+    },
+    "threshold": {
+      "before": {
+        "staged": {
+          "health": 50,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "buy 25": {
+          "health": 90,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 125,
+          "meals": 25,
+          "cash": 4875
+        },
+        "end": {
+          "health": 90,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "fat": 200,
+          "food": 130,
+          "meals": 26,
+          "cash": 4870
+        }
+      },
+      "after": {
+        "staged": {
+          "health": 50,
+          "hours": 47,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 0,
+          "fat": 200,
+          "food": 0,
+          "meals": 0,
+          "cash": 5000
+        },
+        "buy 25": {
+          "health": 90,
+          "hours": 0,
+          "healthStat": 569,
+          "limit": 100,
+          "credit": 1000,
+          "fat": 200,
+          "food": 125,
+          "meals": 25,
+          "cash": 4875
+        },
+        "end": {
+          "health": 90,
+          "hours": 0,
+          "healthStat": 589,
+          "limit": 103,
+          "credit": 0,
+          "fat": 200,
+          "food": 130,
+          "meals": 26,
+          "cash": 4870
+        }
+      }
+    }
+  },
+  "mobileGrid": {
+    "stock": "160bb382fcc3daff9af3bebd6f1076bdeab1c6cfda86cb1771042f69b9ecc89a",
+    "threshold": "e0a6ba816399ae2861e0e42fda0a35a60bd3c61448bab194fe2506cfbc92bbf3",
+    "solid": "0725e06a4b82a96b935e45d2296e9c1541f32fcef793129ce9ab4854c096a8ea"
+  },
+  "gymVisits": [
+    {
+      "choices": [
+        "bmyst",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "atEntry": [
+        [
+          "bmyst",
+          0
+        ],
+        [
+          "sfypro",
+          0
+        ],
+        [
+          "bmotr1",
+          0
+        ],
+        [
+          "bmydj",
+          0
+        ],
+        null,
+        null,
+        null,
+        null
+      ],
+      "count": 2,
+      "created": 1,
+      "active": 1
+    },
+    {
+      "choices": [
+        "bmyst",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "atEntry": [
+        [
+          "bmyst",
+          0
+        ],
+        [
+          "bmotr1",
+          0
+        ],
+        [
+          "sfypro",
+          0
+        ],
+        [
+          "bfypro",
+          0
+        ],
+        null,
+        null,
+        null,
+        null
+      ],
+      "count": 2,
+      "created": 1,
+      "active": 1
+    },
+    {
+      "choices": [
+        "bmyst",
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "atEntry": [
+        [
+          "bmyst",
+          0
+        ],
+        [
+          "sfypro",
+          0
+        ],
+        [
+          "bmycr",
+          0
+        ],
+        [
+          "bmotr1",
+          0
+        ],
+        null,
+        null,
+        null,
+        null
+      ],
+      "count": 2,
+      "created": 1,
+      "active": 1
+    },
+    {
+      "choices": [
+        "bmyst",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "atEntry": [
+        [
+          "bmyst",
+          0
+        ],
+        [
+          "bmotr1",
+          0
+        ],
+        [
+          "bmydj",
+          0
+        ],
+        [
+          "sfypro",
+          0
+        ],
+        null,
+        null,
+        null,
+        null
+      ],
+      "count": 2,
+      "created": 1,
+      "active": 1
+    },
+    {
+      "choices": [
+        "bmyst",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "atEntry": [
+        [
+          "bmyst",
+          0
+        ],
+        [
+          "bmotr1",
+          0
+        ],
+        [
+          "bmycr",
+          0
+        ],
+        [
+          "bmydj",
+          0
+        ],
+        null,
+        null,
+        null,
+        null
+      ],
+      "count": 2,
+      "created": 1,
+      "active": 1
+    },
+    {
+      "choices": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "atEntry": [
+        [
+          "bmycr",
+          0
+        ],
+        [
+          "sfypro",
+          0
+        ],
+        [
+          "bmyst",
+          0
+        ],
+        [
+          "bfypro",
+          0
+        ],
+        null,
+        null,
+        null,
+        null
+      ],
+      "count": 2,
+      "created": 0,
+      "active": 0
+    },
+    {
+      "choices": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "atEntry": [
+        [
+          "bmycr",
+          0
+        ],
+        [
+          "bmyst",
+          0
+        ],
+        [
+          "bmotr1",
+          0
+        ],
+        [
+          "bmydj",
+          0
+        ],
+        null,
+        null,
+        null,
+        null
+      ],
+      "count": 2,
+      "created": 0,
+      "active": 0
+    },
+    {
+      "choices": [
+        "bmyst",
+        null,
+        null,
+        null,
+        null
+      ],
+      "atEntry": [
+        [
+          "bmyst",
+          0
+        ],
+        [
+          "bmycr",
+          0
+        ],
+        [
+          "sfypro",
+          0
+        ],
+        [
+          "bmotr1",
+          0
+        ],
+        null,
+        null,
+        null,
+        null
+      ],
+      "count": 2,
+      "created": 1,
+      "active": 1
+    }
+  ],
+  "pizzaExit": {
+    "meals-landing": [
+      {
+        "arrival": {
+          "x": 2102.19091796875,
+          "y": 12.366770362854004,
+          "z": 1806.6448974609375,
+          "ms": 10816,
+          "floor": 12.554687118530273,
+          "grounded": true
+        },
+        "out": {
+          "x": 2101.86669921875,
+          "y": 12.579331016540527,
+          "z": 1806.5574951171875,
+          "ms": 12616,
+          "floor": 12.554687118530273,
+          "grounded": true
+        }
+      }
+    ],
+    "meals-landing2": [
+      {
+        "arrival": {
+          "x": 2102.19091796875,
+          "y": 12.39454517364502,
+          "z": 1806.6448974609375,
+          "ms": 10750,
+          "floor": 12.554687178134918,
+          "grounded": true
+        },
+        "out": {
+          "x": 2101.86669921875,
+          "y": 12.579331016540527,
+          "z": 1806.5574951171875,
+          "ms": 12550,
+          "floor": 12.554687118530273,
+          "grounded": true
+        }
+      }
+    ],
+    "meals-landing3": [
+      {
+        "arrival": {
+          "x": 2102.2099609375,
+          "y": 12.579242324829101,
+          "z": 1806.6500244140625,
+          "ms": 10750,
+          "floor": 12.554687118530273,
+          "grounded": true
+        },
+        "out": {
+          "x": 2102.2099609375,
+          "y": 12.579242324829101,
+          "z": 1806.6500244140625,
+          "ms": 12550,
+          "floor": 12.554687118530273,
+          "grounded": true
+        }
+      },
+      {
+        "arrival": {
+          "x": 2102.2099609375,
+          "y": 12.579242324829101,
+          "z": 1806.6500244140625,
+          "ms": 10766,
+          "floor": 12.554687118530273,
+          "grounded": true
+        },
+        "out": {
+          "x": 2102.2099609375,
+          "y": 12.579242324829101,
+          "z": 1806.6500244140625,
+          "ms": 12566,
+          "floor": 12.554687118530273,
+          "grounded": true
+        }
+      }
+    ],
+    "meals-terrain-final": [
+      {
+        "arrival": {
+          "x": 2102.2099609375,
+          "y": 12.579442596435547,
+          "z": 1806.6500244140625,
+          "ms": 10700,
+          "floor": 12.554687118530273,
+          "grounded": true
+        },
+        "out": {
+          "x": 2102.2099609375,
+          "y": 12.579442596435547,
+          "z": 1806.6500244140625,
+          "ms": 12500,
+          "floor": 12.554687118530273,
+          "grounded": true
+        }
+      }
+    ]
+  }
+}

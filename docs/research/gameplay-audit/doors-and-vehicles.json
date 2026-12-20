@@ -1,0 +1,255 @@
+{
+  "door": {
+    "originalIdle": {
+      "inside": {
+        "alpha": 0.15893889625021984,
+        "heading": 0,
+        "yaw": 3.141592653589793,
+        "pitch": 0.22,
+        "d": 0.8906716302865225
+      },
+      "outside": {
+        "alpha": 0.21705838144922987,
+        "heading": 3.141592653589793,
+        "yaw": 6.283185307179586,
+        "pitch": 0.22,
+        "d": 0.9353378131206661
+      }
+    },
+    "fixedShotBefore": {
+      "opacity": 1,
+      "headingError": 0,
+      "x": 0.00518012473528231,
+      "y": -10.877305315053038,
+      "d": 1000.9296759505525,
+      "clear": 0.769407057762146,
+      "fixed": true,
+      "near": 0.32,
+      "lookingAtPlayer": false
+    },
+    "after": [
+      {
+        "area": 3,
+        "width": 844,
+        "opacity": 1,
+        "headingError": 0,
+        "x": 0.5508800224082667,
+        "y": 0.26231420252398063,
+        "d": 1.0326009119230597,
+        "clear": 1.0326009119230597,
+        "fixed": false,
+        "near": 0.08,
+        "lookingAtPlayer": true
+      },
+      {
+        "area": 0,
+        "width": 844,
+        "opacity": 1,
+        "headingError": 0,
+        "x": -0.5172025922611166,
+        "y": 0.2490876524172076,
+        "d": 1.0737412655487335,
+        "clear": 1.0737412655487335,
+        "fixed": false,
+        "near": 0.08,
+        "lookingAtPlayer": true
+      },
+      {
+        "area": 0,
+        "width": 568,
+        "opacity": 1,
+        "headingError": 0,
+        "x": -0.520826121195173,
+        "y": 0.20490811266883663,
+        "d": 1.0737478074732247,
+        "clear": 1.0737478074732247,
+        "fixed": false,
+        "near": 0.08,
+        "lookingAtPlayer": true
+      },
+      {
+        "area": 0,
+        "width": 390,
+        "opacity": 1,
+        "headingError": 0,
+        "x": -0.5233963016618067,
+        "y": 0.11561451193676268,
+        "d": 1.0279060775687288,
+        "clear": 1.0279060775687288,
+        "fixed": false,
+        "near": 0.08,
+        "lookingAtPlayer": true
+      }
+    ]
+  },
+  "entry": {
+    "before": {
+      "opening": {
+        "target": -1,
+        "entering": true,
+        "seated": -1,
+        "matches": false
+      },
+      "cancelled": {
+        "target": -1,
+        "entering": false,
+        "seated": -1,
+        "matches": false
+      },
+      "seated": {
+        "target": 1024,
+        "entering": true,
+        "seated": 1024,
+        "matches": true
+      },
+      "exiting": {
+        "target": 1024,
+        "entering": true,
+        "seated": 1024,
+        "matches": true
+      }
+    },
+    "after": {
+      "walking": {
+        "target": 1024,
+        "entering": false,
+        "seated": -1,
+        "matches": true
+      },
+      "opening": {
+        "target": 1024,
+        "entering": true,
+        "seated": -1,
+        "matches": true
+      },
+      "cancelled": {
+        "target": -1,
+        "entering": false,
+        "seated": -1,
+        "matches": false
+      },
+      "seated": {
+        "target": 1024,
+        "entering": false,
+        "seated": 1024,
+        "matches": true
+      },
+      "exiting": {
+        "target": 1024,
+        "entering": false,
+        "seated": 1024,
+        "matches": true
+      }
+    }
+  },
+  "stop": {
+    "before": [
+      {
+        "all": true,
+        "police": false,
+        "flagged": {
+          "x": 5,
+          "y": 1,
+          "z": -3
+        },
+        "ordinary": {
+          "x": 5,
+          "y": 1,
+          "z": -3
+        },
+        "spin": 2
+      },
+      {
+        "all": false,
+        "police": true,
+        "flagged": {
+          "x": 5,
+          "y": 1,
+          "z": -3
+        },
+        "ordinary": {
+          "x": 5,
+          "y": 1,
+          "z": -3
+        },
+        "spin": 2
+      }
+    ],
+    "after": [
+      {
+        "all": true,
+        "police": false,
+        "flagged": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "ordinary": {
+          "x": 5,
+          "y": 1,
+          "z": -3
+        },
+        "spin": 2
+      },
+      {
+        "all": false,
+        "police": true,
+        "flagged": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "ordinary": {
+          "x": 5,
+          "y": 1,
+          "z": -3
+        },
+        "spin": 2
+      }
+    ]
+  },
+  "teleport": {
+    "before": {
+      "arrival": {
+        "blocked": false,
+        "box": false,
+        "sphere": false,
+        "objects": false
+      },
+      "departed": {
+        "blocked": false,
+        "box": false,
+        "sphere": false,
+        "objects": false
+      },
+      "second": {
+        "blocked": false,
+        "box": false,
+        "sphere": false,
+        "objects": false
+      },
+      "elapsed": 0
+    },
+    "after": {
+      "arrival": {
+        "blocked": true,
+        "box": true,
+        "sphere": true,
+        "objects": false
+      },
+      "departed": {
+        "blocked": false,
+        "box": false,
+        "sphere": false,
+        "objects": false
+      },
+      "second": {
+        "blocked": true,
+        "box": true,
+        "sphere": true,
+        "objects": false
+      },
+      "elapsed": 0
+    }
+  }
+}

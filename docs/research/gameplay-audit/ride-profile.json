@@ -1,0 +1,378 @@
+{
+  "count-before": {
+    "alley": {
+      "frames": 271,
+      "wall": 9016,
+      "game": 9033,
+      "perFrame": {
+        "population": 0.191,
+        "steps": 2.226,
+        "stepTraffic": 0.269,
+        "stepPeds": 0.56,
+        "stepPlayer": 0.385,
+        "between": 0.61,
+        "render": 4.452
+      },
+      "renderer": {
+        "character": 0.027,
+        "lighting": 0.097,
+        "beforeRender": 0.764,
+        "shadow": 0.273,
+        "render": 3.215
+      },
+      "callsPerFrame": {
+        "searches": 16.232,
+        "nodes": 675.077,
+        "matrices": 3649.565,
+        "engine": 6.579,
+        "exhaust": 0
+      },
+      "errors": [],
+      "terrainPauses": 0,
+      "end": {
+        "x": 2239.367431640625,
+        "y": 22.962600326538087,
+        "z": 1261.9388427734375
+      }
+    },
+    "ride": {
+      "frames": 600,
+      "wall": 20006,
+      "game": 20016,
+      "perFrame": {
+        "population": 0.14,
+        "steps": 3.033,
+        "stepTraffic": 0.303,
+        "stepPeds": 0.517,
+        "stepPlayer": 0.506,
+        "between": 0.677,
+        "render": 3.905
+      },
+      "renderer": {
+        "character": 0.032,
+        "lighting": 0.085,
+        "beforeRender": 0.769,
+        "shadow": 0.215,
+        "render": 2.74
+      },
+      "callsPerFrame": {
+        "searches": 20.212,
+        "nodes": 896.125,
+        "matrices": 2998.16,
+        "engine": 7.02,
+        "exhaust": 0.758
+      },
+      "errors": [],
+      "terrainPauses": 0,
+      "end": {
+        "x": 2269.756591796875,
+        "y": 23.343460083007812,
+        "z": 1383.422607421875
+      }
+    }
+  },
+  "perf-before-1": {
+    "alley": {
+      "frames": 271,
+      "wall": 9013,
+      "game": 9033,
+      "perFrame": {
+        "population": 0.203,
+        "steps": 3.29,
+        "stepTraffic": 0.318,
+        "stepPeds": 0.856,
+        "stepPlayer": 0.588,
+        "between": 0.683,
+        "render": 4.234
+      },
+      "renderer": {
+        "character": 0.029,
+        "lighting": 0.097,
+        "beforeRender": 0.796,
+        "shadow": 0.277,
+        "render": 2.962
+      },
+      "errors": [],
+      "terrainPauses": 0,
+      "end": {
+        "x": 2239.367431640625,
+        "y": 22.962600326538087,
+        "z": 1261.9388427734375
+      }
+    },
+    "ride": {
+      "frames": 603,
+      "wall": 20117,
+      "game": 20117,
+      "perFrame": {
+        "population": 0.143,
+        "steps": 3.371,
+        "stepTraffic": 0.282,
+        "stepPeds": 0.648,
+        "stepPlayer": 0.552,
+        "between": 0.702,
+        "render": 4.112
+      },
+      "renderer": {
+        "character": 0.037,
+        "lighting": 0.08,
+        "beforeRender": 0.803,
+        "shadow": 0.23,
+        "render": 2.884
+      },
+      "errors": [],
+      "terrainPauses": 0,
+      "end": {
+        "x": 2267.7255859375,
+        "y": 23.336849212646484,
+        "z": 1353.02197265625
+      }
+    }
+  },
+  "perf-before-2": {
+    "alley": {
+      "frames": 270,
+      "wall": 9007,
+      "game": 9000,
+      "perFrame": {
+        "population": 0.203,
+        "steps": 2.665,
+        "stepTraffic": 0.248,
+        "stepPeds": 0.651,
+        "stepPlayer": 0.43,
+        "between": 0.644,
+        "render": 4.69
+      },
+      "renderer": {
+        "character": 0.025,
+        "lighting": 0.099,
+        "beforeRender": 0.849,
+        "shadow": 0.279,
+        "render": 3.368
+      },
+      "errors": [],
+      "terrainPauses": 0,
+      "end": {
+        "x": 2239.367431640625,
+        "y": 22.96249923706055,
+        "z": 1261.9388427734375
+      }
+    },
+    "ride": {
+      "frames": 602,
+      "wall": 20081,
+      "game": 20084,
+      "perFrame": {
+        "population": 0.154,
+        "steps": 3.335,
+        "stepTraffic": 0.299,
+        "stepPeds": 0.57,
+        "stepPlayer": 0.535,
+        "between": 0.722,
+        "render": 4.41
+      },
+      "renderer": {
+        "character": 0.047,
+        "lighting": 0.085,
+        "beforeRender": 0.82,
+        "shadow": 0.237,
+        "render": 3.126
+      },
+      "errors": [],
+      "terrainPauses": 0,
+      "end": {
+        "x": 2268.005615234375,
+        "y": 23.336851119995117,
+        "z": 1359.39990234375
+      }
+    }
+  },
+  "count-after": {
+    "alley": {
+      "frames": 271,
+      "wall": 9009,
+      "game": 9033,
+      "perFrame": {
+        "population": 0.2,
+        "steps": 2.812,
+        "stepTraffic": 0.259,
+        "stepPeds": 0.679,
+        "stepPlayer": 0.465,
+        "between": 0.589,
+        "render": 5.021
+      },
+      "renderer": {
+        "character": 0.033,
+        "lighting": 0.097,
+        "beforeRender": 0.84,
+        "shadow": 0.285,
+        "render": 3.691
+      },
+      "callsPerFrame": {
+        "searches": 0,
+        "nodes": 0,
+        "matrices": 3831.76,
+        "engine": 0,
+        "exhaust": 0
+      },
+      "errors": [],
+      "terrainPauses": 0,
+      "end": {
+        "x": 2239.367431640625,
+        "y": 22.962600326538087,
+        "z": 1261.9388427734375
+      }
+    },
+    "ride": {
+      "frames": 602,
+      "wall": 20089,
+      "game": 20083,
+      "perFrame": {
+        "population": 0.146,
+        "steps": 3.363,
+        "stepTraffic": 0.306,
+        "stepPeds": 0.953,
+        "stepPlayer": 0.47,
+        "between": 0.634,
+        "render": 4.171
+      },
+      "renderer": {
+        "character": 0.038,
+        "lighting": 0.089,
+        "beforeRender": 0.816,
+        "shadow": 0.226,
+        "render": 2.932
+      },
+      "callsPerFrame": {
+        "searches": 0,
+        "nodes": 0,
+        "matrices": 3013.277,
+        "engine": 0,
+        "exhaust": 0
+      },
+      "errors": [],
+      "terrainPauses": 0,
+      "end": {
+        "x": 2268.924072265625,
+        "y": 23.33970069885254,
+        "z": 1381.053955078125
+      }
+    }
+  },
+  "perf-after-1": {
+    "alley": {
+      "frames": 270,
+      "wall": 9011,
+      "game": 9000,
+      "perFrame": {
+        "population": 0.203,
+        "steps": 2.621,
+        "stepTraffic": 0.268,
+        "stepPeds": 0.529,
+        "stepPlayer": 0.491,
+        "between": 0.554,
+        "render": 4.866
+      },
+      "renderer": {
+        "character": 0.025,
+        "lighting": 0.112,
+        "beforeRender": 0.824,
+        "shadow": 0.286,
+        "render": 3.547
+      },
+      "errors": [],
+      "terrainPauses": 0,
+      "end": {
+        "x": 2239.367431640625,
+        "y": 22.96249923706055,
+        "z": 1261.9388427734375
+      }
+    },
+    "ride": {
+      "frames": 602,
+      "wall": 20095,
+      "game": 20083,
+      "perFrame": {
+        "population": 0.147,
+        "steps": 2.902,
+        "stepTraffic": 0.267,
+        "stepPeds": 0.605,
+        "stepPlayer": 0.423,
+        "between": 0.622,
+        "render": 4.469
+      },
+      "renderer": {
+        "character": 0.04,
+        "lighting": 0.087,
+        "beforeRender": 0.806,
+        "shadow": 0.245,
+        "render": 3.219
+      },
+      "errors": [],
+      "terrainPauses": 0,
+      "end": {
+        "x": 2268.092529296875,
+        "y": 23.336849212646484,
+        "z": 1352.899169921875
+      }
+    }
+  },
+  "perf-after-2": {
+    "alley": {
+      "frames": 270,
+      "wall": 9014,
+      "game": 9000,
+      "perFrame": {
+        "population": 0.209,
+        "steps": 2.671,
+        "stepTraffic": 0.249,
+        "stepPeds": 0.585,
+        "stepPlayer": 0.464,
+        "between": 0.58,
+        "render": 4.859
+      },
+      "renderer": {
+        "character": 0.025,
+        "lighting": 0.101,
+        "beforeRender": 0.854,
+        "shadow": 0.291,
+        "render": 3.514
+      },
+      "errors": [],
+      "terrainPauses": 0,
+      "end": {
+        "x": 2239.367431640625,
+        "y": 22.96249923706055,
+        "z": 1261.9388427734375
+      }
+    },
+    "ride": {
+      "frames": 602,
+      "wall": 20080,
+      "game": 20084,
+      "perFrame": {
+        "population": 0.152,
+        "steps": 3.023,
+        "stepTraffic": 0.284,
+        "stepPeds": 0.681,
+        "stepPlayer": 0.483,
+        "between": 0.643,
+        "render": 4.529
+      },
+      "renderer": {
+        "character": 0.039,
+        "lighting": 0.087,
+        "beforeRender": 0.878,
+        "shadow": 0.242,
+        "render": 3.223
+      },
+      "errors": [],
+      "terrainPauses": 0,
+      "end": {
+        "x": 2269.00732421875,
+        "y": 23.343090057373047,
+        "z": 1382.504150390625
+      }
+    }
+  }
+}

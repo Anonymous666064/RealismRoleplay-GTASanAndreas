@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-15",
+  "units": "Decimal file offsets in main.scm, global byte offsets, local slot indices and game milliseconds",
+  "scheduler": {
+    "waitMs": 10000,
+    "previous": {"restart":"still waiting","restartAndSkip":"scene","failureAndSkip":"scene","skip":"scene"},
+    "fixed": {"restart":"wrapper","restartAndSkip":"wrapper","failureAndSkip":"wrapper","skip":"scene","failure":"wrapper after wait"}
+  },
+  "ryderTouchSave": {
+    "screen": [844,390],
+    "injected": ["first pass","restart in INTRO2","move to disc"],
+    "wait": 483096,
+    "remainingMs": 1000,
+    "observedCleanupMs": [33,34],
+    "flagsBeforeFix": "retry missing",
+    "loaded": {"failed":1,"passes":1,"contacts":1,"onMission":false}
+  },
+  "checkpoints": [
+    {"script":"INTRO2","global":6056,"write":[491566],"read":[482581,484435],"sceneLabel":-6566},
+    {"script":"CRASH4","global":9652,"write":[681316],"read":[679839,680994],"sceneLabel":-2100},
+    {"script":"CRASH4","global":9656,"write":[683583,683686],"read":[683039,683562],"sceneLabel":-4675},
+    {"script":"DRUGS3","global":26812,"write":[728986],"read":[728789],"tripOffer":[728803]},
+    {"script":"GUNS1","global":11520,"write":[756561],"read":[752846,756547]},
+    {"script":"TWAR7","global":10816,"write":[854289,855604],"read":[853502,853597],"tripOffer":[853516,853611]},
+    {"script":"TWAR7","global":10820,"write":[853570,853665],"read":[853545,853640]},
+    {"script":"MUSIC2","global":27608,"write":[986539],"read":[986398],"tripOffer":[986412]},
+    {"script":"LA1FIN2","global":21152,"write":[1170637],"read":[1170037],"tripOffer":[1170051]},
+    {"script":"CPRACE","global":9200,"write":[1091171],"read":[1091101],"credit":1091144,"countGlobal":9320}
+  ],
+  "directPoll": {
+    "sitesInScript":31,
+    "script":"CRASH1",
+    "fragment":[690917,690937],
+    "guardLocals":{"352":1,"354":0},
+    "write":690944,
+    "before":"button missing",
+    "after":"tap writes 1 to local 354"
+  },
+  "tripOverlay": {"before":"visible in widescreen","after":"hidden in widescreen and with radar off, tap works when restored"},
+  "opening": {
+    "fullPrologue": {"scenarioSecondsApprox":198,"skipFlag":0,"health":100,"money":350,"missionActive":true},
+    "PROLOG1":"skipped, failed at rendezvous and received a retry",
+    "PROLOG3":"skipped, rode the original tutorial BMX to Grove Street with keyboard input and started INTRO1"
+  },
+  "verification": {"browserScenarios":57,"unitPassed":19849,"unitSkipped":51,"typecheck":true,"build":true}
+}

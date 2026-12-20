@@ -1,0 +1,845 @@
+{
+  "sha256": "9bc5884cc0f671ad426b2d8143ec3db3a88c78ab756685ed4352af7a08471e78",
+  "entry": "0x100260964",
+  "limit": 1000.0,
+  "increase": 20.0,
+  "profiles": {
+    "chicken": {
+      "input": {
+        "health": 50,
+        "stat": 245,
+        "amount": 20,
+        "count": 1,
+        "renew": false,
+        "hours": 47,
+        "credit": 0
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 70.0,
+          "hours": 36,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 20,
+          "messages": []
+        }
+      ]
+    },
+    "high": {
+      "input": {
+        "health": 50,
+        "stat": 245,
+        "amount": 70,
+        "count": 1,
+        "renew": false,
+        "hours": 47,
+        "credit": 0
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 210.0,
+          "healthStat": 569.0,
+          "credit": 50,
+          "messages": []
+        }
+      ]
+    },
+    "direct": {
+      "input": {
+        "health": 100,
+        "stat": 245,
+        "amount": 20,
+        "count": 51,
+        "renew": false,
+        "hours": 47,
+        "credit": 0
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 210.0,
+          "healthStat": 569.0,
+          "credit": 0,
+          "messages": []
+        },
+        {
+          "step": 2,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 220.0,
+          "healthStat": 569.0,
+          "credit": 0,
+          "messages": []
+        },
+        {
+          "step": 3,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 230.0,
+          "healthStat": 569.0,
+          "credit": 0,
+          "messages": []
+        },
+        {
+          "step": 24,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 440.0,
+          "healthStat": 569.0,
+          "credit": 0,
+          "messages": []
+        },
+        {
+          "step": 25,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 450.0,
+          "healthStat": 569.0,
+          "credit": 0,
+          "messages": []
+        },
+        {
+          "step": 26,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 460.0,
+          "healthStat": 569.0,
+          "credit": 0,
+          "messages": []
+        },
+        {
+          "step": 49,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 690.0,
+          "healthStat": 569.0,
+          "credit": 0,
+          "messages": []
+        },
+        {
+          "step": 50,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 700.0,
+          "healthStat": 569.0,
+          "credit": 0,
+          "messages": []
+        },
+        {
+          "step": 51,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 710.0,
+          "healthStat": 569.0,
+          "credit": 0,
+          "messages": []
+        }
+      ]
+    },
+    "regular": {
+      "input": {
+        "health": 50,
+        "stat": 245,
+        "amount": 40,
+        "count": 26,
+        "renew": false,
+        "hours": 47,
+        "credit": 0
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 90.0,
+          "hours": 27,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 40,
+          "messages": []
+        },
+        {
+          "step": 2,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 215.0,
+          "healthStat": 569.0,
+          "credit": 50,
+          "messages": []
+        },
+        {
+          "step": 3,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 235.0,
+          "healthStat": 569.0,
+          "credit": 50,
+          "messages": []
+        },
+        {
+          "step": 24,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 655.0,
+          "healthStat": 569.0,
+          "credit": 50,
+          "messages": []
+        },
+        {
+          "step": 25,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 675.0,
+          "healthStat": 569.0,
+          "credit": 50,
+          "messages": []
+        },
+        {
+          "step": 26,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 695.0,
+          "healthStat": 569.0,
+          "credit": 50,
+          "messages": []
+        }
+      ]
+    },
+    "healthy": {
+      "input": {
+        "health": 50,
+        "stat": 335,
+        "amount": 40,
+        "count": 26,
+        "renew": false,
+        "hours": 47,
+        "credit": 0
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 90.0,
+          "hours": 27,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 40,
+          "messages": []
+        },
+        {
+          "step": 2,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 50,
+          "messages": []
+        },
+        {
+          "step": 3,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 50,
+          "messages": []
+        },
+        {
+          "step": 24,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 50,
+          "messages": []
+        },
+        {
+          "step": 25,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 50,
+          "messages": []
+        },
+        {
+          "step": 26,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 50,
+          "messages": []
+        }
+      ]
+    },
+    "threshold": {
+      "input": {
+        "health": 50,
+        "stat": 245,
+        "amount": 40,
+        "count": 26,
+        "renew": true,
+        "hours": 47,
+        "credit": 0
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 90.0,
+          "hours": 27,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 40,
+          "messages": []
+        },
+        {
+          "step": 2,
+          "health": 90.0,
+          "hours": 7,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 80,
+          "messages": []
+        },
+        {
+          "step": 3,
+          "health": 90.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 120,
+          "messages": []
+        },
+        {
+          "step": 24,
+          "health": 90.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 960,
+          "messages": []
+        },
+        {
+          "step": 25,
+          "health": 90.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 1000,
+          "messages": []
+        },
+        {
+          "step": 26,
+          "health": 90.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 589.0,
+          "credit": 0,
+          "messages": [
+            24
+          ]
+        }
+      ]
+    },
+    "balanced": {
+      "input": {
+        "health": 50,
+        "stat": 335,
+        "amount": 40,
+        "count": 26,
+        "renew": true,
+        "hours": 47,
+        "credit": 0
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 90.0,
+          "hours": 27,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 40,
+          "messages": []
+        },
+        {
+          "step": 2,
+          "health": 90.0,
+          "hours": 7,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 80,
+          "messages": []
+        },
+        {
+          "step": 3,
+          "health": 90.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 120,
+          "messages": []
+        },
+        {
+          "step": 24,
+          "health": 90.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 960,
+          "messages": []
+        },
+        {
+          "step": 25,
+          "health": 90.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 1000,
+          "messages": []
+        },
+        {
+          "step": 26,
+          "health": 90.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 589.0,
+          "credit": 0,
+          "messages": [
+            24
+          ]
+        }
+      ]
+    },
+    "fractional": {
+      "input": {
+        "health": 60.75,
+        "stat": 245,
+        "amount": 40,
+        "count": 26,
+        "renew": true,
+        "hours": 47,
+        "credit": 0
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 99.75,
+          "hours": 0,
+          "fat": 200.5,
+          "healthStat": 569.0,
+          "credit": 39,
+          "messages": []
+        },
+        {
+          "step": 2,
+          "health": 99.75,
+          "hours": 0,
+          "fat": 201.0,
+          "healthStat": 569.0,
+          "credit": 78,
+          "messages": []
+        },
+        {
+          "step": 3,
+          "health": 99.75,
+          "hours": 0,
+          "fat": 201.5,
+          "healthStat": 569.0,
+          "credit": 117,
+          "messages": []
+        },
+        {
+          "step": 24,
+          "health": 99.75,
+          "hours": 0,
+          "fat": 212.0,
+          "healthStat": 569.0,
+          "credit": 936,
+          "messages": []
+        },
+        {
+          "step": 25,
+          "health": 99.75,
+          "hours": 0,
+          "fat": 212.5,
+          "healthStat": 569.0,
+          "credit": 975,
+          "messages": []
+        },
+        {
+          "step": 26,
+          "health": 99.75,
+          "hours": 0,
+          "fat": 213.0,
+          "healthStat": 589.0,
+          "credit": 0,
+          "messages": [
+            24
+          ]
+        }
+      ]
+    },
+    "equal": {
+      "input": {
+        "health": 50,
+        "stat": 245,
+        "amount": 50,
+        "count": 1,
+        "renew": false,
+        "hours": 47,
+        "credit": 950
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 1000,
+          "messages": []
+        }
+      ]
+    },
+    "above": {
+      "input": {
+        "health": 50,
+        "stat": 245,
+        "amount": 50,
+        "count": 1,
+        "renew": false,
+        "hours": 47,
+        "credit": 951
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 589.0,
+          "credit": 0,
+          "messages": [
+            24
+          ]
+        }
+      ]
+    },
+    "excess": {
+      "input": {
+        "health": 80,
+        "stat": 245,
+        "amount": 70,
+        "count": 1,
+        "renew": false,
+        "hours": 47,
+        "credit": 980
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 225.0,
+          "healthStat": 569.0,
+          "credit": 1000,
+          "messages": []
+        }
+      ]
+    },
+    "partial": {
+      "input": {
+        "health": 20,
+        "stat": 245,
+        "amount": 20,
+        "count": 1,
+        "renew": false,
+        "hours": 28,
+        "credit": 0
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 40.0,
+          "hours": 18,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 20,
+          "messages": []
+        }
+      ]
+    },
+    "odd": {
+      "input": {
+        "health": 20,
+        "stat": 335,
+        "amount": 15,
+        "count": 1,
+        "renew": false,
+        "hours": 28,
+        "credit": 0
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 35.0,
+          "hours": 20,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 15,
+          "messages": []
+        }
+      ]
+    },
+    "almost": {
+      "input": {
+        "health": 99.75,
+        "stat": 245,
+        "amount": 20,
+        "count": 1,
+        "renew": false,
+        "hours": 47,
+        "credit": 0
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 99.75,
+          "hours": 0,
+          "fat": 210.0,
+          "healthStat": 569.0,
+          "credit": 0,
+          "messages": []
+        }
+      ]
+    },
+    "subpoint": {
+      "input": {
+        "health": 51.25,
+        "stat": 335,
+        "amount": 14.75,
+        "count": 1,
+        "renew": false,
+        "hours": 29,
+        "credit": 0
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 66.0,
+          "hours": 21,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 14,
+          "messages": []
+        }
+      ]
+    },
+    "fullHealthy": {
+      "input": {
+        "health": 100,
+        "stat": 335,
+        "amount": 40,
+        "count": 1,
+        "renew": false,
+        "hours": 47,
+        "credit": 0
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 0,
+          "messages": []
+        }
+      ]
+    },
+    "multiple": {
+      "input": {
+        "health": 50,
+        "stat": 245,
+        "amount": 40,
+        "count": 53,
+        "renew": true,
+        "hours": 47,
+        "credit": 0
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 90.0,
+          "hours": 27,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 40,
+          "messages": []
+        },
+        {
+          "step": 2,
+          "health": 90.0,
+          "hours": 7,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 80,
+          "messages": []
+        },
+        {
+          "step": 3,
+          "health": 90.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 120,
+          "messages": []
+        },
+        {
+          "step": 24,
+          "health": 90.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 960,
+          "messages": []
+        },
+        {
+          "step": 25,
+          "health": 90.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 1000,
+          "messages": []
+        },
+        {
+          "step": 26,
+          "health": 90.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 589.0,
+          "credit": 0,
+          "messages": [
+            24
+          ]
+        },
+        {
+          "step": 49,
+          "health": 90.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 589.0,
+          "credit": 920,
+          "messages": [
+            24
+          ]
+        },
+        {
+          "step": 50,
+          "health": 90.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 589.0,
+          "credit": 960,
+          "messages": [
+            24
+          ]
+        },
+        {
+          "step": 51,
+          "health": 90.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 589.0,
+          "credit": 1000,
+          "messages": [
+            24
+          ]
+        },
+        {
+          "step": 53,
+          "health": 90.0,
+          "hours": 0,
+          "fat": 200.0,
+          "healthStat": 609.0,
+          "credit": 40,
+          "messages": [
+            24,
+            24
+          ]
+        }
+      ]
+    },
+    "overMax": {
+      "input": {
+        "health": 111.75,
+        "stat": 245,
+        "amount": 20,
+        "count": 1,
+        "renew": false,
+        "hours": 47,
+        "credit": 0
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 100.75,
+          "hours": 0,
+          "fat": 215.5,
+          "healthStat": 569.0,
+          "credit": 0,
+          "messages": []
+        }
+      ]
+    },
+    "large": {
+      "input": {
+        "health": 0,
+        "stat": 245,
+        "amount": 120,
+        "count": 1,
+        "renew": false,
+        "hours": 47,
+        "credit": 0
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 100.0,
+          "hours": 0,
+          "fat": 210.0,
+          "healthStat": 569.0,
+          "credit": 100,
+          "messages": []
+        }
+      ]
+    },
+    "empty": {
+      "input": {
+        "health": 25,
+        "stat": 245,
+        "amount": 0,
+        "count": 1,
+        "renew": false,
+        "hours": 47,
+        "credit": 0
+      },
+      "ticks": [
+        {
+          "step": 1,
+          "health": 25.0,
+          "hours": 47,
+          "fat": 200.0,
+          "healthStat": 569.0,
+          "credit": 0,
+          "messages": []
+        }
+      ]
+    }
+  }
+}

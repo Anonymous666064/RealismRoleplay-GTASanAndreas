@@ -1,0 +1,289 @@
+{
+  "order": [
+    "player",
+    "companion"
+  ],
+  "range": "delta of local jaw matrix from first sample, Euclidean norm",
+  "skin": "maximum displacement from first sample in parent coordinates, metres",
+  "before": {
+    "rest": [
+      {
+        "range": 0,
+        "frames": 27
+      },
+      {
+        "range": 0,
+        "frames": 27
+      }
+    ],
+    "standing": [
+      {
+        "range": 0,
+        "frames": 96
+      },
+      {
+        "range": 0,
+        "frames": 96
+      }
+    ],
+    "mounted": [
+      {
+        "range": 0,
+        "frames": 108
+      },
+      {
+        "range": 0,
+        "frames": 108
+      }
+    ],
+    "restarted": [
+      {
+        "range": 0,
+        "frames": 58
+      },
+      {
+        "range": 0,
+        "frames": 58
+      }
+    ],
+    "expired": [
+      {
+        "range": 0,
+        "frames": 54
+      },
+      {
+        "range": 0,
+        "frames": 54
+      }
+    ]
+  },
+  "after": {
+    "rest": [
+      {
+        "range": 0,
+        "skin": 1.016845989170083e-12,
+        "frames": 29
+      },
+      {
+        "range": 0,
+        "skin": 1.3877247074257982e-12,
+        "frames": 29
+      }
+    ],
+    "standing": [
+      {
+        "range": 0.21932448209916516,
+        "skin": 0.014063629041497668,
+        "frames": 96
+      },
+      {
+        "range": 0.21932448257012127,
+        "skin": 0.01678738498549266,
+        "frames": 96
+      }
+    ],
+    "mounted": [
+      {
+        "range": 0,
+        "skin": 1.542123296332026e-12,
+        "frames": 108
+      },
+      {
+        "range": 0.1959450516774393,
+        "skin": 0.014997892529133697,
+        "frames": 108
+      }
+    ],
+    "restarted": [
+      {
+        "range": 0.1336478763014961,
+        "skin": 0.008569832863964861,
+        "frames": 58
+      },
+      {
+        "range": 0,
+        "skin": 1.846331319024673e-12,
+        "frames": 58
+      }
+    ],
+    "expired": [
+      {
+        "range": 0,
+        "skin": 1.3642420526593924e-12,
+        "frames": 54
+      },
+      {
+        "range": 0,
+        "skin": 2.0349640731876065e-12,
+        "frames": 54
+      }
+    ]
+  },
+  "rendezvous": [
+    {
+      "ip": 16279,
+      "player": false,
+      "slots": [
+        {
+          "speaking": false,
+          "faceY": 160.57572012316172,
+          "clip": "bmx_ride",
+          "head": 0.5985611215163296
+        },
+        {
+          "speaking": true,
+          "faceY": 135.74430103860948,
+          "clip": "bmx_ride",
+          "head": 0.6482354655275753
+        },
+        {
+          "speaking": true,
+          "faceY": 162.0823737433061,
+          "clip": "bmx_idleloop_01",
+          "head": 0.6250946272771944
+        }
+      ]
+    },
+    {
+      "ip": 16442,
+      "player": true,
+      "slots": [
+        {
+          "speaking": false,
+          "faceY": 160.57406706571112,
+          "clip": "bmx_ride",
+          "head": 0.5985783585679822
+        },
+        {
+          "speaking": true,
+          "faceY": 161.6601197529119,
+          "clip": "bmx_ride",
+          "head": 0.5984339809008734
+        },
+        {
+          "speaking": false,
+          "faceY": 161.97747650813403,
+          "clip": "bmx_idleloop_01",
+          "head": 0.6262969164132546
+        }
+      ]
+    },
+    {
+      "ip": 16783,
+      "player": false,
+      "slots": [
+        {
+          "speaking": true,
+          "faceY": 71.56801050172656,
+          "clip": "bmx_talkleft_loop",
+          "head": 0.631903517516136
+        },
+        {
+          "speaking": false,
+          "faceY": 69.66592183178491,
+          "clip": "bmx_ride",
+          "head": 0.6201586945941813
+        },
+        {
+          "speaking": false,
+          "faceY": 83.57658301076118,
+          "clip": "bmx_idleloop_01",
+          "head": 0.602288882042199
+        }
+      ]
+    }
+  ],
+  "missionSites": {
+    "INTRO1": {
+      "START": [
+        469910,
+        470266,
+        470675,
+        470895,
+        471120,
+        471274,
+        471614,
+        471778,
+        472150,
+        472531,
+        472701
+      ],
+      "STOP": [
+        470483,
+        470811,
+        471027,
+        471190,
+        471397,
+        471684,
+        471773,
+        471901,
+        472292,
+        472569,
+        472902,
+        476254,
+        476813
+      ]
+    },
+    "INTRO2": {
+      "START": [
+        482940,
+        483213,
+        483453,
+        494221,
+        494309,
+        494361,
+        494399
+      ],
+      "STOP": [
+        480595,
+        482703,
+        483040,
+        483313,
+        483553,
+        483630,
+        483695,
+        490675,
+        491508,
+        493200,
+        494467,
+        494552,
+        494601,
+        494636
+      ]
+    },
+    "SWEET1": {
+      "START": [
+        499200,
+        500430,
+        510608,
+        510646
+      ],
+      "STOP": [
+        499330,
+        500558,
+        502780,
+        507545,
+        507798,
+        507803,
+        509928,
+        510744,
+        510779
+      ]
+    },
+    "SWEET1B": {
+      "START": [
+        528168,
+        528266,
+        528364,
+        528402
+      ],
+      "STOP": [
+        528474,
+        528569,
+        528664,
+        528699,
+        528852
+      ]
+    }
+  }
+}

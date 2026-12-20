@@ -1,0 +1,33 @@
+{
+ "world": "/home/linux/web-gta/public/play/world",
+ "added_chunks": [
+  "chunks/86dd00e950837a54122c.bin",
+  "chunks/64d49e08223b5962e14e.bin",
+  "chunks/5933818b2ee11d3b6125.bin",
+  "chunks/d861ccce03c33f41e736.bin",
+  "chunks/16a409b5215e55e16b15.bin",
+  "chunks/2c011be82fe39bad14ea.bin",
+  "chunks/ddde811b3741c0a51353.bin",
+  "chunks/f36174a5b79a88799b24.bin",
+  "chunks/699123d20da13e49f2c3.bin",
+  "chunks/c0983c6f420e95678792.bin",
+  "chunks/9efd867775162f8da034.bin",
+  "chunks/ee1fac59f5483a859613.bin",
+  "chunks/1086a9f6bc398fc3e431.bin"
+ ],
+ "removed_chunks": [
+  "chunks/350945570440f3b092d5.bin",
+  "chunks/980655b087b774504560.bin",
+  "chunks/f1d34d27884c667c63b8.bin",
+  "chunks/04aa5064285bcca5f76b.bin",
+  "chunks/64665494c7efda165630.bin",
+  "chunks/35a95d975a3d4475f80a.bin",
+  "chunks/d40b536002ab66d824bc.bin",
+  "chunks/71ad58ce2e9681f2d140.bin",
+  "chunks/0f5f19f268053aeb3591.bin",
+  "chunks/3be99f4a07c9d2e70c49.bin",
+  "chunks/068b00df5e3ffe01f083.bin",
+  "chunks/36eddcc8aaee003a75c8.bin"
+ ],
+ "saved": "2026-12-19T22:59:25.234551"
+}

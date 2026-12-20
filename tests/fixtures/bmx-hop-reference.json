@@ -1,0 +1,109 @@
+{
+  "sha256": "9bc5884cc0f671ad426b2d8143ec3db3a88c78ab756685ed4352af7a08471e78",
+  "samples": [
+    {
+      "charge": 0,
+      "fat": 200,
+      "cyclingSkill": 0,
+      "player": true,
+      "huge": false,
+      "power": 1.0
+    },
+    {
+      "charge": 12.5,
+      "fat": 200,
+      "cyclingSkill": 0,
+      "player": true,
+      "huge": false,
+      "power": 1.5
+    },
+    {
+      "charge": 25,
+      "fat": 200,
+      "cyclingSkill": 0,
+      "player": true,
+      "huge": false,
+      "power": 2.0
+    },
+    {
+      "charge": 25,
+      "fat": 0,
+      "cyclingSkill": 0,
+      "player": true,
+      "huge": false,
+      "power": 2.25
+    },
+    {
+      "charge": 25,
+      "fat": 1000,
+      "cyclingSkill": 0,
+      "player": true,
+      "huge": false,
+      "power": 1.0
+    },
+    {
+      "charge": 25,
+      "fat": 200,
+      "cyclingSkill": 1000,
+      "player": true,
+      "huge": false,
+      "power": 4.0
+    },
+    {
+      "charge": 25,
+      "fat": 1000,
+      "cyclingSkill": 1000,
+      "player": true,
+      "huge": false,
+      "power": 3.0
+    },
+    {
+      "charge": 25,
+      "fat": 0,
+      "cyclingSkill": 1000,
+      "player": true,
+      "huge": false,
+      "power": 4.0
+    },
+    {
+      "charge": 30,
+      "fat": 450,
+      "cyclingSkill": 321,
+      "player": true,
+      "huge": false,
+      "power": 2.3294999599456787
+    },
+    {
+      "charge": 19.16667,
+      "fat": 788.8036,
+      "cyclingSkill": 130,
+      "player": true,
+      "huge": false,
+      "power": 1.346196174621582
+    },
+    {
+      "charge": 12.5,
+      "fat": 1000,
+      "cyclingSkill": 500,
+      "player": false,
+      "huge": false,
+      "power": 1.5
+    },
+    {
+      "charge": 25,
+      "fat": 0,
+      "cyclingSkill": 1000,
+      "player": false,
+      "huge": true,
+      "power": 10.0
+    },
+    {
+      "charge": 19.16667,
+      "fat": 788.8036,
+      "cyclingSkill": 130,
+      "player": true,
+      "huge": true,
+      "power": 6.73098087310791
+    }
+  ]
+}

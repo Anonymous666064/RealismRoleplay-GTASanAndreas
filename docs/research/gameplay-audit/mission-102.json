@@ -1,0 +1,319 @@
+[
+  {
+    "intervention": "Standard mission sweep without manual intervention.",
+    "generated": "2026-12-15T01:52:36.748Z",
+    "limitSeconds": 140,
+    "selectedSamples": [],
+    "summary": {
+      "id": 102,
+      "name": "MANSIO1",
+      "started": true,
+      "ended": false,
+      "gaveUp": [],
+      "skipped": [],
+      "pageErrors": [],
+      "passed": null,
+      "waitingOn": "WAIT",
+      "waitingAt": 3477,
+      "samples": 271
+    }
+  },
+  {
+    "intervention": "At sample 46, set local 46 to 4 and repeat the comparison once. Stop at the first auxiliary failure.",
+    "generated": "2026-12-15T01:52:34.516Z",
+    "limitSeconds": 135,
+    "selectedSamples": [
+      {
+        "sample": 35,
+        "relativeOffset": 3477,
+        "browserXYZ": {
+          "x": 1595.051025390625,
+          "y": 348.7905212402344,
+          "z": 784.419677734375
+        },
+        "local46": 1,
+        "sequenceStep": 1,
+        "control": false,
+        "terrainHold": false,
+        "faults": []
+      },
+      {
+        "sample": 40,
+        "relativeOffset": 3477,
+        "browserXYZ": {
+          "x": 1595.214599609375,
+          "y": 348.7905212402344,
+          "z": 784.425537109375
+        },
+        "local46": 1,
+        "sequenceStep": 1,
+        "control": false,
+        "terrainHold": false,
+        "faults": []
+      },
+      {
+        "sample": 45,
+        "relativeOffset": 3477,
+        "browserXYZ": {
+          "x": 1595.214599609375,
+          "y": 348.7905212402344,
+          "z": 784.425537109375
+        },
+        "local46": 1,
+        "sequenceStep": 1,
+        "control": false,
+        "terrainHold": false,
+        "faults": []
+      },
+      {
+        "sample": 46,
+        "relativeOffset": 3477,
+        "browserXYZ": {
+          "x": 1595.214599609375,
+          "y": 348.7905212402344,
+          "z": 784.425537109375
+        },
+        "local46": 1,
+        "sequenceStep": 1,
+        "control": false,
+        "terrainHold": false,
+        "faults": []
+      },
+      {
+        "sample": 50,
+        "relativeOffset": 3497,
+        "browserXYZ": {
+          "x": 1595.214599609375,
+          "y": 348.7905212402344,
+          "z": 784.425537109375
+        },
+        "local46": 4,
+        "sequenceStep": 1,
+        "control": false,
+        "terrainHold": false,
+        "faults": []
+      },
+      {
+        "sample": 55,
+        "relativeOffset": 3625,
+        "browserXYZ": {
+          "x": 1595.214599609375,
+          "y": 348.7905212402344,
+          "z": 784.425537109375
+        },
+        "local46": 4,
+        "sequenceStep": 1,
+        "control": false,
+        "terrainHold": false,
+        "faults": []
+      },
+      {
+        "sample": 100,
+        "relativeOffset": 3889,
+        "browserXYZ": {
+          "x": 1595.2598876953125,
+          "y": 348.7905212402344,
+          "z": 784.4192504882812
+        },
+        "local46": 4,
+        "sequenceStep": -1,
+        "control": false,
+        "terrainHold": false,
+        "faults": []
+      },
+      {
+        "sample": 115,
+        "relativeOffset": 4421,
+        "browserXYZ": {
+          "x": 1096.5623779296875,
+          "y": 85.94559631347656,
+          "z": 825.7371826171875
+        },
+        "local46": 4,
+        "sequenceStep": -1,
+        "control": false,
+        "terrainHold": false,
+        "faults": []
+      }
+    ],
+    "summary": {
+      "id": 102,
+      "name": "MANSIO1",
+      "started": true,
+      "ended": false,
+      "gaveUp": [
+        {
+          "thread": "PARACH",
+          "command": "SET_CHAR_VELOCITY",
+          "offset": 974,
+          "detail": "SET_CHAR_VELOCITY: a script ped"
+        }
+      ],
+      "skipped": [],
+      "pageErrors": [],
+      "passed": null,
+      "waitingOn": "WAIT",
+      "waitingAt": 4559,
+      "samples": 118
+    }
+  },
+  {
+    "intervention": "At sample 46, place the player at the scripted walk destination once. Continue sampling after auxiliary thread errors until the main mission ends. No changes to script locals.",
+    "generated": "2026-12-15T01:54:47.737Z",
+    "limitSeconds": 155,
+    "selectedSamples": [
+      {
+        "sample": 35,
+        "relativeOffset": 3477,
+        "browserXYZ": {
+          "x": 1595.00341796875,
+          "y": 348.7886596679688,
+          "z": 784.4181518554688
+        },
+        "local46": 1,
+        "sequenceStep": 1,
+        "control": false,
+        "terrainHold": false,
+        "faults": []
+      },
+      {
+        "sample": 40,
+        "relativeOffset": 3477,
+        "browserXYZ": {
+          "x": 1595.00341796875,
+          "y": 348.7886596679688,
+          "z": 784.4181518554688
+        },
+        "local46": 1,
+        "sequenceStep": 1,
+        "control": false,
+        "terrainHold": false,
+        "faults": []
+      },
+      {
+        "sample": 45,
+        "relativeOffset": 3477,
+        "browserXYZ": {
+          "x": 1595.00341796875,
+          "y": 348.7886596679688,
+          "z": 784.4181518554688
+        },
+        "local46": 1,
+        "sequenceStep": 1,
+        "control": false,
+        "terrainHold": false,
+        "faults": []
+      },
+      {
+        "sample": 46,
+        "relativeOffset": 3477,
+        "browserXYZ": {
+          "x": 1595.00341796875,
+          "y": 348.7886596679688,
+          "z": 784.4181518554688
+        },
+        "local46": 1,
+        "sequenceStep": 1,
+        "control": false,
+        "terrainHold": false,
+        "faults": []
+      },
+      {
+        "sample": 50,
+        "relativeOffset": 3497,
+        "browserXYZ": {
+          "x": 1598.07958984375,
+          "y": 348.7900024414063,
+          "z": 784.5234375
+        },
+        "local46": 4,
+        "sequenceStep": 4,
+        "control": false,
+        "terrainHold": false,
+        "faults": []
+      },
+      {
+        "sample": 55,
+        "relativeOffset": 3625,
+        "browserXYZ": {
+          "x": 1598.07958984375,
+          "y": 348.7900024414063,
+          "z": 784.5234375
+        },
+        "local46": 4,
+        "sequenceStep": 4,
+        "control": false,
+        "terrainHold": false,
+        "faults": []
+      },
+      {
+        "sample": 100,
+        "relativeOffset": 3889,
+        "browserXYZ": {
+          "x": 1598.07958984375,
+          "y": 348.7900024414063,
+          "z": 784.5234375
+        },
+        "local46": 4,
+        "sequenceStep": -1,
+        "control": false,
+        "terrainHold": false,
+        "faults": []
+      },
+      {
+        "sample": 115,
+        "relativeOffset": 4374,
+        "browserXYZ": {
+          "x": 1096.5623779296875,
+          "y": 85.94529724121094,
+          "z": 825.7371826171875
+        },
+        "local46": 4,
+        "sequenceStep": -1,
+        "control": false,
+        "terrainHold": true,
+        "faults": []
+      },
+      {
+        "sample": 150,
+        "relativeOffset": 5133,
+        "browserXYZ": {
+          "x": 1096.5623779296875,
+          "y": 85.96934661865234,
+          "z": 825.7371826171875
+        },
+        "local46": 4,
+        "sequenceStep": -1,
+        "control": false,
+        "terrainHold": false,
+        "faults": []
+      }
+    ],
+    "summary": {
+      "id": 102,
+      "name": "MANSIO1",
+      "started": true,
+      "ended": true,
+      "gaveUp": [
+        {
+          "thread": "PARACH",
+          "command": "SET_CHAR_VELOCITY",
+          "offset": 974,
+          "detail": "SET_CHAR_VELOCITY: a script ped"
+        },
+        {
+          "thread": "MANSIO1",
+          "command": "SET_CHAR_VELOCITY",
+          "offset": 205349,
+          "detail": "SET_CHAR_VELOCITY: a script ped"
+        }
+      ],
+      "skipped": [],
+      "pageErrors": [],
+      "passed": null,
+      "waitingOn": null,
+      "waitingAt": null,
+      "samples": 152
+    }
+  }
+]

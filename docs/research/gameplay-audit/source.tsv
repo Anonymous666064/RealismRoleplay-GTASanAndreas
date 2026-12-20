@@ -1,0 +1,830 @@
+file	lines	review_method	functions_including_callbacks	comment_matches	comment_line_ranges
+src/animation/MotionTransition.ts	25	AST	5	0	
+src/animation/PartialPose.ts	45	AST	3	0	
+src/animation/PoseTransition.ts	32	AST	5	0	
+src/animation/bind.ts	142	AST	21	0	
+src/animation/locomotion.ts	16	AST	2	0	
+src/animation/nativeBoneInfo.ts	53	AST	3	0	
+src/animation/nativeGunMoveAnims.ts	115	AST	16	0	
+src/animation/nativeIkChain.ts	106	AST	14	0	
+src/animation/nativeMoveAnims.ts	161	AST	13	0	
+src/animation/pedReactionMotion.ts	15	AST	2	0	
+src/animation/playerMoveBlend.ts	9	AST	1	0	
+src/animation/playerShoulders.ts	42	AST	7	0	
+src/animation/rootMotion.ts	42	AST	5	0	
+src/animation/sample.ts	30	AST	2	0	
+src/animation/skeleton.ts	13	AST	4	0	
+src/animation/swimMotion.ts	23	AST	4	1	4-7
+src/assets/AnimationControls.ts	173	AST	30	0	
+src/assets/CollisionOverlay.ts	31	AST	6	0	
+src/assets/FollowRegionProvider.ts	34	AST	6	0	
+src/assets/ModelGeometryCache.ts	49	AST	7	0	
+src/assets/ModelObjects.ts	337	AST	75	0	
+src/assets/ModelPreview.ts	183	AST	34	0	
+src/assets/PathOverlay.ts	24	AST	7	0	
+src/assets/StaticWorldProvider.ts	73	AST	10	0	
+src/assets/TexturePool.ts	43	AST	6	0	
+src/assets/assemblePlayerBody.ts	34	AST	6	0	
+src/assets/assetConnectionRetry.ts	6	AST	1	0	
+src/assets/bikeHandling.ts	23	AST	3	0	
+src/assets/bikeWheelFrames.ts	25	AST	7	0	
+src/assets/binary.ts	57	AST	12	0	
+src/assets/blendPlayerBody.ts	63	AST	10	0	
+src/assets/boatHandling.ts	20	AST	3	0	
+src/assets/breakable.ts	40	AST	10	0	
+src/assets/buildingAlpha.ts	64	AST	6	0	
+src/assets/buildingMaterial.ts	50	AST	4	0	
+src/assets/buildingPipelines.ts	21	AST	4	0	
+src/assets/carColors.ts	87	AST	13	0	
+src/assets/carGroups.ts	26	AST	4	0	
+src/assets/carRecordings.ts	99	AST	13	0	
+src/assets/carWheelFrames.ts	18	AST	2	0	
+src/assets/col.ts	154	AST	18	0	
+src/assets/collisionLighting.ts	9	AST	1	0	
+src/assets/composePlayerTexture.ts	21	AST	1	0	
+src/assets/contentFolderPaths.ts	15	AST	2	0	
+src/assets/creditsTable.ts	8	AST	0	0	
+src/assets/cutscene.ts	125	AST	9	0	
+src/assets/cutsceneBundle.ts	108	AST	15	0	
+src/assets/dff.ts	255	AST	44	0	
+src/assets/discoverDistricts.ts	87	AST	15	0	
+src/assets/distantModelTextures.ts	8	AST	7	1	2
+src/assets/districtIndex.ts	73	AST	5	0	
+src/assets/downloadStall.ts	20	AST	7	0	
+src/assets/dxt.ts	70	AST	7	0	
+src/assets/escalatorAssets.ts	26	AST	6	0	
+src/assets/fixedWorldBike.ts	32	AST	3	0	
+src/assets/fixedWorldCar.ts	114	AST	8	0	
+src/assets/flightSchoolProgress.ts	31	AST	7	0	
+src/assets/flyingHandling.ts	35	AST	2	0	
+src/assets/furniture.ts	82	AST	7	0	
+src/assets/fxProject.ts	134	AST	30	0	
+src/assets/gxt.ts	207	AST	32	0	
+src/assets/handling.ts	75	AST	3	0	
+src/assets/handlingIdentity.ts	41	AST	7	0	
+src/assets/ide.ts	127	AST	17	0	
+src/assets/ifp.ts	149	AST	11	0	
+src/assets/ifpWrite.ts	60	AST	14	0	
+src/assets/img.ts	37	AST	3	0	
+src/assets/import.worker.ts	28	AST	3	0	
+src/assets/includedGreenwood.ts	56	AST	9	0	
+src/assets/ipl.ts	120	AST	15	0	
+src/assets/iplCarGenerator.ts	22	AST	6	0	
+src/assets/iplEntryExit.ts	33	AST	5	0	
+src/assets/localPlayerCharacter.ts	14	AST	1	0	
+src/assets/mergeSpans.ts	25	AST	5	0	
+src/assets/model.worker.ts	68	AST	2	0	
+src/assets/modelTextures.ts	80	AST	21	0	
+src/assets/models.ts	440	AST	112	0	
+src/assets/nativeCarEnvMap.ts	115	AST	14	0	
+src/assets/nativeColNormal.ts	13	AST	1	0	
+src/assets/nativeCombatAudio.ts	26	AST	3	1	3
+src/assets/nativeDayNightPrelight.ts	37	AST	4	1	28
+src/assets/nativeEnvMap.ts	39	AST	5	0	
+src/assets/nativeFootsteps.ts	25	AST	3	0	
+src/assets/nativeGrassAssets.ts	43	AST	14	0	
+src/assets/nativeMaterial.ts	70	AST	7	0	
+src/assets/nativePickupPosition.ts	6	AST	1	0	
+src/assets/nativeProcAssets.ts	41	AST	14	0	
+src/assets/nativeRasterOutput.ts	16	AST	3	0	
+src/assets/nativeScorched.ts	7	AST	2	0	
+src/assets/nativeTexture.ts	51	AST	13	0	
+src/assets/nativeVegetationFolder.ts	62	AST	20	0	
+src/assets/nativeVertexLighting.ts	54	AST	0	0	
+src/assets/normalPlayerMovement.ts	22	AST	5	0	
+src/assets/objectData.ts	52	AST	4	0	
+src/assets/orderedConcurrent.ts	26	AST	5	0	
+src/assets/pathDirection.ts	11	AST	2	0	
+src/assets/pathLaneOffset.ts	8	AST	1	0	
+src/assets/pathNodes.ts	67	AST	5	0	
+src/assets/pathRoute.ts	61	AST	9	0	
+src/assets/pedAnimGroups.ts	70	AST	8	0	
+src/assets/pedGroups.ts	114	AST	15	0	
+src/assets/permanentObjectPlacements.ts	92	AST	10	0	
+src/assets/pickupTypes.ts	30	AST	4	0	
+src/assets/placement.ts	11	AST	2	0	
+src/assets/playerIdles.ts	38	AST	3	0	
+src/assets/populationCycle.ts	180	AST	30	0	
+src/assets/prepareCarModel.ts	46	AST	8	1	6-7
+src/assets/readAnimation.ts	8	AST	1	0	
+src/assets/readModel.ts	128	AST	18	0	
+src/assets/readPlacements.ts	11	AST	1	0	
+src/assets/readPlayerBaseBody.ts	64	AST	12	0	
+src/assets/readPlayerFiles.ts	19	AST	4	0	
+src/assets/regionPaths.ts	59	AST	4	0	
+src/assets/regionRoute.ts	29	AST	4	0	
+src/assets/relatedIpls.ts	10	AST	2	0	
+src/assets/remapPlayerSkin.ts	24	AST	5	0	
+src/assets/requestedCollision.ts	19	AST	0	0	
+src/assets/residentModels.ts	27	AST	3	0	
+src/assets/roadblox.ts	20	AST	1	0	
+src/assets/scene.ts	177	AST	29	2	24,50
+src/assets/sceneBounds.ts	29	AST	3	0	
+src/assets/sceneCollision.ts	41	AST	13	0	
+src/assets/sceneCollisionSources.ts	48	AST	7	0	
+src/assets/sceneDirection.ts	51	AST	7	0	
+src/assets/sceneEnvironment.ts	5	AST	0	0	
+src/assets/scenePack.ts	187	AST	17	0	
+src/assets/scenePlacements.ts	104	AST	32	0	
+src/assets/sceneRegion.ts	99	AST	11	0	
+src/assets/sceneRegionFollower.ts	97	AST	15	0	
+src/assets/sceneWindowPlan.ts	53	AST	7	0	
+src/assets/scm.ts	135	AST	16	0	
+src/assets/scmCommands.ts	4	AST	0	0	
+src/assets/scmEntryExits.ts	33	AST	2	0	
+src/assets/scmFlightSchool.ts	184	AST	14	0	
+src/assets/scmPickups.ts	73	AST	10	1	18-19
+src/assets/scmPropertyAccess.ts	96	AST	17	0	
+src/assets/scmRadarBlips.ts	43	AST	4	0	
+src/assets/scmRestartPoints.ts	40	AST	2	0	
+src/assets/scmSavePoints.ts	44	AST	2	0	
+src/assets/scmSetPieces.ts	23	AST	2	0	
+src/assets/scmStuntJumps.ts	33	AST	7	0	
+src/assets/scmZonePopulation.ts	36	AST	5	0	
+src/assets/scriptSceneArea.ts	17	AST	3	0	
+src/assets/sfx.ts	59	AST	6	0	
+src/assets/skin.ts	52	AST	3	0	
+src/assets/staticWorld.worker.ts	104	AST	18	0	
+src/assets/staticWorldArchive.ts	330	AST	92	0	
+src/assets/staticWorldChunks.ts	19	AST	2	0	
+src/assets/staticWorldSource.ts	149	AST	35	0	
+src/assets/staticWorldVehicles.ts	177	AST	54	0	
+src/assets/sunTexture.ts	25	AST	5	0	
+src/assets/sunTexture.worker.ts	8	AST	3	0	
+src/assets/surfaceAdhesion.ts	40	AST	4	1	29-30
+src/assets/surfaceAudio.ts	42	AST	5	0	
+src/assets/surfaceIds.ts	206	AST	4	0	
+src/assets/surfaceInfo.ts	56	AST	4	0	
+src/assets/timeModels.ts	17	AST	1	0	
+src/assets/timecycle.ts	46	AST	4	0	
+src/assets/timecycleBoxes.ts	21	AST	3	0	
+src/assets/touchGxtText.ts	53	AST	0	0	
+src/assets/twoDEffect.ts	90	AST	8	0	
+src/assets/txd.ts	89	AST	4	0	
+src/assets/uvAnimation.ts	117	AST	19	0	
+src/assets/vegetation.ts	32	AST	5	0	
+src/assets/vehicleAnimGroups.ts	94	AST	9	0	
+src/assets/vehicleAnimations.ts	56	AST	18	0	
+src/assets/vehicleIde.ts	37	AST	4	0	
+src/assets/vertexAlpha.ts	12	AST	4	0	
+src/assets/water.ts	51	AST	9	0	
+src/assets/workshop.css	326	inventory			
+src/assets/workshop.ts	131	AST	20	0	
+src/assets/workshopArchive.ts	49	AST	6	0	
+src/assets/worldBytes.worker.ts	21	AST	1	0	
+src/assets/worldCarGenerators.ts	71	AST	14	0	
+src/assets/worldEntryExits.ts	39	AST	4	0	
+src/assets/worldFolder.ts	155	AST	39	0	
+src/assets/worldLoadList.ts	11	AST	1	0	
+src/assets/worldPaths.ts	69	AST	12	0	
+src/assets/worldPedAnimations.ts	47	AST	7	0	
+src/assets/worldPedestrians.ts	210	AST	61	2	47,72
+src/assets/worldRegions.ts	14	AST	0	0	
+src/assets/worldRoadMaterials.ts	10	AST	3	0	
+src/assets/worldStart.ts	4	AST	0	0	
+src/assets/worldTags.ts	22	AST	4	0	
+src/assets/worldZones.ts	52	AST	15	0	
+src/audio/AudioSystem.ts	420	AST	80	1	47
+src/audio/NativeAmbienceTracks.ts	210	AST	15	2	1-20,129
+src/audio/RadioStream.ts	139	AST	24	0	
+src/audio/ScriptSpeech.ts	111	AST	22	0	
+src/audio/StreamTracks.ts	74	AST	14	0	
+src/audio/audioSession.ts	42	AST	10	0	
+src/audio/decodeAudioWithDeadline.ts	12	AST	3	0	
+src/audio/events.ts	34	AST	2	0	
+src/audio/native/NativeAudioEngine.ts	490	AST	90	1	212
+src/audio/native/NativeBankLoader.ts	127	AST	36	0	
+src/audio/native/NativeCollisionAudio.ts	188	AST	27	0	
+src/audio/native/NativeDoorAudio.ts	71	AST	9	0	
+src/audio/native/NativeFireAudio.ts	40	AST	4	1	8-12
+src/audio/native/NativeFrontendAudio.ts	113	AST	6	0	
+src/audio/native/NativePedAudio.ts	109	AST	14	0	
+src/audio/native/NativePoliceScanner.ts	227	AST	24	1	135-136
+src/audio/native/NativeRadioTrackManager.ts	528	AST	50	9	1-14,165,178,197-199,237,293,349,393,444
+src/audio/native/NativeScriptAudio.ts	372	AST	25	0	
+src/audio/native/NativeSound.ts	96	AST	19	0	
+src/audio/native/NativeSoundManager.ts	187	AST	32	0	
+src/audio/native/NativeTwinLoopSound.ts	35	AST	9	0	
+src/audio/native/NativeVehicleAudio.ts	1038	AST	119	0	
+src/audio/native/NativeWaterCannonAudio.ts	56	AST	8	0	
+src/audio/native/NativeWeaponAudio.ts	275	AST	35	0	
+src/audio/native/NativeWeatherAudio.ts	134	AST	11	0	
+src/audio/native/WebAudioChannels.ts	53	AST	7	0	
+src/audio/native/attenuationTable.ts	35	AST	0	0	
+src/audio/native/collisionLookup.ts	37	AST	0	0	
+src/audio/native/nativeAudioUtility.ts	22	AST	10	0	
+src/audio/native/nativeHornInput.ts	17	AST	1	0	
+src/audio/native/painSpeech.ts	33	AST	2	0	
+src/audio/native/radioSpeech.ts	29	AST	3	0	
+src/audio/native/radioTables.ts	19	AST	0	0	
+src/audio/native/scannerTables.ts	208	AST	0	0	
+src/audio/native/vehicleAudioSettings.ts	237	AST	0	0	
+src/audio/native/vehicleRadio.ts	14	AST	1	1	9-11
+src/audio/native/worldCollisionAudio.ts	23	AST	3	0	
+src/audio/native/worldVehicleAudio.ts	87	AST	8	0	
+src/audio/nativeAudioZones.ts	54	AST	9	0	
+src/audio/nativeFrequency.ts	8	AST	1	0	
+src/audio/nativeHeadroom.ts	6	AST	1	0	
+src/audio/settings.ts	14	AST	4	0	
+src/combat/meleeChain.ts	96	AST	4	0	
+src/combat/meleeContact.ts	60	AST	9	0	
+src/combat/nativeCarPedHit.ts	173	AST	9	2	27-29,31-33
+src/combat/nativeDamageAnim.ts	290	AST	12	0	
+src/combat/nativeExplosion.ts	130	AST	16	0	
+src/combat/nativeFire.ts	214	AST	25	0	
+src/combat/nativeFireGlow.ts	52	AST	6	0	
+src/combat/nativePedHitSpheres.ts	39	AST	3	1	28-29
+src/combat/nativePhysicalProofs.ts	28	AST	2	0	
+src/core/FixedClock.ts	31	AST	3	0	
+src/core/WindowsCrtRandom.ts	22	AST	5	0	
+src/core/autoQuality.ts	64	AST	7	0	
+src/core/dynamicResolution.ts	58	AST	6	0	
+src/core/frameLimiter.ts	33	AST	4	0	
+src/core/math.ts	12	AST	5	0	
+src/core/nativeArrays.ts	16	AST	2	0	
+src/core/nativeAtan.ts	29	AST	4	0	
+src/core/persistentStorage.ts	14	AST	2	0	
+src/core/serviceWorker.ts	14	AST	3	0	
+src/engine/ScmAnimBlocks.ts	113	AST	19	0	
+src/engine/ScmCamera.ts	255	AST	29	0	
+src/engine/ScmCameraFade.ts	56	AST	3	0	
+src/engine/ScmCarChecks.ts	138	AST	19	0	
+src/engine/ScmCarGenerators.ts	85	AST	12	0	
+src/engine/ScmCardDecks.ts	33	AST	3	0	
+src/engine/ScmCheats.ts	34	AST	10	0	
+src/engine/ScmCheckpoints.ts	64	AST	12	1	49-50
+src/engine/ScmClothes.ts	77	AST	11	0	
+src/engine/ScmConversations.ts	198	AST	33	0	
+src/engine/ScmCredits.ts	43	AST	5	1	2-8
+src/engine/ScmCutscene.ts	70	AST	16	1	35
+src/engine/ScmCutsceneTrack.ts	187	AST	20	0	
+src/engine/ScmDecisionMakers.ts	103	AST	14	0	
+src/engine/ScmFires.ts	118	AST	30	0	
+src/engine/ScmGameCommands.ts	3367	AST	1428	8	114-115,2565,2690,2836,2846,3237,3322,3326
+src/engine/ScmGameState.ts	596	AST	64	0	
+src/engine/ScmGarages.ts	751	AST	68	0	
+src/engine/ScmMenus.ts	173	AST	34	0	
+src/engine/ScmMessages.ts	301	AST	51	1	221
+src/engine/ScmMissionAudio.ts	174	AST	26	0	
+src/engine/ScmNativeNops.ts	59	AST	0	0	
+src/engine/ScmNodeSwitches.ts	52	AST	6	0	
+src/engine/ScmObjects.ts	482	AST	65	2	321-327,400-403
+src/engine/ScmOnscreenTimer.ts	95	AST	15	0	
+src/engine/ScmPads.ts	117	AST	17	0	
+src/engine/ScmPickups.ts	91	AST	21	0	
+src/engine/ScmPlayerInfo.ts	63	AST	9	0	
+src/engine/ScmRadar.ts	100	AST	25	0	
+src/engine/ScmRuntime.ts	242	AST	30	2	54,227
+src/engine/ScmScriptBrains.ts	63	AST	10	1	48-50
+src/engine/ScmScriptSpheres.ts	31	AST	7	0	
+src/engine/ScmSearchlights.ts	142	AST	26	0	
+src/engine/ScmSequences.ts	95	AST	15	0	
+src/engine/ScmSetPieces.ts	31	AST	3	0	
+src/engine/ScmShopping.ts	231	AST	37	0	
+src/engine/ScmStreamedScripts.ts	81	AST	18	0	
+src/engine/ScmStrings.ts	60	AST	7	0	
+src/engine/ScmThread.ts	1497	AST	20	3	1187,1319-1321,1479
+src/engine/ScmVehicleRecordings.ts	94	AST	16	1	71
+src/engine/ScmZones.ts	77	AST	18	1	23-24
+src/engine/carRecordingPlayback.ts	254	AST	22	1	5-21
+src/engine/iosMissionHacks.ts	58	AST	8	0	
+src/engine/nativeAngledRect.ts	40	AST	5	0	
+src/engine/nativeFlyByCamera.ts	125	AST	9	1	76
+src/engine/nativeKeyGen.ts	33	AST	4	0	
+src/engine/nativeObjectDetach.ts	21	AST	3	0	
+src/engine/nativePadShakes.ts	31	AST	4	0	
+src/engine/nativeRandomRange.ts	34	AST	5	0	
+src/engine/nativeScriptLineIntersection.ts	13	AST	2	1	1-2
+src/engine/scmCommandSignatures.ts	7	AST	0	0	
+src/engine/scmErrors.ts	20	AST	3	0	
+src/engine/scmOpcodes.ts	10	AST	1	0	
+src/input/GamepadInput.ts	98	AST	13	0	
+src/input/Input.ts	203	AST	35	0	
+src/input/TouchControls.ts	840	AST	145	0	
+src/input/aimAssist.ts	40	AST	4	0	
+src/input/gyroAim.ts	20	AST	3	0	
+src/input/haptics.ts	15	AST	4	0	
+src/input/mouseSettings.ts	17	AST	4	0	
+src/input/nativeAttackWidgetArt.ts	21	AST	1	0	
+src/input/nativePadState.ts	111	AST	5	0	
+src/input/screenAwake.ts	31	AST	6	0	
+src/input/scriptButtons.ts	49	AST	4	0	
+src/input/stickSteering.ts	13	AST	1	0	
+src/input/touchIcons.ts	60	AST	4	0	
+src/input/touchSettings.ts	121	AST	9	1	11-12
+src/input/touchWidgetArt.ts	7	AST	0	0	
+src/input/vehiclePedals.ts	10	AST	1	0	
+src/locomotion/nativeDuck.ts	34	AST	8	0	
+src/locomotion/player.ts	33	AST	1	0	
+src/main.ts	11110	AST	2378	11	948-959,1190,2856,4608-4610,5181,5589,6239,7592,9009,9039,10656
+src/ped/brain.ts	32	AST	2	0	
+src/ped/bulletProofs.ts	12	AST	2	0	
+src/ped/damage.ts	56	AST	9	0	
+src/ped/nativeAccidents.ts	59	AST	9	0	
+src/ped/nativeAcquaintance.ts	56	AST	12	0	
+src/ped/nativeAttachedDive.ts	58	AST	20	0	
+src/ped/nativeClimb.ts	285	AST	24	0	
+src/ped/nativeCopVitals.ts	5	AST	2	0	
+src/ped/nativeDeadPedDecision.ts	19	AST	3	0	
+src/ped/nativeDeadPedPickup.ts	41	AST	1	0	
+src/ped/nativeDecisionMaker.ts	127	AST	11	0	
+src/ped/nativeDriveTargetScan.ts	54	AST	11	0	
+src/ped/nativeFightWeapon.ts	15	AST	1	0	
+src/ped/nativeGetRunOver.ts	108	AST	4	1	58
+src/ped/nativeGetUp.ts	24	AST	5	0	
+src/ped/nativeGunAimedAt.ts	60	AST	4	0	
+src/ped/nativeGunshotSense.ts	47	AST	5	0	
+src/ped/nativeJackedDecision.ts	20	AST	3	0	
+src/ped/nativeNpcCritical.ts	15	AST	2	0	
+src/ped/nativeNpcPlayerDamage.ts	11	AST	1	0	
+src/ped/nativePedGroup.ts	94	AST	18	0	
+src/ped/nativePedScanner.ts	37	AST	11	0	
+src/ped/nativePedSight.ts	14	AST	1	0	
+src/ped/nativePlayerBump.ts	32	AST	3	0	
+src/ped/nativeSoundEvents.ts	41	AST	4	0	
+src/ped/nativeStareAtPed.ts	52	AST	7	0	
+src/ped/nativeVehicleTargeting.ts	12	AST	2	0	
+src/ped/nativeWalkRoundBuilding.ts	87	AST	11	0	
+src/ped/nativeWalkRoundCar.ts	123	AST	10	0	
+src/ped/nativeWalkRoundObject.ts	69	AST	11	0	
+src/ped/nativeWander.ts	45	AST	7	0	
+src/ped/playerMotionGroup.ts	12	AST	1	0	
+src/police/nativeArrest.ts	49	AST	3	0	
+src/police/nativeRoadBlocks.ts	134	AST	15	0	
+src/police/waitingCoppers.ts	15	AST	2	0	
+src/render/BoatWakes.ts	201	AST	14	0	
+src/render/BreakPieces.ts	64	AST	11	0	
+src/render/CharacterSilhouette.ts	40	AST	5	0	
+src/render/CutscenePlayer.ts	270	AST	45	0	
+src/render/GlassPanesView.ts	54	AST	5	0	
+src/render/GrainRaster.ts	20	AST	2	0	
+src/render/HeadlightBeams.ts	61	AST	9	1	3-7
+src/render/LocalSunTexture.ts	74	AST	22	0	
+src/render/LocalWater.ts	314	AST	28	1	12
+src/render/Native3dMarkers.ts	126	AST	21	0	
+src/render/NativeBirds.ts	60	AST	5	1	42
+src/render/NativeBrightLights.ts	40	AST	3	0	
+src/render/NativeCharacter.ts	1120	AST	184	0	
+src/render/NativeCharacterShadow.ts	64	AST	8	0	
+src/render/NativeCoronaFlares.ts	65	AST	4	0	
+src/render/NativeCoronaReflections.ts	63	AST	4	0	
+src/render/NativeEscalators.ts	92	AST	13	0	
+src/render/NativeFxRenderer.ts	155	AST	12	0	
+src/render/NativeGrassPass.ts	95	AST	7	0	
+src/render/NativeImmediateTriangles.ts	31	AST	3	0	
+src/render/NativeJetPackView.ts	71	AST	13	0	
+src/render/NativeLightPools.ts	158	AST	15	2	45-49,118
+src/render/NativeLowClouds.ts	40	AST	7	0	
+src/render/NativeMoon.ts	27	AST	3	0	
+src/render/NativeMovingFog.ts	125	AST	11	0	
+src/render/NativePlaneTrails.ts	37	AST	4	0	
+src/render/NativePostEffects.ts	212	AST	39	0	
+src/render/NativeProcObjects.ts	113	AST	17	0	
+src/render/NativeRoadsigns.ts	96	AST	19	0	
+src/render/NativeRopes.ts	34	AST	4	0	
+src/render/NativeScriptShadows.ts	22	AST	9	0	
+src/render/NativeShinyTexts.ts	46	AST	3	1	19
+src/render/NativeSky.ts	47	AST	5	0	
+src/render/NativeStars.ts	39	AST	5	0	
+src/render/NativeStreak.ts	25	AST	3	0	
+src/render/NativeSunReflection.ts	41	AST	4	0	
+src/render/NativeVolumetricClouds.ts	52	AST	5	0	
+src/render/NativeWeatherEffects.ts	113	AST	9	0	
+src/render/NativeWorldCoronas.ts	70	AST	5	0	
+src/render/ProjectedShadow.ts	77	AST	5	0	
+src/render/Renderer.ts	382	AST	29	2	263,318
+src/render/SearchlightBeams.ts	39	AST	9	0	
+src/render/ShadowRasterFilter.ts	55	AST	9	0	
+src/render/SirenLights.ts	126	AST	13	0	
+src/render/Skidmarks.ts	121	AST	12	0	
+src/render/SunCoronas.ts	57	AST	2	0	
+src/render/TexturedSun.ts	44	AST	4	0	
+src/render/VehicleOccupants.ts	134	AST	34	0	
+src/render/WorldLighting.ts	184	AST	7	2	36,170
+src/render/bicyclePedals.ts	19	AST	5	0	
+src/render/bikeSteering.ts	21	AST	5	0	
+src/render/bikeWheelRoll.ts	22	AST	5	0	
+src/render/boatWaterDepth.ts	65	AST	4	0	
+src/render/bufferUpload.ts	12	AST	1	0	
+src/render/cameraLook.ts	22	AST	3	0	
+src/render/cameraProjection.ts	21	AST	2	0	
+src/render/cameraSettings.ts	40	AST	6	2	11,16-17
+src/render/carLightPools.ts	39	AST	3	0	
+src/render/characterShadowBounds.ts	15	AST	3	0	
+src/render/corona.ts	51	AST	4	1	11
+src/render/coronaProjection.ts	11	AST	1	0	
+src/render/distanceFade.ts	7	AST	2	0	
+src/render/lodDistance.ts	31	AST	6	0	
+src/render/nativeAlphaReference.ts	14	AST	3	0	
+src/render/nativeBikeBumperCamera.ts	19	AST	3	0	
+src/render/nativeBoatComponents.ts	51	AST	15	0	
+src/render/nativeBumperGround.ts	9	AST	1	0	
+src/render/nativeCarDirt.ts	21	AST	4	0	
+src/render/nativeCarLightMaterials.ts	49	AST	7	0	
+src/render/nativeCarLod.ts	35	AST	10	0	
+src/render/nativeCarPaint.ts	28	AST	9	0	
+src/render/nativeClumpAlpha.ts	16	AST	2	0	
+src/render/nativeFog.ts	9	AST	1	0	
+src/render/nativeGrassMaterial.ts	7	AST	1	0	
+src/render/nativeHovercraftVisuals.ts	46	AST	4	0	
+src/render/nativePedShadows.ts	48	AST	5	0	
+src/render/nativePermanentShadows.ts	32	AST	9	1	1-5
+src/render/nativePlayerMaterial.ts	8	AST	1	0	
+src/render/nativeScriptShadow.ts	18	AST	3	0	
+src/render/nativeShadowCamera.ts	14	AST	1	0	
+src/render/nativeShadowDepth.ts	11	AST	1	0	
+src/render/nativeShadowIntensity.ts	14	AST	2	0	
+src/render/nativeShadowOrientation.ts	16	AST	2	0	
+src/render/nativeSkidmarks.ts	124	AST	15	0	
+src/render/nativeVehicleBumperLook.ts	38	AST	10	0	
+src/render/nativeVehicleBumperSource.ts	14	AST	2	0	
+src/render/nativeWheelAnimation.ts	38	AST	7	0	
+src/render/nativeWheelRestPose.ts	16	AST	4	1	4-5
+src/render/placementFade.ts	173	AST	28	0	
+src/render/populationVisibility.ts	21	AST	1	0	
+src/render/proceduralSkySun.ts	11	AST	0	0	
+src/render/programWarmer.ts	116	AST	22	0	
+src/render/projectShadowReceiver.ts	137	AST	19	0	
+src/render/relatedShadowProjection.ts	20	AST	1	0	
+src/render/retainPrograms.ts	20	AST	1	0	
+src/render/sceneVisibility.ts	285	AST	38	0	
+src/render/taxiLights.ts	30	AST	2	0	
+src/render/vehiclePose.ts	24	AST	3	0	
+src/render/vehicleRenderOwnership.ts	19	AST	3	0	
+src/simulation/BikeMount.ts	247	AST	45	0	
+src/simulation/CarEntry.ts	1000	AST	156	5	35,86-91,294,475,907
+src/simulation/GangDriveBy.ts	480	AST	64	1	183-185
+src/simulation/GangWars.ts	362	AST	37	2	4-10,51-52
+src/simulation/MoneyDrops.ts	94	AST	19	0	
+src/simulation/NativeRaycastVehicle.ts	139	AST	12	0	
+src/simulation/NativeVehicleForces.ts	112	AST	8	0	
+src/simulation/PlayerPhone.ts	92	AST	18	0	
+src/simulation/Progression.ts	441	AST	73	0	
+src/simulation/RequestedSceneCollision.ts	143	AST	22	0	
+src/simulation/ScmEntityPool.ts	152	AST	24	0	
+src/simulation/ScmMission.ts	5879	AST	1163	38	108-110,1072-1076,1232,1234,1372,1381,1662,1677,1813,1814,1815,1878,1883,1972,1974,1976,2007,2014,2204,2237,2362,2406,2492,2495,2497,2501,2559,2718,2728,2773,2940,3413,3601-3606,4218,4964-4971,4995-5006,5213-5222,5351-5354
+src/simulation/ScmPedPool.ts	370	AST	94	0	
+src/simulation/ScmRopes.ts	243	AST	33	0	
+src/simulation/ScmVehiclePool.ts	126	AST	28	0	
+src/simulation/ScriptCarMissions.ts	1117	AST	92	1	772-777
+src/simulation/ScriptObjectViews.ts	745	AST	82	1	123-124
+src/simulation/Simulation.ts	1180	AST	79	2	738,740
+src/simulation/SimulationWorld.ts	47	AST	7	0	
+src/simulation/StuntJumps.ts	82	AST	9	0	
+src/simulation/WantedSystem.ts	54	AST	16	0	
+src/simulation/WeaponDrops.ts	99	AST	16	0	
+src/simulation/WorldBike.ts	1326	AST	137	9	75,77,101-104,183,266-268,305-307,309-311,430-434,754
+src/simulation/WorldBoat.ts	546	AST	67	0	
+src/simulation/WorldCar.ts	2051	AST	216	5	84,200-202,340-341,771-775,1032
+src/simulation/WorldEmergency.ts	1110	AST	163	1	1038-1040
+src/simulation/WorldFleet.ts	1520	AST	268	1	948
+src/simulation/WorldPedestrians.ts	8057	AST	828	26	455-456,566-568,586,591-592,607,638,658,881-882,889-890,999-1000,1023,1533,1545,1774-1776,1797-1802,1830,3193-3196,3282-3287,4080-4086,5203,5353-5360,5480-5486,5674-5675,6445,7272,7876-7879
+src/simulation/WorldPickups.ts	565	AST	63	1	556-557
+src/simulation/WorldPlane.ts	902	AST	137	2	601-603,698-701
+src/simulation/WorldPolice.ts	1433	AST	244	3	99,821,1376-1381
+src/simulation/WorldTraffic.ts	1029	AST	118	7	38-39,87-89,129,467,557,923-926,940
+src/simulation/WorldTrain.ts	112	AST	23	1	59-60
+src/simulation/bicycleCrank.ts	16	AST	1	0	
+src/simulation/bikeWheelRoll.ts	10	AST	1	0	
+src/simulation/carDamageHost.ts	47	AST	9	0	
+src/simulation/characterMovement.ts	89	AST	7	0	
+src/simulation/climbProbe.ts	60	AST	9	0	
+src/simulation/currentShapeCast.ts	39	AST	4	0	
+src/simulation/fixedGround.ts	49	AST	5	1	16
+src/simulation/flightSchoolStory.ts	69	AST	8	0	
+src/simulation/flyingComponents.ts	48	AST	10	0	
+src/simulation/fx/NativeFx.ts	335	AST	64	0	
+src/simulation/fx/WorldFx.ts	342	AST	62	2	33,318-319
+src/simulation/fx/fxQuality.ts	16	AST	5	0	
+src/simulation/fx/nativeFxEffects.ts	286	AST	45	0	
+src/simulation/groupFormation.ts	63	AST	5	0	
+src/simulation/health.ts	18	AST	1	0	
+src/simulation/importedSpawn.ts	38	AST	6	0	
+src/simulation/installNativeCar.ts	323	AST	61	0	
+src/simulation/interiorPedRoute.ts	72	AST	4	0	
+src/simulation/introCheckpoint.ts	185	AST	19	0	
+src/simulation/nativeAirResistance.ts	24	AST	3	0	
+src/simulation/nativeAircraftBase.ts	42	AST	6	0	
+src/simulation/nativeAttractors.ts	159	AST	26	0	
+src/simulation/nativeAutomobileRoadPlacement.ts	26	AST	2	0	
+src/simulation/nativeBicycleBlend.ts	79	AST	5	0	
+src/simulation/nativeBicycleHop.ts	49	AST	1	0	
+src/simulation/nativeBicycleRider.ts	104	AST	23	0	
+src/simulation/nativeBikeControls.ts	44	AST	4	0	
+src/simulation/nativeBikeDriveBy.ts	21	AST	4	0	
+src/simulation/nativeBikeKnockOff.ts	33	AST	2	0	
+src/simulation/nativeBikeLean.ts	35	AST	5	2	2-6,12
+src/simulation/nativeBikeRiderController.ts	76	AST	12	0	
+src/simulation/nativeBikeRiderLean.ts	31	AST	6	0	
+src/simulation/nativeBikeSuspension.ts	79	AST	12	0	
+src/simulation/nativeBmxPedalControl.ts	69	AST	7	0	
+src/simulation/nativeBoatAI.ts	49	AST	6	0	
+src/simulation/nativeBoatDrive.ts	181	AST	10	0	
+src/simulation/nativeBoatFire.ts	10	AST	2	0	
+src/simulation/nativeBoatFlap.ts	36	AST	8	0	
+src/simulation/nativeBodyExercise.ts	43	AST	6	0	
+src/simulation/nativeBodyMovement.ts	9	AST	1	0	
+src/simulation/nativeBouncingPanel.ts	19	AST	3	0	
+src/simulation/nativeBreakObject.ts	192	AST	29	0	
+src/simulation/nativeBuildingSwap.ts	109	AST	23	0	
+src/simulation/nativeBuoyancy.ts	285	AST	31	0	
+src/simulation/nativeBurnout.ts	15	AST	2	0	
+src/simulation/nativeCarChoice.ts	7	AST	1	0	
+src/simulation/nativeCarContactLighting.ts	15	AST	3	0	
+src/simulation/nativeCarCreationCoors.ts	141	AST	7	1	3-15
+src/simulation/nativeCarDamage.ts	131	AST	9	0	
+src/simulation/nativeCarDrivers.ts	56	AST	6	0	
+src/simulation/nativeCarDriving.ts	55	AST	14	0	
+src/simulation/nativeCarHorn.ts	26	AST	2	1	12-14
+src/simulation/nativeChassis.ts	32	AST	8	0	
+src/simulation/nativeCheats.ts	84	AST	12	0	
+src/simulation/nativeClosestStealableObject.ts	56	AST	4	0	
+src/simulation/nativeClumpAlpha.ts	17	AST	4	0	
+src/simulation/nativeCollision.ts	88	AST	16	0	
+src/simulation/nativeContactLighting.ts	39	AST	7	0	
+src/simulation/nativeCyclingTraining.ts	44	AST	5	0	
+src/simulation/nativeDoor.ts	74	AST	13	0	
+src/simulation/nativeDriveContacts.ts	52	AST	4	0	
+src/simulation/nativeDrivingAnims.ts	29	AST	11	0	
+src/simulation/nativeDrivingTraining.ts	30	AST	5	0	
+src/simulation/nativeFixedMachineGuns.ts	59	AST	11	0	
+src/simulation/nativeFlyingControl.ts	216	AST	21	1	1-9
+src/simulation/nativeFollowFootsteps.ts	61	AST	3	0	
+src/simulation/nativeFollowNodeRoute.ts	151	AST	11	0	
+src/simulation/nativeFrozenVehicle.ts	65	AST	6	0	
+src/simulation/nativeGameLogic.ts	298	AST	19	0	
+src/simulation/nativeGangWeapons.ts	29	AST	8	0	
+src/simulation/nativeGlass.ts	164	AST	28	1	9-10
+src/simulation/nativeGravity.ts	14	AST	1	1	11-13
+src/simulation/nativeGroundCompression.ts	44	AST	3	0	
+src/simulation/nativeHandling.ts	65	AST	3	0	
+src/simulation/nativeHeliAI.ts	222	AST	21	0	
+src/simulation/nativeHeliWeapons.ts	29	AST	6	0	
+src/simulation/nativeHoverSuspension.ts	20	AST	2	0	
+src/simulation/nativeHovercraftDrive.ts	38	AST	4	0	
+src/simulation/nativeHunger.ts	46	AST	1	0	
+src/simulation/nativeHunterGun.ts	12	AST	3	0	
+src/simulation/nativeIkLookAt.ts	105	AST	15	1	12-14
+src/simulation/nativeInteriorGroups.ts	134	AST	16	0	
+src/simulation/nativeInteriorRoom.ts	113	AST	8	0	
+src/simulation/nativeJetPack.ts	201	AST	14	0	
+src/simulation/nativeLanding.ts	10	AST	1	0	
+src/simulation/nativeLoadedCarChoice.ts	24	AST	5	0	
+src/simulation/nativeLungCapacity.ts	8	AST	1	0	
+src/simulation/nativeMapAttractor.ts	13	AST	2	0	
+src/simulation/nativeMapVisibility.ts	66	AST	6	0	
+src/simulation/nativeMelee.ts	140	AST	11	0	
+src/simulation/nativeMotorbikeTraining.ts	34	AST	7	0	
+src/simulation/nativeMotorcycleTires.ts	105	AST	10	0	
+src/simulation/nativeMotorcycleTurnDamping.ts	51	AST	6	0	
+src/simulation/nativeMovingComponent.ts	87	AST	12	0	
+src/simulation/nativeObjectDamage.ts	228	AST	15	0	
+src/simulation/nativeObjectIntersection.ts	47	AST	6	0	
+src/simulation/nativeObjectPickup.ts	25	AST	6	0	
+src/simulation/nativeObjectSearch.ts	124	AST	16	0	
+src/simulation/nativeParachuteTimer.ts	20	AST	2	0	
+src/simulation/nativeParkingNodes.ts	20	AST	2	0	
+src/simulation/nativePartnerChat.ts	76	AST	7	0	
+src/simulation/nativePartnerGreet.ts	29	AST	7	0	
+src/simulation/nativePathSwitches.ts	75	AST	9	0	
+src/simulation/nativePedEnteredVehicle.ts	6	AST	1	0	
+src/simulation/nativePedPlacement.ts	15	AST	2	0	
+src/simulation/nativePedRoster.ts	176	AST	23	0	
+src/simulation/nativePedals.ts	34	AST	2	0	
+src/simulation/nativePlaneAI.ts	186	AST	15	0	
+src/simulation/nativePlaneGear.ts	13	AST	1	0	
+src/simulation/nativePlaneGunPosition.ts	27	AST	6	0	
+src/simulation/nativePlaneWeapons.ts	12	AST	1	0	
+src/simulation/nativePlayerJump.ts	17	AST	2	0	
+src/simulation/nativePlayerLocomotion.ts	79	AST	5	0	
+src/simulation/nativePlayerSprint.ts	53	AST	5	1	38-40
+src/simulation/nativePoliceBike.ts	34	AST	3	0	
+src/simulation/nativePoolBall.ts	33	AST	3	0	
+src/simulation/nativePoolFriction.ts	27	AST	9	0	
+src/simulation/nativePopCycleEvents.ts	20	AST	3	0	
+src/simulation/nativePopulation.ts	130	AST	13	0	
+src/simulation/nativeQuadSteer.ts	12	AST	3	0	
+src/simulation/nativeRcBandit.ts	23	AST	1	0	
+src/simulation/nativeRemoteControl.ts	51	AST	9	0	
+src/simulation/nativeResolvedWheelFrame.ts	29	AST	1	0	
+src/simulation/nativeRestart.ts	99	AST	17	0	
+src/simulation/nativeRiderThreat.ts	54	AST	8	0	
+src/simulation/nativeRope.ts	321	AST	30	1	22
+src/simulation/nativeSamSite.ts	41	AST	3	1	2-10
+src/simulation/nativeSaveEffects.ts	7	AST	1	0	
+src/simulation/nativeScene.ts	886	AST	152	0	
+src/simulation/nativeSceneDestination.ts	158	AST	31	1	121
+src/simulation/nativeScriptCarNodes.ts	157	AST	14	0	
+src/simulation/nativeScriptVehicleForce.ts	37	AST	7	0	
+src/simulation/nativeScriptedPedTasks.ts	431	AST	19	4	228,232,244,265
+src/simulation/nativeSeatedPedMatrix.ts	19	AST	2	0	
+src/simulation/nativeSetPieces.ts	85	AST	10	0	
+src/simulation/nativeShadowReceivers.ts	40	AST	4	0	
+src/simulation/nativeSoftGround.ts	47	AST	4	0	
+src/simulation/nativeSpring.ts	71	AST	9	0	
+src/simulation/nativeStatReactions.ts	70	AST	9	0	
+src/simulation/nativeSteering.ts	24	AST	2	0	
+src/simulation/nativeSteeringInput.ts	36	AST	3	0	
+src/simulation/nativeSurfaceGrip.ts	30	AST	4	0	
+src/simulation/nativeSurfaceMovement.ts	19	AST	4	0	
+src/simulation/nativeSuspendedWheelFrame.ts	69	AST	5	0	
+src/simulation/nativeSuspension.ts	57	AST	6	0	
+src/simulation/nativeSuspensionContacts.ts	27	AST	2	0	
+src/simulation/nativeSuspensionFrame.ts	45	AST	8	0	
+src/simulation/nativeSuspensionRestPose.ts	19	AST	3	0	
+src/simulation/nativeSwim.ts	110	AST	13	1	85-89
+src/simulation/nativeSwingingChassis.ts	28	AST	4	0	
+src/simulation/nativeTankControl.ts	49	AST	7	0	
+src/simulation/nativeTireTemperature.ts	14	AST	2	0	
+src/simulation/nativeTowLink.ts	128	AST	16	1	105-108
+src/simulation/nativeTrailerSupport.ts	106	AST	10	0	
+src/simulation/nativeTrain.ts	252	AST	25	1	4-13
+src/simulation/nativeTrainPopulation.ts	51	AST	8	0	
+src/simulation/nativeTrainTracks.ts	78	AST	10	0	
+src/simulation/nativeTransmission.ts	90	AST	5	0	
+src/simulation/nativeTyreBlood.ts	54	AST	1	0	
+src/simulation/nativeVehicleBody.ts	78	AST	16	0	
+src/simulation/nativeVehicleDied.ts	9	AST	1	0	
+src/simulation/nativeVehicleFire.ts	7	AST	1	0	
+src/simulation/nativeVehicleGrip.ts	39	AST	3	0	
+src/simulation/nativeVehicleLights.ts	28	AST	3	0	
+src/simulation/nativeVehiclePassengers.ts	40	AST	2	0	
+src/simulation/nativeVehicleQuaternion.ts	27	AST	5	0	
+src/simulation/nativeVehicleState.ts	15	AST	2	0	
+src/simulation/nativeVehicleSuspension.ts	29	AST	2	0	
+src/simulation/nativeVehicleTerrainSupport.ts	25	AST	2	0	
+src/simulation/nativeWanted.ts	175	AST	23	0	
+src/simulation/nativeWaterCannon.ts	135	AST	15	0	
+src/simulation/nativeWheelAnimation.ts	26	AST	3	0	
+src/simulation/nativeWheelContact.ts	51	AST	12	0	
+src/simulation/nativeWheelFallback.ts	21	AST	4	0	
+src/simulation/nativeWheelFrame.ts	40	AST	1	0	
+src/simulation/nativeWheelMotion.ts	57	AST	10	0	
+src/simulation/nativeWheelParameters.ts	55	AST	3	0	
+src/simulation/nativeWheelRays.ts	29	AST	2	0	
+src/simulation/nativeWheelResponse.ts	71	AST	3	0	
+src/simulation/nativeWheelStats.ts	97	AST	7	0	
+src/simulation/nativeWheelSurface.ts	37	AST	2	0	
+src/simulation/npcGun.ts	97	AST	7	0	
+src/simulation/planeWheelRoll.ts	7	AST	1	0	
+src/simulation/playerBreath.ts	41	AST	3	0	
+src/simulation/playerCarHit.ts	100	AST	6	0	
+src/simulation/playerScriptTasks.ts	524	AST	22	0	
+src/simulation/playerSwim.ts	58	AST	2	0	
+src/simulation/policeHeli.ts	62	AST	6	1	18-21
+src/simulation/railGroundQuery.ts	101	AST	8	0	
+src/simulation/rapierTombstones.ts	84	AST	15	0	
+src/simulation/rapierUnfilteredQueries.ts	16	AST	3	0	
+src/simulation/recordingBody.ts	93	AST	22	0	
+src/simulation/scriptCarRecordings.ts	52	AST	13	0	
+src/simulation/scriptDriveBy.ts	245	AST	14	0	
+src/simulation/scriptVehicleAttackTarget.ts	27	AST	7	0	
+src/simulation/solverGroups.ts	28	AST	2	0	
+src/simulation/storedVehicles.ts	48	AST	5	0	
+src/simulation/trafficRoute.ts	331	AST	31	2	234-236,307
+src/simulation/vehicleDestroyed.ts	2	AST	0	0	
+src/simulation/vehiclePropContacts.ts	171	AST	12	0	
+src/style.css	476	inventory			
+src/ui/Hud.ts	540	AST	84	2	268-269,292-294
+src/ui/NativeMap.ts	347	AST	68	1	102
+src/ui/NativeScriptFontLoader.ts	24	AST	10	0	
+src/ui/NativeScriptFonts.ts	53	AST	11	0	
+src/ui/NativeScriptSprites.ts	96	AST	32	0	
+src/ui/ScriptTextLayer.ts	101	AST	23	0	
+src/ui/WantedHud.ts	29	AST	4	0	
+src/ui/developerMenu.ts	30	AST	1	0	
+src/ui/elementSize.ts	21	AST	3	0	
+src/ui/frontendMapView.ts	43	AST	10	0	
+src/ui/loadSceneEnvironment.ts	28	AST	5	0	
+src/ui/localLighting.ts	30	AST	11	0	
+src/ui/localObjectData.ts	19	AST	5	0	
+src/ui/localSunTexture.ts	16	AST	5	0	
+src/ui/localWater.ts	18	AST	5	0	
+src/ui/nativeAmmoText.ts	17	AST	1	0	
+src/ui/nativeFontMetrics.ts	61	AST	0	0	
+src/ui/nativeHudBars.ts	12	AST	5	0	
+src/ui/nativeHudBigMessages.ts	122	AST	6	0	
+src/ui/nativeHudColours.ts	48	AST	3	0	
+src/ui/nativeHudMenus.ts	75	AST	5	0	
+src/ui/nativeHudNames.ts	95	AST	9	0	
+src/ui/nativeHudSprites.ts	16	AST	3	0	
+src/ui/nativePlaceName.ts	20	AST	1	0	
+src/ui/nativeRadar.ts	46	AST	4	0	
+src/ui/nativeScriptFontLayout.ts	58	AST	13	0	
+src/ui/nativeScriptTextTokens.ts	23	AST	3	0	
+src/ui/nativeScriptTextWidth.ts	48	AST	4	0	
+src/ui/nativeScriptWindow.ts	8	AST	1	0	
+src/ui/nativeStatUpdate.ts	27	AST	3	0	
+src/ui/nativeZoneText.ts	182	AST	1	0	
+src/ui/storagePanel.ts	41	AST	12	0	
+src/vehicle/entry.ts	58	AST	2	0	
+src/vehicle/nativeBikeWheels.ts	34	AST	7	0	
+src/vehicle/nativeCarBomb.ts	39	AST	4	0	
+src/vehicle/nativeCarCtrl.ts	665	AST	60	1	301-308
+src/vehicle/nativeCarPlates.ts	67	AST	9	0	
+src/vehicle/nativeCollisionDecision.ts	95	AST	9	0	
+src/vehicle/nativeCurves.ts	115	AST	15	0	
+src/vehicle/nativeDieInCar.ts	42	AST	5	0	
+src/vehicle/nativeFreebies.ts	35	AST	2	0	
+src/vehicle/nativeHydraulics.ts	92	AST	5	0	
+src/vehicle/nativeParking.ts	47	AST	6	0	
+src/vehicle/nativeRacingCarCtrl.ts	130	AST	11	0	
+src/vehicle/nativeRailClock.ts	39	AST	6	0	
+src/vehicle/nativeRailPlacement.ts	72	AST	5	0	
+src/vehicle/nativeRandomCarSpawn.ts	75	AST	10	0	
+src/vehicle/nativeSeatPosition.ts	28	AST	4	0	
+src/vehicle/nativeVehicleAppearance.ts	11	AST	1	0	
+src/vehicle/nativeVehicleColours.ts	33	AST	4	0	
+src/vehicle/nativeVehicleExtras.ts	98	AST	11	0	
+src/vehicle/nativeVehicleRemap.ts	25	AST	6	0	
+src/vehicle/nativeVehicleUpgrades.ts	108	AST	10	1	96-100
+src/vehicle/nativeWheelScale.ts	29	AST	1	0	
+src/vehicle/playerSeatShot.ts	16	AST	3	0	
+src/vehicle/scriptRiderDeath.ts	18	AST	4	0	
+src/vehicle/scriptRiderShot.ts	25	AST	1	0	
+src/vehicle/sphereTouchingVehicle.ts	10	AST	2	0	
+src/vehicle/vehiclesOfInterest.ts	29	AST	6	0	
+src/weapons/Arsenal.ts	89	AST	13	0	
+src/weapons/Inventory.ts	251	AST	55	1	21
+src/weapons/WeaponSystem.ts	1726	AST	213	8	45-47,92-96,101,150-151,292-293,835,1028,1703
+src/weapons/WeaponView.ts	209	AST	48	0	
+src/weapons/assets.ts	81	AST	26	0	
+src/weapons/bulletLine.ts	20	AST	2	0	
+src/weapons/bulletVehicle.ts	35	AST	2	0	
+src/weapons/catalog.ts	24	AST	6	1	1
+src/weapons/nativeBikeShot.ts	24	AST	3	0	
+src/weapons/nativeBulletTraces.ts	71	AST	15	0	
+src/weapons/nativeDriveByAim.ts	40	AST	10	0	
+src/weapons/nativeDriveByWeapon.ts	30	AST	4	0	
+src/weapons/nativeFirstPerson.ts	85	AST	8	0	
+src/weapons/nativeHeatSeeker.ts	66	AST	7	0	
+src/weapons/nativeMotionBlurStreaks.ts	43	AST	7	0	
+src/weapons/nativePhotograph.ts	15	AST	1	0	
+src/weapons/nativeProjectile.ts	102	AST	12	0	
+src/weapons/nativeThrowProjectile.ts	40	AST	7	0	
+src/weapons/nativeWeaponMovement.ts	9	AST	1	0	
+src/weapons/skinnedPedBulletLine.ts	42	AST	5	0	
+src/weapons/weaponData.ts	127	AST	17	0	
+src/world/LocalTimecycle.ts	135	AST	25	0	
+src/world/NativeBuildingSectors.ts	52	AST	16	0	
+src/world/NativePlantEntityCache.ts	68	AST	12	0	
+src/world/NativePlantPool.ts	76	AST	12	0	
+src/world/NativeProcObjectPool.ts	51	AST	10	0	
+src/world/NativeProcPlacementManager.ts	58	AST	13	0	
+src/world/NativeVegetationScene.ts	50	AST	11	0	
+src/world/WalkingVegetation.ts	71	AST	18	0	
+src/world/native3dMarkers.ts	206	AST	29	0	
+src/world/nativeBirds.ts	169	AST	14	0	
+src/world/nativeBrightLights.ts	46	AST	8	0	
+src/world/nativeCheckpoints.ts	106	AST	14	1	80-81
+src/world/nativeCoronaFlares.ts	41	AST	4	0	
+src/world/nativeCoronas.ts	125	AST	9	0	
+src/world/nativeCullZones.ts	81	AST	19	1	11-13
+src/world/nativeDayNight.ts	12	AST	1	0	
+src/world/nativeEntityLights.ts	154	AST	7	0	
+src/world/nativeEntryExits.ts	300	AST	40	0	
+src/world/nativeEscalators.ts	109	AST	19	1	16
+src/world/nativeFarClip.ts	10	AST	1	0	
+src/world/nativeFogReduction.ts	9	AST	1	0	
+src/world/nativeGrassInstance.ts	64	AST	14	0	
+src/world/nativeGrassWind.ts	22	AST	1	0	
+src/world/nativeLowLod.ts	8	AST	1	0	
+src/world/nativeMoon.ts	17	AST	1	0	
+src/world/nativeOcclusion.ts	230	AST	42	0	
+src/world/nativePlaneTrails.ts	68	AST	9	0	
+src/world/nativePlantCollision.ts	58	AST	7	0	
+src/world/nativePlantTriangle.ts	32	AST	11	0	
+src/world/nativePointLights.ts	109	AST	11	0	
+src/world/nativePostEffects.ts	105	AST	16	0	
+src/world/nativeProcDistribution.ts	36	AST	2	0	
+src/world/nativeProcRules.ts	24	AST	2	0	
+src/world/nativeProcTransform.ts	38	AST	8	0	
+src/world/nativeProcTriangle.ts	30	AST	8	0	
+src/world/nativeRoadsigns.ts	58	AST	5	0	
+src/world/nativeScenePlants.ts	37	AST	3	0	
+src/world/nativeShinyTexts.ts	50	AST	7	0	
+src/world/nativeSignalStop.ts	82	AST	6	0	
+src/world/nativeSkyColors.ts	20	AST	4	0	
+src/world/nativeStars.ts	13	AST	3	0	
+src/world/nativeStreak.ts	16	AST	4	0	
+src/world/nativeSunReflection.ts	49	AST	3	0	
+src/world/nativeTagManager.ts	79	AST	22	0	
+src/world/nativeTimecycle.ts	88	AST	13	0	
+src/world/nativeTimecycleBoxes.ts	54	AST	9	0	
+src/world/nativeTrafficLightCoronas.ts	73	AST	3	1	29-34
+src/world/nativeTrafficLights.ts	28	AST	5	0	
+src/world/nativeTreeWind.ts	38	AST	3	0	
+src/world/nativeVegetation.ts	52	AST	7	1	25
+src/world/nativeVolumetricClouds.ts	151	AST	20	0	
+src/world/nativeWeather.ts	195	AST	31	0	
+src/world/nativeZonesVisited.ts	38	AST	8	0	
+src/world/nearestWater.ts	73	AST	11	0	
+src/world/popcycle.ts	31	AST	3	0	
+src/world/sun.ts	15	AST	1	0	
+src/world/timecycle.ts	49	AST	7	2	12,38
+src/world/viewerWeather.ts	14	AST	4	0	
+src/world/waterLevel.ts	133	AST	25	0	
+src/world/waterTextureMotion.ts	46	AST	5	0	
+src/world/waterWaves.ts	123	AST	26	0	
+src/world/weatherRegion.ts	10	AST	1	0	
+src/world/windowsCrtGrassSamples.ts	11	AST	1	0	

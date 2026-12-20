@@ -1,0 +1,489 @@
+{
+  "date": "2026-12-15",
+  "method": "Chromium touch emulation, staged prerequisites and pass instructions, scripted disc placement, UI confirmation and reload. Disc slots are zero-based. Positions are native XYZ except p, which is renderer XYZ.",
+  "before": {
+    "menuTimeoutMs": 15000,
+    "standingOnDisc": {
+      "p": {
+        "x": -2037.875,
+        "y": 29.6499382019043,
+        "z": 2526.875
+      },
+      "ground": true,
+      "ready": true,
+      "onMission": false,
+      "at": [
+        1,
+        0,
+        0,
+        0,
+        581
+      ],
+      "save": 87488,
+      "called": {
+        "handle": 581,
+        "model": "PICKUPSAVE",
+        "type": 3,
+        "ammo": 0,
+        "position": {
+          "x": -2037.875,
+          "y": -2526.875,
+          "z": 30.125
+        },
+        "collected": false
+      },
+      "floor": 29.625,
+      "fade": 0
+    }
+  },
+  "catalogOnly": {
+    "saved": {
+      "unavailable": true,
+      "position": [
+        -2039.780029296875,
+        -2529.10009765625,
+        29.6299991607666
+      ]
+    },
+    "reload": {
+      "counter": 0,
+      "badlands": 0,
+      "passes": 0,
+      "attempts": 0,
+      "progress": 0,
+      "unlocks": [
+        1,
+        0,
+        0
+      ],
+      "wars": false,
+      "strength": 40,
+      "discCount": 13,
+      "sweet": false,
+      "scripts": [],
+      "faults": [],
+      "abandoned": [],
+      "skipped": []
+    }
+  },
+  "touch844x390": {
+    "greenSabre": {
+      "pass": {
+        "counter": 2,
+        "badlands": 0,
+        "passes": 27,
+        "attempts": 33,
+        "progress": 27,
+        "title": "LA1FIN2",
+        "unlocks": [
+          1,
+          1,
+          1
+        ],
+        "wars": false,
+        "strength": 40,
+        "discCount": 14,
+        "disc": {
+          "x": -2037.875,
+          "y": -2526.875,
+          "z": 30.125
+        },
+        "save": 35,
+        "position": {
+          "x": -2043.3399658203125,
+          "y": -2525.989990234375,
+          "z": 29.6200008392334
+        },
+        "sweet": false,
+        "scripts": [
+          "LA1FIN",
+          "TCASH"
+        ],
+        "faults": [],
+        "abandoned": [],
+        "skipped": []
+      },
+      "save": {
+        "stage": 13,
+        "position": [
+          -2039.780029296875,
+          -2529.10009765625,
+          29.6299991607666
+        ]
+      },
+      "reload": {
+        "counter": 2,
+        "badlands": 0,
+        "passes": 27,
+        "attempts": 33,
+        "progress": 27,
+        "title": "LA1FIN2",
+        "unlocks": [
+          1,
+          1,
+          1
+        ],
+        "wars": false,
+        "strength": 40,
+        "discCount": 14,
+        "disc": {
+          "x": -2037.875,
+          "y": -2526.875,
+          "z": 30.125
+        },
+        "save": 35,
+        "position": {
+          "x": -2043.3399658203125,
+          "y": -2525.989990234375,
+          "z": 29.6200008392334
+        },
+        "sweet": false,
+        "scripts": [
+          "BCRASH",
+          "MOB_CAT"
+        ],
+        "faults": [],
+        "abandoned": [],
+        "skipped": []
+      }
+    },
+    "badlands": {
+      "beforeCall": {
+        "ms": 850,
+        "passes": 28,
+        "title": "BCRASH1",
+        "unlocked": 1,
+        "stage": 1,
+        "introduced": 0,
+        "contact": 0,
+        "phone": 1,
+        "badlands": 0,
+        "call": 0,
+        "help": "",
+        "disc": {
+          "x": -2037.875,
+          "y": -2526.875,
+          "z": 30.125
+        },
+        "skipped": [],
+        "faults": [],
+        "abandoned": []
+      },
+      "ringing": {
+        "ms": 15850,
+        "passes": 28,
+        "title": "BCRASH1",
+        "unlocked": 1,
+        "stage": 1,
+        "introduced": 0,
+        "contact": 0,
+        "phone": 1,
+        "badlands": 0,
+        "call": 8,
+        "help": "ANSWER",
+        "skipped": [],
+        "faults": [],
+        "abandoned": []
+      },
+      "answered": {
+        "ms": 51366,
+        "passes": 28,
+        "title": "BCRASH1",
+        "unlocked": 1,
+        "stage": 1,
+        "introduced": 1,
+        "contact": 1,
+        "phone": 1,
+        "badlands": 0,
+        "call": 8,
+        "marker": {
+          "x": 681.594970703125,
+          "y": -478.7908935546875,
+          "z": 15.328100204467773
+        },
+        "sprite": 37,
+        "help": "",
+        "disc": {
+          "x": -2037.875,
+          "y": -2526.875,
+          "z": 30.125
+        },
+        "skipped": [],
+        "faults": [],
+        "abandoned": []
+      },
+      "reloaded": {
+        "ms": 533,
+        "passes": 28,
+        "title": "BCRASH1",
+        "unlocked": 1,
+        "stage": 1,
+        "introduced": 1,
+        "contact": 1,
+        "phone": 1,
+        "badlands": 0,
+        "call": 0,
+        "marker": {
+          "x": 681.594970703125,
+          "y": -478.7908935546875,
+          "z": 15.328100204467773
+        },
+        "sprite": 37,
+        "help": "",
+        "disc": {
+          "x": -2037.875,
+          "y": -2526.875,
+          "z": 30.125
+        },
+        "skipped": [],
+        "faults": [],
+        "abandoned": []
+      }
+    }
+  },
+  "touch667x375": {
+    "independentUnlocks": [
+      1318539,
+      1347507,
+      184474,
+      184981
+    ],
+    "locationOnly": [
+      {
+        "slot": 14,
+        "disc": {
+          "x": 877.75,
+          "y": -26.875,
+          "z": 62.625
+        },
+        "respawn": [
+          877.0399780273438,
+          -30.15999984741211,
+          62.189998626708984
+        ],
+        "heading": 4.308345231916391,
+        "unavailable": true
+      },
+      {
+        "slot": 15,
+        "disc": {
+          "x": -2026.375,
+          "y": 156.75,
+          "z": 28.5
+        },
+        "respawn": [
+          -2021.0357666015625,
+          156.06739807128906,
+          27.652099609375
+        ],
+        "heading": 1.6158522187490751,
+        "unavailable": true
+      },
+      {
+        "slot": 16,
+        "disc": {
+          "x": -693.375,
+          "y": 957.75,
+          "z": 11.75
+        },
+        "respawn": [
+          -700.3662719726562,
+          966.085205078125,
+          11.357500076293945
+        ],
+        "heading": 4.71238898038469,
+        "unavailable": true
+      },
+      {
+        "slot": 17,
+        "disc": {
+          "x": 2024.5,
+          "y": 996.375,
+          "z": 10.25
+        },
+        "respawn": [
+          2027.04345703125,
+          996.0584716796875,
+          9.920299530029297
+        ],
+        "heading": 1.667068534936825,
+        "unavailable": true
+      }
+    ]
+  },
+  "opening": {
+    "method": "Assisted mission replays from the opening stage after the Johnson house tutorial. Positions at the junction are rounded native coordinates. The save checks place the player directly at the house and disc.",
+    "saveAfterRyder": {
+      "missions": [
+        {
+          "id": 12,
+          "name": "INTRO2",
+          "passed": "INTRO_2",
+          "samples": 522,
+          "botSamples": 518,
+          "teleports": 0,
+          "gaveUp": [],
+          "skipped": [],
+          "pageErrors": [],
+          "terrainWarnings": [],
+          "intro2Before": {
+            "cash": 350,
+            "hairdressing": 0,
+            "food": 0,
+            "passes": 1,
+            "respect": 3,
+            "control": true,
+            "area": 0,
+            "missionRunning": false,
+            "storyStage": 1,
+            "sweetContact": false
+          },
+          "intro2After": {
+            "cash": 298,
+            "hairdressing": 50,
+            "food": 2,
+            "passes": 2,
+            "respect": 6,
+            "control": true,
+            "area": 0,
+            "missionRunning": false,
+            "storyStage": 2,
+            "sweetContact": true
+          }
+        }
+      ],
+      "junction": [
+        "sweep 12 sample 420 colwait 1 CJ 2228,-1669,15",
+        "sweep 12 sample 440 colwait 1 CJ 2228,-1669,15",
+        "sweep 12 sample 480 colwait 1 CJ 2321,-1661,14"
+      ],
+      "restoredStage": 2,
+      "purchaseKeys": [
+        35494100,
+        2218
+      ],
+      "restoredCounters": {
+        "14": 0,
+        "20": 2,
+        "30": 0,
+        "31": 50,
+        "62": 52,
+        "66": 50,
+        "80": 0,
+        "200": 1
+      }
+    },
+    "continueIntoTurf": {
+      "missions": [
+        {
+          "id": 12,
+          "name": "INTRO2",
+          "passed": "INTRO_2",
+          "samples": 521,
+          "botSamples": 517,
+          "teleports": 0,
+          "gaveUp": [],
+          "skipped": [],
+          "pageErrors": [],
+          "terrainWarnings": [],
+          "intro2Before": {
+            "cash": 350,
+            "hairdressing": 0,
+            "food": 0,
+            "passes": 1,
+            "respect": 3,
+            "control": true,
+            "area": 0,
+            "missionRunning": false,
+            "storyStage": 1,
+            "sweetContact": false
+          },
+          "intro2After": {
+            "cash": 298,
+            "hairdressing": 50,
+            "food": 2,
+            "passes": 2,
+            "respect": 6,
+            "control": true,
+            "area": 0,
+            "missionRunning": false,
+            "storyStage": 2,
+            "sweetContact": true
+          }
+        },
+        {
+          "id": 13,
+          "name": "SWEET1",
+          "passed": "SWEET_1",
+          "samples": 572,
+          "botSamples": 566,
+          "teleports": 0,
+          "gaveUp": [],
+          "skipped": [],
+          "pageErrors": [],
+          "terrainWarnings": [],
+          "sweetBefore": {
+            "cash": 298,
+            "passes": 2,
+            "respect": 6,
+            "control": true,
+            "area": 0,
+            "missionRunning": false,
+            "storyStage": 0,
+            "wanted": 0,
+            "lowridersUnlocked": false
+          },
+          "sweetAfter": {
+            "cash": 498,
+            "passes": 3,
+            "respect": 9,
+            "control": true,
+            "area": 0,
+            "missionRunning": false,
+            "storyStage": 1,
+            "wanted": 0,
+            "lowridersUnlocked": false
+          },
+          "sweet1bLaunch": {
+            "id": 14,
+            "offset": 62297
+          }
+        }
+      ],
+      "junction": [
+        "sweep 12 sample 420 colwait 1 CJ 2228,-1669,15",
+        "sweep 12 sample 440 colwait 1 CJ 2228,-1669,15",
+        "sweep 12 sample 480 colwait 1 CJ 2330,-1662,13"
+      ],
+      "restoredStage": 3,
+      "purchaseKeys": [
+        35494100,
+        2218
+      ],
+      "restoredCounters": {
+        "14": 0,
+        "20": 2,
+        "30": 0,
+        "31": 50,
+        "62": 52,
+        "66": 50,
+        "80": 0,
+        "200": 1
+      }
+    }
+  },
+  "releaseBrowser": {
+    "loaded": true,
+    "saveResume": true,
+    "walkingFramesChanged": true,
+    "nativeCarEntered": true,
+    "nativeMapWaypoint": true,
+    "pauseResume": true,
+    "cleanCampaignStart": true,
+    "eightSaveSlots": true,
+    "weaponAim": true,
+    "offlineShell": true,
+    "errors": [],
+    "failedRequests": []
+  }
+}

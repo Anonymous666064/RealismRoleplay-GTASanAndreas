@@ -1,0 +1,46 @@
+{
+  "offset": 92686,
+  "globalByte": 2684,
+  "observations": [
+    {
+      "distinct": 1,
+      "repeats": 1,
+      "firstReads": [
+        true,
+        false,
+        false
+      ],
+      "remainingTrue": 0
+    },
+    {
+      "distinct": 20,
+      "repeats": 1,
+      "firstReads": [
+        true,
+        false,
+        false
+      ],
+      "remainingTrue": 19
+    },
+    {
+      "distinct": 21,
+      "repeats": 1,
+      "firstReads": [
+        true,
+        false,
+        false
+      ],
+      "remainingTrue": 20
+    },
+    {
+      "distinct": 1,
+      "repeats": 2,
+      "firstReads": [
+        true,
+        false,
+        false
+      ],
+      "remainingTrue": 0
+    }
+  ]
+}

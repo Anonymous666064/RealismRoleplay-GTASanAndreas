@@ -1,0 +1,2136 @@
+{
+  "revision": "355ac3ca9ce7405ca67affb5bee1615f85ea3df0",
+  "coordinates": "Native x, y, z except idle.position in renderer x, z, -y. ms from respective mission clocks. Sampled subsets.",
+  "prologue": {
+    "full": {
+      "samples": 895,
+      "errors": [],
+      "exceptionSamples": 0,
+      "changes": [
+        {
+          "ms": 0,
+          "offset": null,
+          "scene": null,
+          "scriptMission": false,
+          "hostMission": false,
+          "scriptDensity": 1,
+          "hostDensity": 1,
+          "clears": 0,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": true
+        },
+        {
+          "ms": 199,
+          "offset": 156,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 1,
+          "hostDensity": 1,
+          "clears": 0,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 2199,
+          "offset": 312,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 0,
+          "hostDensity": 1,
+          "clears": 0,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 2933,
+          "offset": 467,
+          "scene": "PROLOG1",
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 0,
+          "hostDensity": 1,
+          "clears": 0,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 25333,
+          "offset": 815,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 0,
+          "hostDensity": 1,
+          "clears": 0,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 25400,
+          "offset": 924,
+          "scene": "PROLOG3",
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 0,
+          "hostDensity": 1,
+          "clears": 1,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 105433,
+          "offset": 960,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 0,
+          "hostDensity": 1,
+          "clears": 1,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 105500,
+          "offset": 1221,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 1,
+          "hostDensity": 1,
+          "clears": 1,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 105650,
+          "offset": 2457,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 0,
+          "hostDensity": 1,
+          "clears": 1,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 106233,
+          "offset": 2686,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 0,
+          "hostDensity": 1,
+          "clears": 1,
+          "control": false,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 143933,
+          "offset": 2686,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 0,
+          "hostDensity": 1,
+          "clears": 2,
+          "control": false,
+          "bikeReady": true,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 176549,
+          "offset": 6277,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 0,
+          "hostDensity": 1,
+          "clears": 2,
+          "control": false,
+          "bikeReady": true,
+          "cash": 0,
+          "shake": 3,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 192783,
+          "offset": 9228,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 0,
+          "hostDensity": 1,
+          "clears": 2,
+          "control": true,
+          "bikeReady": true,
+          "cash": 350,
+          "shake": 3,
+          "force": 0,
+          "areaNames": true
+        }
+      ],
+      "idle": {
+        "position": {
+          "x": 2239.05908203125,
+          "y": 22.962600326538087,
+          "z": 1261.9102783203125
+        },
+        "control": true,
+        "cash": 350,
+        "health": 100,
+        "intro": true,
+        "scriptMission": true,
+        "hostMission": false,
+        "scriptDensity": 0,
+        "hostDensity": 1,
+        "bike": {
+          "x": 2246.507568359375,
+          "y": -1263.0870361328125,
+          "z": 23.461875915527344
+        },
+        "gaveUp": []
+      }
+    },
+    "PROLOG1": {
+      "samples": 59,
+      "errors": [],
+      "exceptionSamples": 0,
+      "changes": [
+        {
+          "ms": 149,
+          "offset": null,
+          "scene": null,
+          "scriptMission": false,
+          "hostMission": false,
+          "scriptDensity": 1,
+          "hostDensity": 1,
+          "clears": 0,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": true
+        },
+        {
+          "ms": 3466,
+          "offset": 215,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 1,
+          "hostDensity": 1,
+          "clears": 0,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 5233,
+          "offset": 312,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 0,
+          "hostDensity": 1,
+          "clears": 0,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 6166,
+          "offset": 467,
+          "scene": "PROLOG1",
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 0,
+          "hostDensity": 1,
+          "clears": 0,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 7366,
+          "offset": 6810,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 1,
+          "hostDensity": 1,
+          "clears": 0,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 7433,
+          "offset": 7185,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 1,
+          "hostDensity": 1,
+          "clears": 1,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 7433,
+          "offset": 7185,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 1,
+          "hostDensity": 1,
+          "clears": 1,
+          "control": true,
+          "bikeReady": true,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 9599,
+          "offset": 9228,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 1,
+          "hostDensity": 1,
+          "clears": 1,
+          "control": true,
+          "bikeReady": true,
+          "cash": 350,
+          "shake": 0,
+          "force": 0,
+          "areaNames": true
+        }
+      ],
+      "idle": {
+        "position": {
+          "x": 2239.367431640625,
+          "y": 22.962598419189455,
+          "z": 1261.9388427734375
+        },
+        "control": true,
+        "cash": 350,
+        "health": 100,
+        "intro": true,
+        "scriptMission": true,
+        "hostMission": false,
+        "scriptDensity": 1,
+        "hostDensity": 1,
+        "bike": {
+          "x": 2246.507568359375,
+          "y": -1263.0870361328125,
+          "z": 23.461875915527344
+        },
+        "gaveUp": []
+      }
+    },
+    "PROLOG3": {
+      "samples": 151,
+      "errors": [],
+      "exceptionSamples": 0,
+      "changes": [
+        {
+          "ms": 133,
+          "offset": null,
+          "scene": null,
+          "scriptMission": false,
+          "hostMission": false,
+          "scriptDensity": 1,
+          "hostDensity": 1,
+          "clears": 0,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": true
+        },
+        {
+          "ms": 1466,
+          "offset": 215,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 1,
+          "hostDensity": 1,
+          "clears": 0,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 3066,
+          "offset": 312,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 0,
+          "hostDensity": 1,
+          "clears": 0,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 3833,
+          "offset": 467,
+          "scene": "PROLOG1",
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 0,
+          "hostDensity": 1,
+          "clears": 0,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 26133,
+          "offset": 733,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 0,
+          "hostDensity": 1,
+          "clears": 0,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 26350,
+          "offset": 924,
+          "scene": "PROLOG3",
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 0,
+          "hostDensity": 1,
+          "clears": 1,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 27616,
+          "offset": 6842,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 1,
+          "hostDensity": 1,
+          "clears": 1,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 27616,
+          "offset": 7185,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 1,
+          "hostDensity": 1,
+          "clears": 2,
+          "control": true,
+          "bikeReady": false,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 27616,
+          "offset": 7185,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 1,
+          "hostDensity": 1,
+          "clears": 2,
+          "control": true,
+          "bikeReady": true,
+          "cash": 0,
+          "shake": 0,
+          "force": 0,
+          "areaNames": false
+        },
+        {
+          "ms": 29833,
+          "offset": 9228,
+          "scene": null,
+          "scriptMission": true,
+          "hostMission": false,
+          "scriptDensity": 1,
+          "hostDensity": 1,
+          "clears": 2,
+          "control": true,
+          "bikeReady": true,
+          "cash": 350,
+          "shake": 0,
+          "force": 0,
+          "areaNames": true
+        }
+      ],
+      "idle": {
+        "position": {
+          "x": 2239.367431640625,
+          "y": 22.962600326538087,
+          "z": 1261.9388427734375
+        },
+        "control": true,
+        "cash": 350,
+        "health": 100,
+        "intro": true,
+        "scriptMission": true,
+        "hostMission": false,
+        "scriptDensity": 1,
+        "hostDensity": 1,
+        "bike": {
+          "x": 2246.507568359375,
+          "y": -1263.0870361328125,
+          "z": 23.461875915527344
+        },
+        "gaveUp": []
+      }
+    }
+  },
+  "rides": {
+    "fresh": {
+      "id": 11,
+      "name": "INTRO1",
+      "started": true,
+      "ended": true,
+      "passed": null,
+      "gaveUp": [],
+      "skipped": [],
+      "pageErrors": [],
+      "samples": 611,
+      "teleports": 0,
+      "waitingOn": null,
+      "waitingAt": null,
+      "said": [
+        "INTRO2E",
+        "M_FAIL"
+      ],
+      "intro1Before": {
+        "cash": 350,
+        "passes": 0,
+        "respect": 0,
+        "control": true,
+        "area": 0,
+        "wanted": 0,
+        "missionRunning": true,
+        "storyStage": 0
+      },
+      "intro1After": {
+        "cash": 350,
+        "passes": 0,
+        "respect": 0,
+        "control": true,
+        "area": 0,
+        "wanted": 0,
+        "missionRunning": false,
+        "storyStage": 0
+      },
+      "intro1Launch": "johnson-house",
+      "intro1TutorialTravel": "keyboard",
+      "intro1Failure": {
+        "file": 455298,
+        "command": "HAS_DEATHARREST_BEEN_EXECUTED",
+        "at": {
+          "x": 1361.7230224609375,
+          "y": -1156.7161865234375,
+          "z": 23.155872344970703
+        },
+        "health": 0,
+        "dead": true,
+        "arrested": false,
+        "lastWeaponDamage": 28,
+        "bike": {
+          "health": 2000,
+          "wrecked": false,
+          "drowning": false
+        },
+        "crew": [
+          {
+            "handle": 1038,
+            "health": 2000
+          },
+          {
+            "handle": 1039,
+            "health": 2000
+          },
+          {
+            "handle": 1040,
+            "health": 2000
+          }
+        ]
+      },
+      "intro1Gates": {},
+      "intro1Stall": [
+        {
+          "ms": 174999,
+          "x": 1361.6917724609375,
+          "y": -1156.6566162109375,
+          "z": 23.15609359741211,
+          "waypoint": 4,
+          "touching": true,
+          "chaseCar": [
+            1360.7205810546875,
+            -1154.7857666015625,
+            23.52252960205078
+          ],
+          "speed": 0.04256150439132591,
+          "steer": 1.2133961170259904,
+          "health": 28.85198974609375,
+          "gas": 1,
+          "brake": 0,
+          "wheels": 2,
+          "contacts": [
+            {
+              "model": "vehicle 412",
+              "forwardAlignment": 0.33736128361127316
+            },
+            {
+              "model": "road_lawn29",
+              "forwardAlignment": 0.9299323320795579
+            }
+          ]
+        },
+        {
+          "ms": 176799,
+          "x": 1361.7052001953125,
+          "y": -1156.6431884765625,
+          "z": 23.571975708007812,
+          "waypoint": 4,
+          "touching": false,
+          "chaseCar": [
+            1360.7261962890625,
+            -1154.76806640625,
+            23.46647071838379
+          ],
+          "speed": 0.055726770867240615,
+          "steer": 1.1967566224755448,
+          "health": 28.85198974609375,
+          "gas": 0,
+          "brake": 0,
+          "wheels": 2,
+          "contacts": []
+        },
+        {
+          "ms": 177199,
+          "x": 1361.756103515625,
+          "y": -1156.6551513671875,
+          "z": 23.65472412109375,
+          "waypoint": 4,
+          "touching": true,
+          "chaseCar": [
+            1360.7261962890625,
+            -1154.767822265625,
+            23.465272903442383
+          ],
+          "speed": 0.4284041168713249,
+          "steer": 1.1030856934156883,
+          "health": 28.85198974609375,
+          "gas": 0,
+          "brake": 0,
+          "wheels": 2,
+          "contacts": [
+            {
+              "model": "vehicle 412",
+              "forwardAlignment": 0.3888114555310919
+            }
+          ]
+        },
+        {
+          "ms": 178199,
+          "x": 1361.7071533203125,
+          "y": -1156.67919921875,
+          "z": 23.156017303466797,
+          "waypoint": 4,
+          "touching": true,
+          "chaseCar": [
+            1360.726318359375,
+            -1154.765869140625,
+            23.465991973876953
+          ],
+          "speed": 0.009130025389027057,
+          "steer": 1.096151333824417,
+          "health": 28.85198974609375,
+          "gas": 1,
+          "brake": 0,
+          "wheels": 2,
+          "contacts": [
+            {
+              "model": "vehicle 412",
+              "forwardAlignment": 0.4671214511158269
+            },
+            {
+              "model": "road_lawn29",
+              "forwardAlignment": 0.9021713279690063
+            }
+          ]
+        },
+        {
+          "ms": 179266,
+          "x": 1361.70703125,
+          "y": -1156.677734375,
+          "z": 23.156044006347656,
+          "waypoint": 4,
+          "touching": true,
+          "chaseCar": [
+            1360.726318359375,
+            -1154.765869140625,
+            23.466045379638672
+          ],
+          "speed": 0.005877708194892987,
+          "steer": 1.0958205728504198,
+          "health": 23.769989013671875,
+          "gas": 0,
+          "brake": 0,
+          "wheels": 2,
+          "contacts": [
+            {
+              "model": "vehicle 412",
+              "forwardAlignment": 0.4691940832386296
+            },
+            {
+              "model": "road_lawn29",
+              "forwardAlignment": 0.9013791700519354
+            }
+          ]
+        },
+        {
+          "ms": 180033,
+          "x": 1361.7059326171875,
+          "y": -1156.6795654296875,
+          "z": 23.57193946838379,
+          "waypoint": 4,
+          "touching": false,
+          "chaseCar": [
+            1360.726318359375,
+            -1154.7657470703125,
+            23.46605110168457
+          ],
+          "speed": 0,
+          "steer": 1.099608511257994,
+          "health": 13.605987548828125,
+          "gas": 0,
+          "brake": 0,
+          "wheels": 2,
+          "contacts": []
+        },
+        {
+          "ms": 180466,
+          "x": 1361.7376708984375,
+          "y": -1156.691162109375,
+          "z": 23.529499053955078,
+          "waypoint": 4,
+          "touching": true,
+          "chaseCar": [
+            1360.7264404296875,
+            -1154.7650146484375,
+            23.46490478515625
+          ],
+          "speed": 0.40426821264329754,
+          "steer": 0.9929797836261622,
+          "health": 13.605987548828125,
+          "gas": 0,
+          "brake": 0,
+          "wheels": 2,
+          "contacts": [
+            {
+              "model": "vehicle 412",
+              "forwardAlignment": 0.537024642795088
+            }
+          ]
+        },
+        {
+          "ms": 181533,
+          "x": 1361.72314453125,
+          "y": -1156.7117919921875,
+          "z": 23.155921936035156,
+          "waypoint": 4,
+          "touching": true,
+          "chaseCar": [
+            1360.7264404296875,
+            -1154.7640380859375,
+            23.465967178344727
+          ],
+          "speed": 0.006806276863360348,
+          "steer": 1.0042700733400869,
+          "health": 13.605987548828125,
+          "gas": 1,
+          "brake": 0,
+          "wheels": 2,
+          "contacts": [
+            {
+              "model": "vehicle 412",
+              "forwardAlignment": 0.5757490559456511
+            },
+            {
+              "model": "road_lawn29",
+              "forwardAlignment": 0.8714001411278499
+            }
+          ]
+        },
+        {
+          "ms": 182599,
+          "x": 1361.7242431640625,
+          "y": -1156.7103271484375,
+          "z": 23.155929565429688,
+          "waypoint": 4,
+          "touching": true,
+          "chaseCar": [
+            1360.7265625,
+            -1154.7642822265625,
+            23.464078903198242
+          ],
+          "speed": 0.009098495913509103,
+          "steer": 1.0010394047582951,
+          "health": 0,
+          "gas": 0,
+          "brake": 1,
+          "wheels": 2,
+          "contacts": [
+            {
+              "model": "vehicle 412",
+              "forwardAlignment": 0.5792571574878032
+            },
+            {
+              "model": "road_lawn29",
+              "forwardAlignment": 0.8698120720670436
+            }
+          ]
+        },
+        {
+          "ms": 183599,
+          "x": 1361.7230224609375,
+          "y": -1156.7158203125,
+          "z": 23.155899047851562,
+          "waypoint": 4,
+          "touching": true,
+          "chaseCar": [
+            1360.729736328125,
+            -1154.7752685546875,
+            23.45267677307129
+          ],
+          "speed": 0.0028379832734341318,
+          "steer": 1.0043691449479197,
+          "health": 0,
+          "gas": 0,
+          "brake": 1,
+          "wheels": 2,
+          "contacts": [
+            {
+              "model": "vehicle 412",
+              "forwardAlignment": 0.5634270884743438
+            },
+            {
+              "model": "road_lawn29",
+              "forwardAlignment": 0.8712692815854679
+            }
+          ]
+        },
+        {
+          "ms": 184633,
+          "x": 1361.7230224609375,
+          "y": -1156.7159423828125,
+          "z": 23.1558780670166,
+          "waypoint": 4,
+          "touching": true,
+          "chaseCar": [
+            1360.7298583984375,
+            -1154.77490234375,
+            23.452701568603516
+          ],
+          "speed": 0.0005654874149708688,
+          "steer": 1.0040081378688137,
+          "health": 0,
+          "gas": 0,
+          "brake": 1,
+          "wheels": 2,
+          "contacts": [
+            {
+              "model": "vehicle 412",
+              "forwardAlignment": 0.5638521069212983
+            },
+            {
+              "model": "road_lawn29",
+              "forwardAlignment": 0.871080153355875
+            }
+          ]
+        },
+        {
+          "ms": 185666,
+          "x": 1361.7230224609375,
+          "y": -1156.7159423828125,
+          "z": 23.15587615966797,
+          "waypoint": 4,
+          "touching": true,
+          "chaseCar": [
+            1360.7298583984375,
+            -1154.77490234375,
+            23.45267677307129
+          ],
+          "speed": 0.0008652553695862617,
+          "steer": 1.0038686939145887,
+          "health": 0,
+          "gas": 0,
+          "brake": 1,
+          "wheels": 2,
+          "contacts": [
+            {
+              "model": "vehicle 412",
+              "forwardAlignment": 0.5639846720272206
+            },
+            {
+              "model": "road_lawn29",
+              "forwardAlignment": 0.8710210005751075
+            }
+          ]
+        }
+      ],
+      "lastSmokeSample": {
+        "at": 185666,
+        "fileOffset": 462595,
+        "bike": {
+          "x": 1488.5418701171875,
+          "y": -1037.095947265625,
+          "z": 23.15207862854004
+        },
+        "speed": 18.39556625228673,
+        "handbrake": false,
+        "onStand": false,
+        "sleeping": false,
+        "smoke": {
+          "x": 1488.5418701171875,
+          "y": -1037.095947265625,
+          "z": 23.15207862854004
+        },
+        "task": null,
+        "mounted": true,
+        "collisionWait": false,
+        "seekingBike": false
+      }
+    },
+    "north": {
+      "id": 11,
+      "name": "INTRO1",
+      "started": true,
+      "ended": true,
+      "passed": null,
+      "gaveUp": [],
+      "skipped": [],
+      "pageErrors": [],
+      "samples": 671,
+      "teleports": 0,
+      "waitingOn": null,
+      "waitingAt": null,
+      "said": [
+        "INTRO2E",
+        "M_FAIL"
+      ],
+      "intro1Before": {
+        "cash": 0,
+        "passes": 0,
+        "respect": 0,
+        "control": true,
+        "area": 0,
+        "wanted": 0,
+        "missionRunning": false,
+        "storyStage": 0
+      },
+      "intro1After": {
+        "cash": 0,
+        "passes": 0,
+        "respect": 0,
+        "control": true,
+        "area": 0,
+        "wanted": 0,
+        "missionRunning": false,
+        "storyStage": 0
+      },
+      "intro1Failure": {
+        "file": 455298,
+        "command": "HAS_DEATHARREST_BEEN_EXECUTED",
+        "at": {
+          "x": 1339.8651123046875,
+          "y": -1039.9896240234375,
+          "z": 26.479400634765625
+        },
+        "health": 0,
+        "dead": true,
+        "arrested": false,
+        "lastWeaponDamage": 28,
+        "bike": {
+          "health": 2000,
+          "wrecked": false,
+          "drowning": false
+        },
+        "crew": [
+          {
+            "handle": 1029,
+            "health": 1978
+          },
+          {
+            "handle": 1030,
+            "health": 2000
+          },
+          {
+            "handle": 1031,
+            "health": 1978
+          }
+        ]
+      },
+      "intro1Gates": {},
+      "intro1Stall": [
+        {
+          "ms": 51966,
+          "x": 1087.4783935546875,
+          "y": -1126.6090087890625,
+          "z": 23.364055633544922,
+          "waypoint": 4,
+          "touching": true,
+          "chaseCar": [
+            1088.2794189453125,
+            -1123.073486328125,
+            23.843246459960938
+          ],
+          "speed": 0.062130695704703115,
+          "steer": 0.2833531014807297,
+          "health": 100,
+          "gas": 1,
+          "brake": 0,
+          "wheels": 2,
+          "contacts": [
+            {
+              "model": "vehicle 412",
+              "forwardAlignment": 0.8071800796630242
+            },
+            {
+              "model": "road_lawn01",
+              "forwardAlignment": 0.14157243493274954
+            }
+          ]
+        },
+        {
+          "ms": 52999,
+          "x": 1087.5723876953125,
+          "y": -1126.3819580078125,
+          "z": 23.378740310668945,
+          "waypoint": 4,
+          "touching": true,
+          "chaseCar": [
+            1088.2725830078125,
+            -1123.0640869140625,
+            23.844228744506836
+          ],
+          "speed": 0.45840758449757224,
+          "steer": 0.4798271939242615,
+          "health": 100,
+          "gas": 1,
+          "brake": 0,
+          "wheels": 2,
+          "contacts": [
+            {
+              "model": "vehicle 412",
+              "forwardAlignment": 0.42597755218964617
+            },
+            {
+              "model": "road_lawn01",
+              "forwardAlignment": 0.2938692013968682
+            }
+          ]
+        },
+        {
+          "ms": 54833,
+          "x": 1087.7236328125,
+          "y": -1125.8763427734375,
+          "z": 23.393329620361328,
+          "waypoint": 4,
+          "touching": true,
+          "chaseCar": [
+            1088.261474609375,
+            -1123.0504150390625,
+            23.844482421875
+          ],
+          "speed": 0.2205314470452943,
+          "steer": 0.8208545879836269,
+          "health": 100,
+          "gas": 1,
+          "brake": 0,
+          "wheels": 2,
+          "contacts": [
+            {
+              "model": "vehicle 412",
+              "forwardAlignment": 0.43923747359179843
+            },
+            {
+              "model": "road_lawn01",
+              "forwardAlignment": 0.5594650677651012
+            }
+          ]
+        },
+        {
+          "ms": 55833,
+          "x": 1087.7882080078125,
+          "y": -1125.748291015625,
+          "z": 23.397354125976562,
+          "waypoint": 4,
+          "touching": true,
+          "chaseCar": [
+            1088.2620849609375,
+            -1123.0509033203125,
+            23.844375610351562
+          ],
+          "speed": 0.07319295786333788,
+          "steer": 0.9654000181895626,
+          "health": 100,
+          "gas": 1,
+          "brake": 0,
+          "wheels": 2,
+          "contacts": [
+            {
+              "model": "vehicle 412",
+              "forwardAlignment": 0.008873728647965318
+            },
+            {
+              "model": "vehicle 412",
+              "forwardAlignment": 0.06768631168408595
+            },
+            {
+              "model": "vehicle 412",
+              "forwardAlignment": 0.3690694212229705
+            },
+            {
+              "model": "road_lawn01",
+              "forwardAlignment": 0.6657856392098981
+            }
+          ]
+        },
+        {
+          "ms": 88683,
+          "x": 1339.797607421875,
+          "y": -1039.9893798828125,
+          "z": 26.48772621154785,
+          "waypoint": 9,
+          "touching": false,
+          "chaseCar": [
+            1346.0888671875,
+            -1036.0303955078125,
+            26.21759605407715
+          ],
+          "speed": 0.04116468460938745,
+          "steer": -0.08874527537702659,
+          "health": 0,
+          "gas": 0,
+          "brake": 1,
+          "wheels": 2,
+          "contacts": [
+            {
+              "model": "road_lawn28",
+              "forwardAlignment": 0.24461772864252895
+            }
+          ]
+        },
+        {
+          "ms": 89716,
+          "x": 1339.827880859375,
+          "y": -1039.989501953125,
+          "z": 26.483991622924805,
+          "waypoint": 9,
+          "touching": false,
+          "chaseCar": [
+            1346.0888671875,
+            -1036.0302734375,
+            26.21758270263672
+          ],
+          "speed": 0.041169852096493834,
+          "steer": -0.09085226209534926,
+          "health": 0,
+          "gas": 0,
+          "brake": 1,
+          "wheels": 2,
+          "contacts": [
+            {
+              "model": "road_lawn28",
+              "forwardAlignment": 0.2586789633517088
+            }
+          ]
+        },
+        {
+          "ms": 90783,
+          "x": 1339.8592529296875,
+          "y": -1039.9896240234375,
+          "z": 26.480125427246094,
+          "waypoint": 9,
+          "touching": false,
+          "chaseCar": [
+            1346.0888671875,
+            -1036.0302734375,
+            26.21758270263672
+          ],
+          "speed": 0.04116435124438834,
+          "steer": -0.09302245894346546,
+          "health": 0,
+          "gas": 0,
+          "brake": 1,
+          "wheels": 2,
+          "contacts": [
+            {
+              "model": "road_lawn28",
+              "forwardAlignment": 0.12314991170394321
+            }
+          ]
+        }
+      ],
+      "lastSmokeSample": {
+        "at": 90316,
+        "fileOffset": 462595,
+        "bike": {
+          "x": 1367.32666015625,
+          "y": -1053.0435791015625,
+          "z": 26.12544059753418
+        },
+        "speed": 10.003653025093367,
+        "handbrake": false,
+        "onStand": false,
+        "sleeping": false,
+        "smoke": {
+          "x": 1367.32666015625,
+          "y": -1053.0435791015625,
+          "z": 26.12544059753418
+        },
+        "task": null,
+        "mounted": true,
+        "collisionWait": false,
+        "seekingBike": false
+      }
+    }
+  },
+  "missions": {
+    "early": {
+      "results": [
+        {
+          "id": 12,
+          "name": "INTRO2",
+          "started": true,
+          "ended": false,
+          "passed": null,
+          "gaveUp": [],
+          "skipped": [],
+          "pageErrors": [],
+          "samples": 1353,
+          "teleports": 0,
+          "waitingOn": "WAIT",
+          "waitingAt": 6774,
+          "said": [],
+          "intro2Before": {
+            "cash": 350,
+            "hairdressing": 0,
+            "food": 0,
+            "passes": 1,
+            "respect": 3,
+            "control": true,
+            "area": 0,
+            "missionRunning": false,
+            "storyStage": 1,
+            "sweetContact": false
+          },
+          "intro2After": {
+            "cash": 298,
+            "hairdressing": 50,
+            "food": 2,
+            "passes": 1,
+            "respect": 3,
+            "control": false,
+            "area": 5,
+            "missionRunning": true,
+            "storyStage": 1,
+            "sweetContact": false
+          }
+        }
+      ],
+      "purchases": {},
+      "counterTransitions": [],
+      "sampledActions": [
+        "sweep 12 sample 281 ACT {\"action\":\"go to place\"} W0 colwait 1 area 5 enex 0 CJ 373,-128,1001 on foot",
+        "sweep 12 sample 283 ACT {\"action\":\"go to marker\"} W0 colwait 1 area 5 enex 0 CJ 374,-121,1001 on foot",
+        "sweep 12 sample 285 ACT {\"action\":\"wait: the pad is off\"} W0 colwait 1 area 5 enex 0 CJ 374,-120,1002 on foot",
+        "sweep 12 sample 291 ACT {\"action\":\"menu accept\"} W0 colwait 1 area 5 enex 0 CJ 373,-121,1002 on foot",
+        "sweep 12 sample 292 ACT {\"action\":\"menu back\"} W0 colwait 1 area 5 enex 0 CJ 373,-121,1002 on foot",
+        "sweep 12 sample 294 ACT {\"action\":\"wait: the pad is off\"} W0 colwait 1 area 5 enex 0 CJ 373,-121,1002 on foot",
+        "sweep 12 sample 300 offset 6774 WAIT {\"action\":\"wait: the pad is off\"}  W0 colwait 1 area 5 enex 0 CJ 373,-121,1002 on foot",
+        "sweep 12 sample 1340 offset 6774 WAIT {\"action\":\"wait: the pad is off\"}  W0 colwait 1 area 5 enex 0 CJ 369,-124,1002 on foot"
+      ]
+    },
+    "follow": {
+      "results": [
+        {
+          "id": 12,
+          "name": "INTRO2",
+          "started": true,
+          "ended": true,
+          "passed": "INTRO_2",
+          "gaveUp": [],
+          "skipped": [],
+          "pageErrors": [],
+          "samples": 506,
+          "teleports": 0,
+          "waitingOn": null,
+          "waitingAt": null,
+          "said": [
+            "M_PASSR"
+          ],
+          "intro2Before": {
+            "cash": 350,
+            "hairdressing": 0,
+            "food": 0,
+            "passes": 1,
+            "respect": 3,
+            "control": true,
+            "area": 0,
+            "missionRunning": false,
+            "storyStage": 1,
+            "sweetContact": false
+          },
+          "intro2After": {
+            "cash": 298,
+            "hairdressing": 50,
+            "food": 2,
+            "passes": 2,
+            "respect": 6,
+            "control": true,
+            "area": 0,
+            "missionRunning": false,
+            "storyStage": 2,
+            "sweetContact": true
+          }
+        },
+        {
+          "id": 13,
+          "name": "SWEET1",
+          "started": true,
+          "ended": true,
+          "passed": "SWEET_1",
+          "gaveUp": [],
+          "skipped": [],
+          "pageErrors": [],
+          "samples": 545,
+          "teleports": 0,
+          "waitingOn": null,
+          "waitingAt": null,
+          "said": [
+            "M_PASSS"
+          ],
+          "sweetBefore": {
+            "cash": 298,
+            "passes": 2,
+            "respect": 6,
+            "control": true,
+            "area": 0,
+            "missionRunning": false,
+            "storyStage": 0,
+            "wanted": 0,
+            "lowridersUnlocked": false
+          },
+          "sweetAfter": {
+            "cash": 498,
+            "passes": 3,
+            "respect": 9,
+            "control": true,
+            "area": 0,
+            "missionRunning": false,
+            "storyStage": 1,
+            "wanted": 0,
+            "lowridersUnlocked": false
+          },
+          "sweetContactLaunch": {
+            "id": 13,
+            "offset": 62245
+          },
+          "sweet1bLaunch": {
+            "id": 14,
+            "offset": 62297
+          },
+          "spray": {
+            "peakAlpha": 255,
+            "end": {
+              "health": 100,
+              "dead": false,
+              "arrested": false,
+              "weapon": -1,
+              "tagAfterCleanup": 255,
+              "wanted": 0,
+              "sprayAmmo": 1000,
+              "sprayPickup": {
+                "model": 365,
+                "type": 15,
+                "ammo": 1000,
+                "position": {
+                  "x": 2492.5,
+                  "y": -1700.75,
+                  "z": 1017.75
+                }
+              }
+            }
+          }
+        }
+      ],
+      "purchases": {
+        "after Ryder": {
+          "cash": 298,
+          "stats": {
+            "14": 0,
+            "20": 2,
+            "21": 210,
+            "30": 0,
+            "31": 50,
+            "62": 52,
+            "66": 50,
+            "80": 0,
+            "147": 2,
+            "224": 6
+          },
+          "hair": 35494100,
+          "models": 1855579351,
+          "bought": 2,
+          "flags": {
+            "65": 3,
+            "169": 0,
+            "448": 2,
+            "452": 0,
+            "676": 0
+          },
+          "faults": []
+        },
+        "before save": {
+          "cash": 498,
+          "stats": {
+            "14": 0,
+            "20": 2,
+            "21": 210,
+            "30": 0,
+            "31": 50,
+            "62": 52,
+            "66": 50,
+            "80": 0,
+            "147": 3,
+            "224": 9
+          },
+          "hair": 35494100,
+          "models": 1855579351,
+          "bought": 2,
+          "flags": {
+            "65": 3,
+            "169": 0,
+            "448": 2,
+            "452": 1,
+            "676": 0
+          },
+          "faults": []
+        },
+        "after reload": {
+          "cash": 498,
+          "stats": {
+            "14": 0,
+            "20": 0,
+            "21": 210,
+            "30": 0,
+            "31": 0,
+            "62": 0,
+            "66": 0,
+            "80": 0,
+            "147": 3,
+            "224": 9
+          },
+          "hair": 338913607,
+          "models": 1855579351,
+          "bought": 0,
+          "flags": {
+            "65": 3,
+            "169": 0,
+            "448": 2,
+            "452": 1,
+            "676": 0
+          },
+          "faults": []
+        }
+      },
+      "counterTransitions": [
+        {
+          "ms": 149883.33333333657,
+          "pos": {
+            "x": 372.65020751953125,
+            "y": -124.65735626220703,
+            "z": 1001.4961181640625
+          },
+          "cash": 300,
+          "hair": 35494100,
+          "bought": 1,
+          "stats": [
+            50,
+            0
+          ],
+          "control": true,
+          "menu": false,
+          "mini": false,
+          "globals": [
+            1,
+            1,
+            1
+          ],
+          "threads": [
+            [
+              "JFUD",
+              578
+            ],
+            [
+              "INTRO2",
+              6774
+            ]
+          ],
+          "gaps": [],
+          "errors": []
+        },
+        {
+          "ms": 154283.333333334,
+          "pos": {
+            "x": 374,
+            "y": -119.64099884033203,
+            "z": 1001.5171142578125
+          },
+          "cash": 300,
+          "hair": 35494100,
+          "bought": 1,
+          "stats": [
+            50,
+            0
+          ],
+          "control": false,
+          "menu": true,
+          "mini": true,
+          "globals": [
+            1,
+            1,
+            1
+          ],
+          "threads": [
+            [
+              "JFUD",
+              578
+            ],
+            [
+              "INTRO2",
+              6774
+            ]
+          ],
+          "gaps": [],
+          "errors": []
+        },
+        {
+          "ms": 159016.6666666646,
+          "pos": {
+            "x": 372.8999938964844,
+            "y": -118.80000305175781,
+            "z": 1001.5171752929688
+          },
+          "cash": 298,
+          "hair": 35494100,
+          "bought": 2,
+          "stats": [
+            50,
+            2
+          ],
+          "control": false,
+          "menu": false,
+          "mini": true,
+          "globals": [
+            3,
+            1,
+            1
+          ],
+          "threads": [
+            [
+              "JFUD",
+              578
+            ],
+            [
+              "INTRO2",
+              8399
+            ]
+          ],
+          "gaps": [],
+          "errors": []
+        },
+        {
+          "ms": 180383.33333331882,
+          "pos": {
+            "x": 372.8999938964844,
+            "y": -118.80000305175781,
+            "z": 1001.5171752929688
+          },
+          "cash": 298,
+          "hair": 35494100,
+          "bought": 2,
+          "stats": [
+            50,
+            2
+          ],
+          "control": false,
+          "menu": false,
+          "mini": true,
+          "globals": [
+            3,
+            1,
+            1
+          ],
+          "threads": [
+            [
+              "JFUD",
+              578
+            ],
+            [
+              "INTRO2",
+              10318
+            ]
+          ],
+          "gaps": [],
+          "errors": []
+        }
+      ],
+      "sampledActions": [
+        "sweep 12 sample 281 ACT {\"action\":\"go to marker\"} W0 colwait 1 area 5 enex 0 CJ 374,-121,1001 on foot",
+        "sweep 12 sample 283 ACT {\"action\":\"wait: the pad is off\"} W0 colwait 1 area 5 enex 0 CJ 374,-120,1002 on foot",
+        "sweep 12 sample 289 ACT {\"action\":\"menu accept\"} W0 colwait 1 area 5 enex 0 CJ 374,-120,1002 on foot",
+        "sweep 12 sample 290 ACT {\"action\":\"menu back\"} W0 colwait 1 area 5 enex 0 CJ 374,-120,1002 on foot",
+        "sweep 12 sample 292 ACT {\"action\":\"wait: the pad is off\"} W0 area 5 enex 0 CJ 373,-119,1002 on foot",
+        "sweep 12 sample 300 offset 8399 WAIT {\"action\":\"wait: the pad is off\"}  W0 area 5 enex 0 CJ 373,-119,1002 on foot"
+      ]
+    },
+    "recheck": {
+      "results": [
+        {
+          "id": 12,
+          "name": "INTRO2",
+          "started": true,
+          "ended": true,
+          "passed": "INTRO_2",
+          "gaveUp": [],
+          "skipped": [],
+          "pageErrors": [],
+          "samples": 525,
+          "teleports": 0,
+          "waitingOn": null,
+          "waitingAt": null,
+          "said": [
+            "M_PASSR"
+          ],
+          "intro2Before": {
+            "cash": 350,
+            "hairdressing": 0,
+            "food": 0,
+            "passes": 1,
+            "respect": 3,
+            "control": true,
+            "area": 0,
+            "missionRunning": false,
+            "storyStage": 1,
+            "sweetContact": false
+          },
+          "intro2After": {
+            "cash": 298,
+            "hairdressing": 50,
+            "food": 2,
+            "passes": 2,
+            "respect": 6,
+            "control": true,
+            "area": 0,
+            "missionRunning": false,
+            "storyStage": 2,
+            "sweetContact": true
+          }
+        }
+      ],
+      "purchases": {
+        "after Ryder": {
+          "cash": 298,
+          "stats": {
+            "14": 0,
+            "20": 2,
+            "21": 210,
+            "30": 0,
+            "31": 50,
+            "62": 52,
+            "66": 50,
+            "80": 0,
+            "147": 2,
+            "224": 6
+          },
+          "hair": 35494100,
+          "models": 1855579351,
+          "bought": 2,
+          "flags": {
+            "65": 3,
+            "169": 0,
+            "448": 2,
+            "452": 0,
+            "676": 0
+          },
+          "faults": []
+        },
+        "before save": {
+          "cash": 298,
+          "stats": {
+            "14": 0,
+            "20": 2,
+            "21": 210,
+            "30": 0,
+            "31": 50,
+            "62": 52,
+            "66": 50,
+            "80": 0,
+            "147": 2,
+            "224": 6
+          },
+          "hair": 35494100,
+          "models": 1855579351,
+          "bought": 2,
+          "flags": {
+            "65": 3,
+            "169": 0,
+            "448": 2,
+            "452": 0,
+            "676": 0
+          },
+          "faults": []
+        },
+        "after reload": {
+          "cash": 298,
+          "stats": {
+            "14": 0,
+            "20": 0,
+            "21": 210,
+            "30": 0,
+            "31": 0,
+            "62": 0,
+            "66": 0,
+            "80": 0,
+            "147": 2,
+            "224": 6
+          },
+          "hair": 338913607,
+          "models": 1855579351,
+          "bought": 0,
+          "flags": {
+            "65": 3,
+            "169": 0,
+            "448": 2,
+            "452": 0,
+            "676": 0
+          },
+          "faults": []
+        }
+      },
+      "counterTransitions": [
+        {
+          "ms": 289583.3333333058,
+          "pos": {
+            "x": 372.35198974609375,
+            "y": -131.6510009765625,
+            "z": 1001.4468017578125
+          },
+          "cash": 300,
+          "hair": 35494100,
+          "bought": 1,
+          "stats": [
+            50,
+            0
+          ],
+          "control": true,
+          "menu": false,
+          "mini": false,
+          "goal": [
+            374,
+            -119.64099884033203,
+            1001.5172729492188
+          ],
+          "ground": true,
+          "speed": 0,
+          "stopped": true,
+          "globals": [
+            1,
+            1,
+            1
+          ],
+          "threads": [
+            [
+              "JFUD",
+              578
+            ],
+            [
+              "INTRO2",
+              6774
+            ]
+          ],
+          "gaps": [],
+          "errors": []
+        },
+        {
+          "ms": 291649.99999997485,
+          "pos": {
+            "x": 374,
+            "y": -119.64099884033203,
+            "z": 1001.5172973632813
+          },
+          "cash": 300,
+          "hair": 35494100,
+          "bought": 1,
+          "stats": [
+            50,
+            0
+          ],
+          "control": false,
+          "menu": false,
+          "mini": true,
+          "goal": [
+            374,
+            -119.64099884033203,
+            1001.5172729492188
+          ],
+          "ground": true,
+          "speed": 8.759671921154677e-07,
+          "stopped": true,
+          "globals": [
+            1,
+            1,
+            1
+          ],
+          "threads": [
+            [
+              "JFUD",
+              2770
+            ],
+            [
+              "INTRO2",
+              6774
+            ]
+          ],
+          "gaps": [],
+          "errors": []
+        },
+        {
+          "ms": 294683.3333333117,
+          "pos": {
+            "x": 374,
+            "y": -119.64099884033203,
+            "z": 1001.517236328125
+          },
+          "cash": 300,
+          "hair": 35494100,
+          "bought": 1,
+          "stats": [
+            50,
+            0
+          ],
+          "control": false,
+          "menu": true,
+          "mini": true,
+          "goal": [
+            374,
+            -119.64099884033203,
+            1001.5172729492188
+          ],
+          "ground": true,
+          "speed": 2.208306689510665e-06,
+          "stopped": true,
+          "globals": [
+            1,
+            1,
+            1
+          ],
+          "threads": [
+            [
+              "JFUD",
+              578
+            ],
+            [
+              "INTRO2",
+              6774
+            ]
+          ],
+          "gaps": [],
+          "errors": []
+        },
+        {
+          "ms": 295349.99999997916,
+          "pos": {
+            "x": 374,
+            "y": -119.64099884033203,
+            "z": 1001.5172973632813
+          },
+          "cash": 298,
+          "hair": 35494100,
+          "bought": 2,
+          "stats": [
+            50,
+            2
+          ],
+          "control": false,
+          "menu": true,
+          "mini": true,
+          "goal": [
+            374,
+            -119.64099884033203,
+            1001.5172729492188
+          ],
+          "ground": true,
+          "speed": 8.759671921154677e-07,
+          "stopped": true,
+          "globals": [
+            1,
+            1,
+            1
+          ],
+          "threads": [
+            [
+              "JFUD",
+              6812
+            ],
+            [
+              "INTRO2",
+              6774
+            ]
+          ],
+          "gaps": [],
+          "errors": []
+        },
+        {
+          "ms": 296016.6666666466,
+          "pos": {
+            "x": 374,
+            "y": -119.64099884033203,
+            "z": 1001.5171142578125
+          },
+          "cash": 298,
+          "hair": 35494100,
+          "bought": 2,
+          "stats": [
+            50,
+            2
+          ],
+          "control": false,
+          "menu": true,
+          "mini": true,
+          "goal": [
+            374,
+            -119.64099884033203,
+            1001.5172729492188
+          ],
+          "ground": true,
+          "speed": 4.025575045165735e-06,
+          "stopped": true,
+          "globals": [
+            2,
+            1,
+            1
+          ],
+          "threads": [
+            [
+              "JFUD",
+              578
+            ],
+            [
+              "INTRO2",
+              6774
+            ]
+          ],
+          "gaps": [],
+          "errors": []
+        },
+        {
+          "ms": 296649.9999999807,
+          "pos": {
+            "x": 372.8999938964844,
+            "y": -118.80000305175781,
+            "z": 1001.5171752929688
+          },
+          "cash": 298,
+          "hair": 35494100,
+          "bought": 2,
+          "stats": [
+            50,
+            2
+          ],
+          "control": false,
+          "menu": false,
+          "mini": true,
+          "goal": [
+            374,
+            -119.64099884033203,
+            1001.5172729492188
+          ],
+          "ground": true,
+          "speed": 0.0003602269599206655,
+          "stopped": true,
+          "globals": [
+            3,
+            1,
+            1
+          ],
+          "threads": [
+            [
+              "JFUD",
+              578
+            ],
+            [
+              "INTRO2",
+              8399
+            ]
+          ],
+          "gaps": [],
+          "errors": []
+        },
+        {
+          "ms": 322983.33333334466,
+          "pos": {
+            "x": 372.0579528808594,
+            "y": -120.32817840576172,
+            "z": 1001.517236328125
+          },
+          "cash": 298,
+          "hair": 35494100,
+          "bought": 2,
+          "stats": [
+            50,
+            2
+          ],
+          "control": false,
+          "menu": false,
+          "mini": true,
+          "goal": [
+            374,
+            -119.64099884033203,
+            1001.5172729492188
+          ],
+          "ground": true,
+          "speed": 1.9169313429062604,
+          "stopped": false,
+          "globals": [
+            3,
+            1,
+            1
+          ],
+          "threads": [
+            [
+              "JFUD",
+              578
+            ],
+            [
+              "INTRO2",
+              10709
+            ]
+          ],
+          "gaps": [],
+          "errors": []
+        }
+      ],
+      "sampledActions": [
+        "sweep 12 sample 281 ACT {\"action\":\"menu accept\"} W0 colwait 1 area 5 enex 0 CJ 374,-120,1002 on foot",
+        "sweep 12 sample 282 ACT {\"action\":\"menu back\"} W0 colwait 1 area 5 enex 0 CJ 374,-120,1002 on foot",
+        "sweep 12 sample 284 ACT {\"action\":\"wait: the pad is off\"} W0 area 5 enex 0 CJ 373,-119,1002 on foot",
+        "sweep 12 sample 300 offset 8729 WAIT {\"action\":\"wait: the pad is off\"}  W0 area 5 enex 0 CJ 373,-119,1002 on foot"
+      ]
+    }
+  }
+}

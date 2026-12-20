@@ -1,0 +1,596 @@
+{
+  "leanRadians": {
+    "before": [
+      {
+        "model": 481,
+        "straight": 0.00372337,
+        "left": 0,
+        "right": 0,
+        "flatFront": 0,
+        "flatRear": 0,
+        "air": 0.00372337,
+        "rest": 0
+      },
+      {
+        "model": 509,
+        "straight": 0.00310281,
+        "left": 0,
+        "right": 0,
+        "flatFront": 0,
+        "flatRear": 0,
+        "air": 0.00310281,
+        "rest": 0
+      },
+      {
+        "model": 510,
+        "straight": 0.00372337,
+        "left": 0,
+        "right": 0,
+        "flatFront": 0,
+        "flatRear": 0,
+        "air": 0.00372337,
+        "rest": 0
+      },
+      {
+        "model": 461,
+        "straight": 0.00305433,
+        "left": 0,
+        "right": 0,
+        "flatFront": 0,
+        "flatRear": 0,
+        "air": 0.00305433,
+        "rest": 0
+      }
+    ],
+    "after": [
+      {
+        "model": 481,
+        "straight": 0,
+        "left": -0.05623497,
+        "right": 0.05623497,
+        "flatFront": 0.0202598,
+        "flatRear": 0.05623497,
+        "air": 0.00560029,
+        "rest": -0.17452389
+      },
+      {
+        "model": 509,
+        "straight": 0,
+        "left": -0.04686248,
+        "right": 0.04686248,
+        "flatFront": 0.01745504,
+        "flatRear": 0.04686248,
+        "air": 0.00560029,
+        "rest": -0.17452389
+      },
+      {
+        "model": 510,
+        "straight": 0,
+        "left": -0.05623497,
+        "right": 0.05623497,
+        "flatFront": 0.0202598,
+        "flatRear": 0.05623497,
+        "air": 0.00560029,
+        "rest": -0.17452389
+      },
+      {
+        "model": 461,
+        "straight": 0.04608969,
+        "left": -0.04608969,
+        "right": 0.04608969,
+        "flatFront": 0.0168278,
+        "flatRear": 0.04608969,
+        "air": 0.00489595,
+        "rest": -0.17450087
+      }
+    ]
+  },
+  "speedsMpsAndYawRadiansPerSecond": {
+    "before": [
+      {
+        "model": 481,
+        "both": {
+          "throttle": 8.241559,
+          "service": 7.679597,
+          "handbrake": 7.679597,
+          "coast": 7.946263,
+          "yaw": -0.583522
+        },
+        "front": {
+          "throttle": 8.056263,
+          "service": 7.679597,
+          "handbrake": 7.679597,
+          "coast": 7.946263,
+          "yaw": -0.583522
+        },
+        "rear": {
+          "throttle": 8.241559,
+          "service": 7.679597,
+          "handbrake": 7.679597,
+          "coast": 7.946263,
+          "yaw": -0.583522
+        },
+        "air": {
+          "throttle": 7.996264,
+          "service": 7.996264,
+          "handbrake": 7.996264,
+          "coast": 7.996264,
+          "yaw": -0.083333
+        }
+      },
+      {
+        "model": 509,
+        "both": {
+          "throttle": 8.24734,
+          "service": 7.68013,
+          "handbrake": 7.68013,
+          "coast": 7.946797,
+          "yaw": -0.583561
+        },
+        "front": {
+          "throttle": 8.056797,
+          "service": 7.68013,
+          "handbrake": 7.68013,
+          "coast": 7.946797,
+          "yaw": -0.583561
+        },
+        "rear": {
+          "throttle": 8.24734,
+          "service": 7.68013,
+          "handbrake": 7.68013,
+          "coast": 7.946797,
+          "yaw": -0.583561
+        },
+        "air": {
+          "throttle": 7.996797,
+          "service": 7.996797,
+          "handbrake": 7.996797,
+          "coast": 7.996797,
+          "yaw": -0.083333
+        }
+      },
+      {
+        "model": 510,
+        "both": {
+          "throttle": 8.285251,
+          "service": 7.680664,
+          "handbrake": 7.680664,
+          "coast": 7.94733,
+          "yaw": -0.5836
+        },
+        "front": {
+          "throttle": 8.080664,
+          "service": 7.680664,
+          "handbrake": 7.680664,
+          "coast": 7.94733,
+          "yaw": -0.5836
+        },
+        "rear": {
+          "throttle": 8.285251,
+          "service": 7.680664,
+          "handbrake": 7.680664,
+          "coast": 7.94733,
+          "yaw": -0.5836
+        },
+        "air": {
+          "throttle": 7.99733,
+          "service": 7.99733,
+          "handbrake": 7.99733,
+          "coast": 7.99733,
+          "yaw": -0.083333
+        }
+      }
+    ],
+    "after": [
+      {
+        "model": 481,
+        "both": {
+          "throttle": 8.241559,
+          "service": 7.679597,
+          "handbrake": 7.670464,
+          "coast": 7.906263,
+          "yaw": -0.583522
+        },
+        "front": {
+          "throttle": 7.996264,
+          "service": 7.83793,
+          "handbrake": 7.951263,
+          "coast": 7.951263,
+          "yaw": -0.583522
+        },
+        "rear": {
+          "throttle": 8.241559,
+          "service": 7.83793,
+          "handbrake": 7.715464,
+          "coast": 7.951263,
+          "yaw": 0
+        },
+        "air": {
+          "throttle": 7.996264,
+          "service": 7.996264,
+          "handbrake": 7.996264,
+          "coast": 7.996264,
+          "yaw": -0.083333
+        }
+      },
+      {
+        "model": 509,
+        "both": {
+          "throttle": 8.24734,
+          "service": 7.680131,
+          "handbrake": 7.670997,
+          "coast": 7.906797,
+          "yaw": -0.583561
+        },
+        "front": {
+          "throttle": 7.996797,
+          "service": 7.838464,
+          "handbrake": 7.951797,
+          "coast": 7.951797,
+          "yaw": -0.583561
+        },
+        "rear": {
+          "throttle": 8.24734,
+          "service": 7.838464,
+          "handbrake": 7.715997,
+          "coast": 7.951797,
+          "yaw": 0
+        },
+        "air": {
+          "throttle": 7.996797,
+          "service": 7.996797,
+          "handbrake": 7.996797,
+          "coast": 7.996797,
+          "yaw": -0.083333
+        }
+      },
+      {
+        "model": 510,
+        "both": {
+          "throttle": 8.285251,
+          "service": 7.680664,
+          "handbrake": 7.671531,
+          "coast": 7.90733,
+          "yaw": -0.5836
+        },
+        "front": {
+          "throttle": 7.99733,
+          "service": 7.838997,
+          "handbrake": 7.95233,
+          "coast": 7.95233,
+          "yaw": -0.5836
+        },
+        "rear": {
+          "throttle": 8.285251,
+          "service": 7.838997,
+          "handbrake": 7.716531,
+          "coast": 7.95233,
+          "yaw": 0
+        },
+        "air": {
+          "throttle": 7.99733,
+          "service": 7.99733,
+          "handbrake": 7.99733,
+          "coast": 7.99733,
+          "yaw": -0.083333
+        }
+      }
+    ]
+  },
+  "heldFromRest": {
+    "before": {
+      "speed": 0.21228069067001343,
+      "boost": true
+    },
+    "after": {
+      "speed": 0.10614034533500671,
+      "boost": true
+    }
+  },
+  "alley": {
+    "forward": {
+      "before": {
+        "input 14": {
+          "ms": 1734,
+          "horizontalMetres": 17.9427,
+          "speed": 18.4799
+        },
+        "released 6": {
+          "ms": 2634,
+          "horizontalMetres": 30.4437,
+          "speed": 3.7165
+        }
+      },
+      "after": {
+        "input 14": {
+          "ms": 1766,
+          "horizontalMetres": 18.5558,
+          "speed": 18.5906
+        },
+        "released 6": {
+          "ms": 2666,
+          "horizontalMetres": 30.8916,
+          "speed": 4.208
+        }
+      }
+    },
+    "heldBrake": {
+      "before": {
+        "input 14": {
+          "ms": 1733,
+          "horizontalMetres": 0.315,
+          "speed": 0.175
+        },
+        "released 6": {
+          "ms": 2633,
+          "horizontalMetres": 0.3775,
+          "speed": 0
+        }
+      },
+      "after": {
+        "input 14": {
+          "ms": 1767,
+          "horizontalMetres": 0.3238,
+          "speed": 0.1744
+        },
+        "released 6": {
+          "ms": 2767,
+          "horizontalMetres": 0.3771,
+          "speed": -0.0008
+        }
+      }
+    },
+    "brake": {
+      "before": {
+        "input 14": {
+          "ms": 1733,
+          "horizontalMetres": 0.0,
+          "speed": 0
+        },
+        "released 6": {
+          "ms": 2633,
+          "horizontalMetres": 0.0,
+          "speed": 0
+        }
+      },
+      "after": {
+        "input 14": {
+          "ms": 1767,
+          "horizontalMetres": 0.0,
+          "speed": -0.0004
+        },
+        "released 6": {
+          "ms": 2733,
+          "horizontalMetres": 0.0001,
+          "speed": -0.0008
+        }
+      }
+    },
+    "both": {
+      "before": {
+        "input 14": {
+          "ms": 1734,
+          "horizontalMetres": 10.1954,
+          "speed": 10.7112
+        },
+        "released 6": {
+          "ms": 2634,
+          "horizontalMetres": 18.9121,
+          "speed": 8.2209
+        }
+      },
+      "after": {
+        "input 14": {
+          "ms": 1800,
+          "horizontalMetres": 11.2355,
+          "speed": 9.5458
+        },
+        "released 6": {
+          "ms": 2733,
+          "horizontalMetres": 18.1573,
+          "speed": 4.8198
+        }
+      }
+    },
+    "cut": {
+      "before": {
+        "input 14": {
+          "ms": 1734,
+          "horizontalMetres": 2.6338,
+          "speed": 0
+        },
+        "released 6": {
+          "ms": 2634,
+          "horizontalMetres": 2.6338,
+          "speed": 0
+        }
+      },
+      "after": {
+        "input 14": {
+          "ms": 1733,
+          "horizontalMetres": 2.3294,
+          "speed": -0.0002
+        },
+        "released 6": {
+          "ms": 2633,
+          "horizontalMetres": 2.3294,
+          "speed": -0.0002
+        }
+      }
+    }
+  },
+  "hedge": {
+    "blocked": {
+      "ms": 3216,
+      "x": 2313.953857421875,
+      "y": -1669.5400390625,
+      "north": 0.017293442593744657,
+      "speed": -0.0005546067968637238,
+      "contacts": [
+        "blockitrans_lae",
+        "lae2_landhub01"
+      ]
+    },
+    "back": {
+      "ms": 4916,
+      "x": 2310.91357421875,
+      "y": -1669.6268310546875,
+      "north": 0.0181357144970139,
+      "speed": -2.3793420133282055,
+      "contacts": [
+        "lae2_landhub01"
+      ]
+    },
+    "straight": {
+      "ms": 5150,
+      "x": 2310.737548828125,
+      "y": -1669.635498046875,
+      "north": 0.018033333068416146,
+      "speed": 1.1779841767048853,
+      "contacts": [
+        "lae2_landhub01"
+      ]
+    },
+    "turn": {
+      "ms": 5816,
+      "x": 2312.4306640625,
+      "y": -1669.1339111328125,
+      "north": 0.6825259955358376,
+      "speed": 3.6619377199051186,
+      "contacts": [
+        "lae2_roads16",
+        "lae2_landhub01"
+      ]
+    },
+    "clear": {
+      "ms": 6816,
+      "x": 2315.970458984375,
+      "y": -1664.80224609375,
+      "north": 0.7836371659982906,
+      "speed": 9.155800535603298,
+      "contacts": [
+        "lae2_roads16"
+      ]
+    }
+  },
+  "rides": {
+    "lean": {
+      "scenes": {
+        "INTRO1A": {
+          "firstMs": 114366,
+          "lastMs": 114366
+        },
+        "INTRO1B": {
+          "firstMs": 125416,
+          "lastMs": 125416
+        }
+      },
+      "alleyReadyMs": null,
+      "firstMissionMs": 113266,
+      "passMs": 363433,
+      "endRideHealth": 53.272,
+      "lastRideMs": 363433,
+      "nextMission": "INTRO2",
+      "nextMissionMs": 410216,
+      "maxPasses": 1,
+      "stage": 1,
+      "samplesWithIssues": {
+        "faults": 0,
+        "skipped": 0,
+        "abandoned": 0
+      }
+    },
+    "axles": {
+      "scenes": {
+        "INTRO1A": {
+          "firstMs": 113633,
+          "lastMs": 113633
+        },
+        "INTRO1B": {
+          "firstMs": 124300,
+          "lastMs": 124300
+        }
+      },
+      "alleyReadyMs": null,
+      "firstMissionMs": 112533,
+      "passMs": 358600,
+      "endRideHealth": 46.144,
+      "lastRideMs": 358600,
+      "nextMission": "INTRO2",
+      "nextMissionMs": 405516,
+      "maxPasses": 1,
+      "stage": 1,
+      "samplesWithIssues": {
+        "faults": 0,
+        "skipped": 0,
+        "abandoned": 0
+      }
+    },
+    "uninterrupted": {
+      "scenes": {
+        "PROLOG1": {
+          "firstMs": 3816,
+          "lastMs": 26083,
+          "maxSceneMs": 22000
+        },
+        "PROLOG3": {
+          "firstMs": 26216,
+          "lastMs": 106216,
+          "maxSceneMs": 80000
+        },
+        "INTRO1A": {
+          "firstMs": 301083,
+          "lastMs": 400716,
+          "maxSceneMs": 100000
+        },
+        "INTRO1B": {
+          "firstMs": 411383,
+          "lastMs": 490866,
+          "maxSceneMs": 80000
+        }
+      },
+      "alleyReadyMs": 193483,
+      "firstMissionMs": 299950,
+      "passMs": 727250,
+      "endRideHealth": 73.072,
+      "lastRideMs": 727250,
+      "nextMission": "INTRO2",
+      "nextMissionMs": 774716,
+      "maxPasses": 1,
+      "stage": 1,
+      "samplesWithIssues": {
+        "faults": 0,
+        "skipped": 0,
+        "abandoned": 0
+      }
+    },
+    "braking": {
+      "scenes": {
+        "INTRO1A": {
+          "firstMs": 115433,
+          "lastMs": 115433,
+          "maxSceneMs": 1000
+        },
+        "INTRO1B": {
+          "firstMs": 126100,
+          "lastMs": 126100,
+          "maxSceneMs": 1000
+        }
+      },
+      "alleyReadyMs": null,
+      "firstMissionMs": 114300,
+      "passMs": 375600,
+      "endRideHealth": 59.344,
+      "lastRideMs": 375600,
+      "nextMission": "INTRO2",
+      "nextMissionMs": 422150,
+      "maxPasses": 1,
+      "stage": 1,
+      "samplesWithIssues": {
+        "faults": 0,
+        "skipped": 0,
+        "abandoned": 0
+      }
+    }
+  }
+}

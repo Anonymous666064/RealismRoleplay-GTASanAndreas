@@ -1,0 +1,137 @@
+{
+  "viewport": [
+    844,
+    390
+  ],
+  "replays": [
+    {
+      "label": "touch-rider-view1",
+      "firstMountMs": 43466,
+      "viewErrorDegrees": 102.96,
+      "returnMs": 109183,
+      "passMs": 260750,
+      "healthAtPass": 51.75,
+      "passes": 1,
+      "stage": 1,
+      "samplesWithSkippedCommandsOrFaults": 0
+    },
+    {
+      "label": "touch-rider-view2",
+      "firstMountMs": 42683,
+      "viewErrorDegrees": 7.63,
+      "returnMs": 107433,
+      "passMs": 268866,
+      "healthAtPass": 89.84,
+      "passes": 1,
+      "stage": 1,
+      "samplesWithSkippedCommandsOrFaults": 0
+    }
+  ],
+  "poseUnits": "Vertical distance from the hips in the bicycle frame. Positive is up.",
+  "before": {
+    "bmx_idleloop_02": {
+      "head": -0.0007,
+      "foot": -0.0499
+    },
+    "bmx_talkleft_loop": {
+      "head": -0.0654,
+      "foot": -0.0499
+    },
+    "bmx_idleloop_01": {
+      "head": -0.0008,
+      "foot": -0.0499
+    },
+    "bmx_talkright_loop": {
+      "head": 0.023,
+      "foot": -0.0499
+    },
+    "bmx_comeon": {
+      "head": 0.03,
+      "foot": -0.0499
+    }
+  },
+  "after": {
+    "bmx_idleloop_02": {
+      "head": 0.6215,
+      "foot": -0.5943
+    },
+    "bmx_talkleft_loop": {
+      "head": 0.6548,
+      "foot": -0.6148
+    },
+    "bmx_idleloop_01": {
+      "head": 0.6186,
+      "foot": -0.6384
+    },
+    "bmx_talkright_loop": {
+      "head": 0.6023,
+      "foot": -0.6533
+    },
+    "bmx_comeon": {
+      "head": 0.6024,
+      "foot": -0.6618
+    }
+  },
+  "scriptShots": [
+    {
+      "ip": 16279,
+      "slots": [
+        {
+          "faceY": 160.57586775230268,
+          "clip": "bmx_ride",
+          "head": 0.5985599526811018
+        },
+        {
+          "faceY": 135.7363959308947,
+          "clip": "bmx_ride",
+          "head": 0.648121712849683
+        },
+        {
+          "faceY": 162.08225607430805,
+          "clip": "bmx_idleloop_01",
+          "head": 0.6250953982620189
+        }
+      ]
+    },
+    {
+      "ip": 16442,
+      "slots": [
+        {
+          "faceY": 160.57399679775736,
+          "clip": "bmx_ride",
+          "head": 0.5985783616866911
+        },
+        {
+          "faceY": 161.6663892448157,
+          "clip": "bmx_ride",
+          "head": 0.5983611004411458
+        },
+        {
+          "faceY": 161.97805659705992,
+          "clip": "bmx_idleloop_01",
+          "head": 0.6262936457658199
+        }
+      ]
+    },
+    {
+      "ip": 16783,
+      "slots": [
+        {
+          "faceY": 71.56801795170163,
+          "clip": "bmx_talkleft_loop",
+          "head": 0.6319031230648058
+        },
+        {
+          "faceY": 69.63737329498299,
+          "clip": "bmx_ride",
+          "head": 0.620153784140081
+        },
+        {
+          "faceY": 83.57702237800605,
+          "clip": "bmx_idleloop_01",
+          "head": 0.6022853071699998
+        }
+      ]
+    }
+  ]
+}

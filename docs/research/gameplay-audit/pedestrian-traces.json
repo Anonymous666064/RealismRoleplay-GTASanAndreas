@@ -1,0 +1,2840 @@
+{
+  "quiet": {
+    "stalled9": [
+      {
+        "x": 2437.12,
+        "z": 1589.49,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "y": 24.18,
+          "h": 1,
+          "rx": null,
+          "blocked": 0.17,
+          "stuck": 0,
+          "gait": 0.29,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.12,
+        "z": 1589.49,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "y": 24.18,
+          "h": 1.07,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.12,
+        "z": 1589.49,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "y": 24.18,
+          "h": 1.33,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.12,
+        "z": 1589.49,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "y": 24.18,
+          "h": 1.38,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.12,
+        "z": 1589.49,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "y": 24.18,
+          "h": 1.38,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.12,
+        "z": 1589.49,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "y": 24.18,
+          "h": 1.38,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.12,
+        "z": 1589.49,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "y": 24.18,
+          "h": 1.38,
+          "rx": "prtial_gngtlkh",
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.12,
+        "z": 1589.49,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "y": 24.18,
+          "h": 1.38,
+          "rx": "prtial_gngtlkh",
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      }
+    ],
+    "stalled10": [
+      {
+        "x": 2439.75,
+        "z": 1591.2,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "y": 24.31,
+          "h": -0.27,
+          "rx": null,
+          "blocked": 0.03,
+          "stuck": 0,
+          "gait": 0.86,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2439.75,
+        "z": 1591.2,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "y": 24.31,
+          "h": -2.16,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2439.75,
+        "z": 1591.2,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "y": 24.31,
+          "h": -2.16,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2439.75,
+        "z": 1591.2,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "y": 24.31,
+          "h": -2.16,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2439.75,
+        "z": 1591.2,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "y": 24.31,
+          "h": -2.16,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2439.75,
+        "z": 1591.2,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "y": 24.31,
+          "h": -2.16,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2439.75,
+        "z": 1591.2,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "y": 24.31,
+          "h": -2.16,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2439.75,
+        "z": 1591.2,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "y": 24.31,
+          "h": -2.16,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      }
+    ]
+  },
+  "phase2": {
+    "partyMember8": [
+      {
+        "x": 2438.49365234375,
+        "z": 1590.8570556640625,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": true,
+        "detail": {
+          "party": 8,
+          "hangout": "wander",
+          "leader": "wander",
+          "y": 24.28,
+          "h": -0.01,
+          "rx": "prtial_gngtlkg",
+          "blocked": 0,
+          "stuck": 0.18,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.2802734375,
+        "z": 1591.9244384765625,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": true,
+        "detail": {
+          "party": 8,
+          "hangout": "wander",
+          "leader": "wander",
+          "y": 24.36,
+          "h": 0.01,
+          "rx": "prtial_gngtlkg",
+          "blocked": 0,
+          "stuck": 0.02,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.104248046875,
+        "z": 1592.973876953125,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": true,
+        "detail": {
+          "party": 8,
+          "hangout": "wander",
+          "leader": "wander",
+          "y": 24.44,
+          "h": 0.02,
+          "rx": "prtial_gngtlkg",
+          "blocked": 0,
+          "stuck": 0.08,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.12451171875,
+        "z": 1594.12255859375,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": true,
+        "detail": {
+          "party": 8,
+          "hangout": "wander",
+          "leader": "wander",
+          "y": 24.53,
+          "h": 0.02,
+          "rx": "prtial_gngtlkg",
+          "blocked": 0,
+          "stuck": 0.18,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.98583984375,
+        "z": 1595.181640625,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": true,
+        "detail": {
+          "party": 8,
+          "hangout": "wander",
+          "leader": "wander",
+          "y": 24.61,
+          "h": 0.03,
+          "rx": "prtial_gngtlkg",
+          "blocked": 0,
+          "stuck": 0.22,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.870849609375,
+        "z": 1596.2828369140625,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": true,
+        "detail": {
+          "party": 8,
+          "hangout": "wander",
+          "leader": "wander",
+          "y": 24.69,
+          "h": 0.05,
+          "rx": "prtial_gngtlkg",
+          "blocked": 0,
+          "stuck": 0.07,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.779296875,
+        "z": 1597.3887939453125,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": true,
+        "detail": {
+          "party": 8,
+          "hangout": "wander",
+          "leader": "wander",
+          "y": 24.77,
+          "h": 0.06,
+          "rx": "prtial_gngtlkg",
+          "blocked": 0,
+          "stuck": 0.15,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.64794921875,
+        "z": 1598.469970703125,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 8,
+          "hangout": "wander",
+          "leader": "wander",
+          "y": 24.85,
+          "h": -0.54,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0.22,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      }
+    ],
+    "partyMember10": [
+      {
+        "x": 2438.528564453125,
+        "z": 1590.4049072265625,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": true,
+        "detail": {
+          "party": 10,
+          "hangout": "wander",
+          "leader": "wander",
+          "y": 24.24,
+          "h": 1.11,
+          "rx": "prtial_gngtlkb",
+          "blocked": 0.17,
+          "stuck": 0.72,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.54833984375,
+        "z": 1590.4051513671875,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": true,
+        "detail": {
+          "party": 10,
+          "hangout": "wander",
+          "leader": "wander",
+          "y": 24.24,
+          "h": 1.76,
+          "rx": "prtial_gngtlkb",
+          "blocked": 0.72,
+          "stuck": 0.7,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.59228515625,
+        "z": 1590.44873046875,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": true,
+        "detail": {
+          "party": 10,
+          "hangout": "wander",
+          "leader": "wander",
+          "y": 24.25,
+          "h": 0.03,
+          "rx": "xpressscratch",
+          "blocked": 0.67,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 3.25,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.6,
+            -1619.1,
+            26.3
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.59228515625,
+        "z": 1590.44873046875,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": true,
+        "detail": {
+          "party": 10,
+          "hangout": "wander",
+          "leader": "wander",
+          "y": 24.25,
+          "h": 0.03,
+          "rx": "xpressscratch",
+          "blocked": 1.67,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 2.25,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.6,
+            -1619.1,
+            26.3
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.59228515625,
+        "z": 1590.44873046875,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": true,
+        "detail": {
+          "party": 10,
+          "hangout": "wander",
+          "leader": "wander",
+          "y": 24.25,
+          "h": 0.03,
+          "rx": "xpressscratch",
+          "blocked": 2.7,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 1.22,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.6,
+            -1619.1,
+            26.3
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.59228515625,
+        "z": 1590.44873046875,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": true,
+        "detail": {
+          "party": 10,
+          "hangout": "wander",
+          "leader": "wander",
+          "y": 24.25,
+          "h": 0.03,
+          "rx": "xpressscratch",
+          "blocked": 3.73,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0.18,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.6,
+            -1619.1,
+            26.3
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.969970703125,
+        "z": 1591.8760986328125,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 10,
+          "hangout": "wander",
+          "leader": "wander",
+          "y": 24.36,
+          "h": 0.06,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0.08,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.6,
+            -1619.1,
+            26.3
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      }
+    ],
+    "partyMember11": [
+      {
+        "x": 2439.74755859375,
+        "z": 1592.1363525390625,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 10,
+          "hangout": null,
+          "leader": "wander",
+          "y": 24.38,
+          "h": -0.09,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0.02,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2439.64501953125,
+        "z": 1593.241943359375,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 10,
+          "hangout": null,
+          "leader": "wander",
+          "y": 24.46,
+          "h": -0.09,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0.08,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2439.5390625,
+        "z": 1594.3846435546875,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 10,
+          "hangout": null,
+          "leader": "wander",
+          "y": 24.55,
+          "h": -0.09,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0.18,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2439.4365234375,
+        "z": 1595.490478515625,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 10,
+          "hangout": null,
+          "leader": "wander",
+          "y": 24.63,
+          "h": -0.09,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0.02,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2439.33056640625,
+        "z": 1596.633056640625,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 10,
+          "hangout": null,
+          "leader": "wander",
+          "y": 24.72,
+          "h": -0.09,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0.12,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2439.224609375,
+        "z": 1597.7757568359375,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 10,
+          "hangout": null,
+          "leader": "wander",
+          "y": 24.8,
+          "h": -0.09,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0.22,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2439.120849609375,
+        "z": 1598.8995361328125,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 10,
+          "hangout": null,
+          "leader": "wander",
+          "y": 24.89,
+          "h": -0.09,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0.07,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      }
+    ],
+    "partyMember12": [
+      {
+        "x": 2440.58154296875,
+        "z": 1589.2193603515625,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 10,
+          "hangout": null,
+          "leader": "wander",
+          "y": 24.16,
+          "h": -0.05,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0.02,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2440.52294921875,
+        "z": 1590.3270263671875,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 10,
+          "hangout": null,
+          "leader": "wander",
+          "y": 24.24,
+          "h": -0.05,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0.08,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2440.462646484375,
+        "z": 1591.47216796875,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 10,
+          "hangout": null,
+          "leader": "wander",
+          "y": 24.33,
+          "h": -0.05,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0.18,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2440.41015625,
+        "z": 1592.5806884765625,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 10,
+          "hangout": null,
+          "leader": "wander",
+          "y": 24.41,
+          "h": -0.05,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0.02,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2440.358154296875,
+        "z": 1593.7252197265625,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 10,
+          "hangout": null,
+          "leader": "wander",
+          "y": 24.5,
+          "h": -0.05,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0.12,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2440.305419921875,
+        "z": 1594.8692626953125,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 10,
+          "hangout": null,
+          "leader": "wander",
+          "y": 24.58,
+          "h": -0.05,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0.22,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2440.25341796875,
+        "z": 1595.9951171875,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 10,
+          "hangout": null,
+          "leader": "wander",
+          "y": 24.67,
+          "h": -0.05,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0.07,
+          "gait": 1.12,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      }
+    ]
+  },
+  "phase3": {
+    "partyMember7": [
+      {
+        "x": 2438.5,
+        "z": 1590.375,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": "stand",
+          "leader": "stand",
+          "y": 24.24,
+          "h": -0.02,
+          "rx": null,
+          "blocked": 0.6,
+          "stuck": 0,
+          "gait": 0.01,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.5,
+        "z": 1590.375,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": "stand",
+          "leader": "stand",
+          "y": 24.24,
+          "h": -0.02,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.5,
+        "z": 1590.375,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": "stand",
+          "leader": "stand",
+          "y": 24.24,
+          "h": -0.02,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.5,
+        "z": 1590.375,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": "stand",
+          "leader": "stand",
+          "y": 24.24,
+          "h": -0.02,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.5,
+        "z": 1590.375,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": "stand",
+          "leader": "stand",
+          "y": 24.24,
+          "h": -0.02,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.5,
+        "z": 1590.375,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": "stand",
+          "leader": "stand",
+          "y": 24.24,
+          "h": 2.28,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.5,
+        "z": 1590.375,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": "stand",
+          "leader": "stand",
+          "y": 24.24,
+          "h": 2.28,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.5,
+        "z": 1590.375,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": "stand",
+          "leader": "stand",
+          "y": 24.24,
+          "h": 2.28,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      }
+    ],
+    "partyMember8": [
+      {
+        "x": 2437.73291015625,
+        "z": 1589.621337890625,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.19,
+          "h": 0.79,
+          "rx": null,
+          "blocked": 0.6,
+          "stuck": 0,
+          "gait": 0.01,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.73291015625,
+        "z": 1589.621337890625,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.19,
+          "h": 0.79,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.73291015625,
+        "z": 1589.621337890625,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.19,
+          "h": 0.79,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.73291015625,
+        "z": 1589.621337890625,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.19,
+          "h": 0.79,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.73291015625,
+        "z": 1589.621337890625,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.19,
+          "h": 0.79,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.73291015625,
+        "z": 1589.621337890625,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.19,
+          "h": 0.79,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.73291015625,
+        "z": 1589.621337890625,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.19,
+          "h": 0.79,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.73291015625,
+        "z": 1589.621337890625,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.19,
+          "h": 0.79,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      }
+    ],
+    "partyMember9": [
+      {
+        "x": 2441.315673828125,
+        "z": 1587.545654296875,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.03,
+          "h": -0.78,
+          "rx": null,
+          "blocked": 0.6,
+          "stuck": 0,
+          "gait": 0.01,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2441.315673828125,
+        "z": 1587.545654296875,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.03,
+          "h": -0.78,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2441.315673828125,
+        "z": 1587.545654296875,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.03,
+          "h": -0.78,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2441.315673828125,
+        "z": 1587.545654296875,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.03,
+          "h": -0.78,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2441.315673828125,
+        "z": 1587.545654296875,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.03,
+          "h": -0.78,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2441.315673828125,
+        "z": 1587.545654296875,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.03,
+          "h": -0.78,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2441.315673828125,
+        "z": 1587.545654296875,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.03,
+          "h": -0.78,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2441.315673828125,
+        "z": 1587.545654296875,
+        "state": "walk",
+        "loiter": false,
+        "down": 0,
+        "crossing": null,
+        "busy": false,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.03,
+          "h": -0.78,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      }
+    ],
+    "stalled7": [
+      {
+        "x": 2438.5,
+        "z": 1590.38,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": "stand",
+          "leader": "stand",
+          "y": 24.24,
+          "h": -0.02,
+          "rx": null,
+          "blocked": 0.6,
+          "stuck": 0,
+          "gait": 0.01,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.5,
+        "z": 1590.38,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": "stand",
+          "leader": "stand",
+          "y": 24.24,
+          "h": -0.02,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.5,
+        "z": 1590.38,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": "stand",
+          "leader": "stand",
+          "y": 24.24,
+          "h": -0.02,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.5,
+        "z": 1590.38,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": "stand",
+          "leader": "stand",
+          "y": 24.24,
+          "h": -0.02,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.5,
+        "z": 1590.38,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": "stand",
+          "leader": "stand",
+          "y": 24.24,
+          "h": -0.02,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.5,
+        "z": 1590.38,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": "stand",
+          "leader": "stand",
+          "y": 24.24,
+          "h": 2.28,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.5,
+        "z": 1590.38,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": "stand",
+          "leader": "stand",
+          "y": 24.24,
+          "h": 2.28,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2438.5,
+        "z": 1590.38,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": "stand",
+          "leader": "stand",
+          "y": 24.24,
+          "h": 2.28,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      }
+    ],
+    "stalled8": [
+      {
+        "x": 2437.73,
+        "z": 1589.62,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.19,
+          "h": 0.79,
+          "rx": null,
+          "blocked": 0.6,
+          "stuck": 0,
+          "gait": 0.01,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.73,
+        "z": 1589.62,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.19,
+          "h": 0.79,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.73,
+        "z": 1589.62,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.19,
+          "h": 0.79,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.73,
+        "z": 1589.62,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.19,
+          "h": 0.79,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.73,
+        "z": 1589.62,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.19,
+          "h": 0.79,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.73,
+        "z": 1589.62,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.19,
+          "h": 0.79,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.73,
+        "z": 1589.62,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.19,
+          "h": 0.79,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2437.73,
+        "z": 1589.62,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.19,
+          "h": 0.79,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      }
+    ],
+    "stalled9": [
+      {
+        "x": 2441.32,
+        "z": 1587.55,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.03,
+          "h": -0.78,
+          "rx": null,
+          "blocked": 0.6,
+          "stuck": 0,
+          "gait": 0.01,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2441.32,
+        "z": 1587.55,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.03,
+          "h": -0.78,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2441.32,
+        "z": 1587.55,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.03,
+          "h": -0.78,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2441.32,
+        "z": 1587.55,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.03,
+          "h": -0.78,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2441.32,
+        "z": 1587.55,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.03,
+          "h": -0.78,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2441.32,
+        "z": 1587.55,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.03,
+          "h": -0.78,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2441.32,
+        "z": 1587.55,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.03,
+          "h": -0.78,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      },
+      {
+        "x": 2441.32,
+        "z": 1587.55,
+        "state": "walk",
+        "crossing": null,
+        "detail": {
+          "party": 7,
+          "hangout": null,
+          "leader": "stand",
+          "y": 24.03,
+          "h": -0.78,
+          "rx": null,
+          "blocked": 0,
+          "stuck": 0,
+          "gait": 0,
+          "scratch": 0,
+          "stagger": 0,
+          "ret": 0,
+          "flee": 0,
+          "target": [
+            2438.8,
+            -1607.5,
+            25.5
+          ],
+          "visible": true,
+          "gang": 0,
+          "officer": false
+        }
+      }
+    ]
+  }
+}

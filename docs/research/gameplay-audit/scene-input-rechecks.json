@@ -1,0 +1,99 @@
+{
+  "source": "Installed main.scm mission blocks only. Static instruction counts, including branches.",
+  "instructions": {
+    "SET_CAR_VISIBLE": 30,
+    "SET_CHAR_AREA_VISIBLE": 383,
+    "SET_CHAR_VISIBLE": 24,
+    "SET_OBJECT_AREA_VISIBLE": 28,
+    "SET_OBJECT_VISIBLE": 44,
+    "SET_VEHICLE_AREA_VISIBLE": 38
+  },
+  "sweet1bDenAreaOffsets": [
+    519967,
+    520054,
+    520141,
+    520291,
+    520455,
+    520604,
+    520737,
+    520842,
+    520992
+  ],
+  "trackedActors": "Nine area 5 actors identified by handle at exit, tracked by instance across script cleanup. Excludes the companion.",
+  "before": [
+    {
+      "phase": "inside",
+      "gameMs": 73066,
+      "handles": 9,
+      "inWorld": 9,
+      "waitingInWorld": 0,
+      "visibleRootsInWorld": 9,
+      "activeColliders": 9
+    },
+    {
+      "phase": "outside",
+      "gameMs": 79066,
+      "handles": 9,
+      "inWorld": 9,
+      "waitingInWorld": 9,
+      "visibleRootsInWorld": 9,
+      "activeColliders": 9
+    },
+    {
+      "phase": "pass",
+      "gameMs": 92450,
+      "handles": 0,
+      "inWorld": 9,
+      "waitingInWorld": 9,
+      "visibleRootsInWorld": 9,
+      "activeColliders": 9
+    },
+    {
+      "phase": "after",
+      "gameMs": 97450,
+      "handles": 0,
+      "inWorld": 0,
+      "waitingInWorld": 0,
+      "visibleRootsInWorld": 0,
+      "activeColliders": 0
+    }
+  ],
+  "after": [
+    {
+      "phase": "inside",
+      "gameMs": 73166,
+      "handles": 9,
+      "inWorld": 9,
+      "waitingInWorld": 0,
+      "visibleRootsInWorld": 9,
+      "activeColliders": 9
+    },
+    {
+      "phase": "outside",
+      "gameMs": 79183,
+      "handles": 9,
+      "inWorld": 9,
+      "waitingInWorld": 9,
+      "visibleRootsInWorld": 0,
+      "activeColliders": 0
+    },
+    {
+      "phase": "pass",
+      "gameMs": 92566,
+      "handles": 0,
+      "inWorld": 9,
+      "waitingInWorld": 9,
+      "visibleRootsInWorld": 0,
+      "activeColliders": 0
+    },
+    {
+      "phase": "after",
+      "gameMs": 97566,
+      "handles": 0,
+      "inWorld": 0,
+      "waitingInWorld": 0,
+      "visibleRootsInWorld": 0,
+      "activeColliders": 0
+    }
+  ]
+}

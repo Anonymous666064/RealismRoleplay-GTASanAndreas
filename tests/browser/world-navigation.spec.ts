@@ -1,0 +1,28 @@
+import {test,expect} from '@playwright/test';
+import {endStoryMission} from './freeRoam';
+test('single world, original radar waypoint and native car driving',async({page})=>{
+ test.setTimeout(120000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('/');await page.getByRole('button',{name:'Explore San Andreas',exact:true}).click({timeout:90000});await endStoryMission(page);
+ await expect.poll(()=>page.evaluate(()=>(window as any).__game.state().nativeCar)).not.toBeNull();
+ await expect.poll(()=>page.evaluate(()=>(window as any).__game.state().fleet?.zone?.infoLabel)).toBe('GAN1');
+ await expect.poll(()=>page.evaluate(()=>(window as any).__game.state().fleet?.zone?.populationType)).toBe(7);
+ await expect(page.locator('.scene-choices')).toHaveCount(0);
+ await page.keyboard.press('KeyM');await expect(page.getByRole('region',{name:'San Andreas map',exact:true})).toBeVisible();
+ await expect(page.locator('.map-status')).toContainText('North is up');
+ await page.locator('.world-map-panel canvas').click({position:{x:100,y:100}});await expect(page.locator('.map-status')).toContainText('Waypoint');
+ await page.getByLabel('Map destination').selectOption('meadows');await expect(page.locator('.map-status')).toContainText('Waypoint');
+ await page.screenshot({path:'artifacts/native-world-map.png'});
+ await page.keyboard.press('KeyM');await expect(page.locator('.world-map-panel')).toBeHidden();
+ await page.keyboard.down('KeyW');await page.waitForTimeout(1400);await page.keyboard.up('KeyW');
+ await page.keyboard.down('KeyA');await page.waitForTimeout(700);await page.keyboard.up('KeyA');
+ await page.keyboard.press('KeyF');
+ await expect.poll(()=>page.evaluate(()=>(window as any).__game.state().nativeCar.occupied)).toBe(true);
+ const before=await page.evaluate(()=>(window as any).__game.state().nativeCar.position);
+ await page.keyboard.down('KeyW');await page.waitForTimeout(2500);await page.keyboard.up('KeyW');
+ const after=await page.evaluate(()=>(window as any).__game.state().nativeCar.position);expect(Math.hypot(after.x-before.x,after.z-before.z)).toBeGreaterThan(2);
+ const wheels=await page.evaluate(()=>(window as any).__game.state().nativeCar.wheels);expect(Math.abs(wheels.frontLeft.rotation)).toBeGreaterThan(1);expect(Math.abs(wheels.rearRight.rotation)).toBeGreaterThan(1);
+ await page.keyboard.press('Escape');const pausedWheels=await page.evaluate(()=>(window as any).__game.state().nativeCar.wheels);await page.waitForTimeout(400);expect(await page.evaluate(()=>(window as any).__game.state().nativeCar.wheels)).toEqual(pausedWheels);await page.getByRole('button',{name:'Resume game',exact:true}).click();
+ await page.screenshot({path:'artifacts/native-world-driving.png'});
+ await page.keyboard.down('Space');await page.waitForTimeout(2200);await page.keyboard.up('Space');await page.keyboard.press('KeyF');
+ await expect.poll(()=>page.evaluate(()=>(window as any).__game.state().nativeCar.occupied)).toBe(false);expect(errors).toEqual([]);
+});

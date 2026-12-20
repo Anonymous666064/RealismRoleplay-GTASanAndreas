@@ -1,0 +1,177 @@
+{
+  "date": "2026-12-15",
+  "context": "Staged checks on the browser engine. Script coordinates for the Ryder car, renderer coordinates for the pedestrians. Times are game milliseconds.",
+  "pedestriansBefore": {
+    "actorOrder": [
+      "terrain loading disabled",
+      "default"
+    ],
+    "before": {
+      "time": 1183,
+      "rows": [
+        {
+          "x": 2481,
+          "y": 12.338945007324218,
+          "z": 1666,
+          "health": 100,
+          "loaded": true,
+          "waiting": false
+        },
+        {
+          "x": 2485,
+          "y": 12.343949890136718,
+          "z": 1666,
+          "health": 100,
+          "loaded": true,
+          "waiting": false
+        }
+      ]
+    },
+    "unloaded": {
+      "time": 1200,
+      "rows": [
+        {
+          "x": 2481,
+          "y": 12.255611991882324,
+          "z": 1666,
+          "health": 100,
+          "loaded": false,
+          "waiting": false
+        },
+        {
+          "x": 2485,
+          "y": 12.343949890136718,
+          "z": 1666,
+          "health": 100,
+          "loaded": false,
+          "waiting": true
+        }
+      ]
+    },
+    "after": {
+      "time": 5066,
+      "rows": [
+        {
+          "x": 2466.375,
+          "y": 13.991879081726074,
+          "z": 1667.75,
+          "health": 100,
+          "loaded": false,
+          "waiting": false
+        },
+        {
+          "x": 2485,
+          "y": 12.343949890136718,
+          "z": 1666,
+          "health": 100,
+          "loaded": false,
+          "waiting": true
+        }
+      ]
+    }
+  },
+  "ryder": [
+    {
+      "label": "vehicle-wait-ryder",
+      "vehicleWaitChecks": [
+        {
+          "time": 110150,
+          "name": "INTRO2",
+          "handle": 1024,
+          "at": {
+            "x": 2078.103515625,
+            "y": -1791.8985595703125,
+            "z": 13.133055686950684
+          },
+          "control": false,
+          "area": 0,
+          "result": false
+        }
+      ],
+      "passed": "INTRO_2",
+      "started": true,
+      "ended": true,
+      "skipped": [],
+      "gaveUp": [],
+      "pageErrors": [],
+      "terrainWarnings": [],
+      "samples": 517,
+      "teleports": 0,
+      "intro2Before": {
+        "cash": 350,
+        "hairdressing": 0,
+        "food": 0,
+        "passes": 0,
+        "respect": 0,
+        "control": true,
+        "area": 0,
+        "missionRunning": false,
+        "storyStage": 1,
+        "sweetContact": false
+      },
+      "intro2After": {
+        "cash": 298,
+        "hairdressing": 50,
+        "food": 2,
+        "passes": 1,
+        "respect": 3,
+        "control": true,
+        "area": 0,
+        "missionRunning": false,
+        "storyStage": 2,
+        "sweetContact": true
+      }
+    },
+    {
+      "label": "vehicle-ped-ryder",
+      "vehicleWaitChecks": [
+        {
+          "time": 142866,
+          "name": "INTRO2",
+          "handle": 1024,
+          "at": {
+            "x": 2078.087890625,
+            "y": -1791.93701171875,
+            "z": 13.133061408996582
+          },
+          "control": false,
+          "area": 0,
+          "result": false
+        }
+      ],
+      "passed": "INTRO_2",
+      "started": true,
+      "ended": true,
+      "skipped": [],
+      "gaveUp": [],
+      "pageErrors": [],
+      "terrainWarnings": [],
+      "samples": 583,
+      "teleports": 0,
+      "intro2Before": {
+        "cash": 350,
+        "hairdressing": 0,
+        "food": 0,
+        "passes": 0,
+        "respect": 0,
+        "control": true,
+        "area": 0,
+        "missionRunning": false,
+        "storyStage": 1,
+        "sweetContact": false
+      },
+      "intro2After": {
+        "cash": 298,
+        "hairdressing": 50,
+        "food": 2,
+        "passes": 1,
+        "respect": 3,
+        "control": true,
+        "area": 0,
+        "missionRunning": false,
+        "storyStage": 2,
+        "sweetContact": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,318 @@
+{
+  "description": "Chrome. Each ride used a new profile, with the trip to the house staged. Times are game milliseconds. Contacts are sampled, not counted physics frames.",
+  "ramps": [
+    {
+      "degrees": 0,
+      "airborneFrames": [
+        0,
+        0
+      ],
+      "speedMetresPerSecond": [
+        10.619,
+        10.62
+      ]
+    },
+    {
+      "degrees": 15,
+      "airborneFrames": [
+        0,
+        0
+      ],
+      "speedMetresPerSecond": [
+        6.765,
+        8.58
+      ]
+    },
+    {
+      "degrees": 35,
+      "airborneFrames": [
+        0,
+        0
+      ],
+      "speedMetresPerSecond": [
+        3.441,
+        6.095
+      ]
+    },
+    {
+      "degrees": 45,
+      "airborneFrames": [
+        0,
+        0
+      ],
+      "speedMetresPerSecond": [
+        2.838,
+        5.038
+      ]
+    },
+    {
+      "degrees": 50,
+      "airborneFrames": [
+        7,
+        0
+      ],
+      "speedMetresPerSecond": [
+        3.518,
+        4.572
+      ]
+    },
+    {
+      "degrees": 55,
+      "airborneFrames": [
+        24,
+        0
+      ],
+      "speedMetresPerSecond": [
+        5.34,
+        4.151
+      ]
+    },
+    {
+      "degrees": -45,
+      "airborneFrames": [
+        0,
+        0
+      ],
+      "speedMetresPerSecond": [
+        19.508,
+        16.171
+      ]
+    }
+  ],
+  "touch": {
+    "slope": {
+      "samples": 615,
+      "faults": 0,
+      "abandoned": 0,
+      "events": 20,
+      "duplicateEventTimes": 0,
+      "eventTimeMs": [
+        66883,
+        67549,
+        67716,
+        67883,
+        68049,
+        68216,
+        69549,
+        69716,
+        69883,
+        70049,
+        70216,
+        71216,
+        71383,
+        71549,
+        71716,
+        71883,
+        72049,
+        72216,
+        72549,
+        72716
+      ],
+      "heads": {
+        "INTRO1": 20
+      },
+      "escortContactSamples": 0,
+      "firstContactMs": null,
+      "lastContactMs": null,
+      "final": {
+        "ms": 72816,
+        "control": true,
+        "health": 0,
+        "passes": 0,
+        "stage": 0
+      }
+    },
+    "bank": {
+      "samples": 2401,
+      "faults": 0,
+      "abandoned": 0,
+      "events": 6,
+      "duplicateEventTimes": 0,
+      "eventTimeMs": [
+        69633,
+        69799,
+        70299,
+        207699,
+        207983,
+        208566
+      ],
+      "heads": {
+        "INTRO1": 3,
+        "DEALER": 3
+      },
+      "escortContactSamples": 1,
+      "firstContactMs": 75699,
+      "lastContactMs": 75699,
+      "final": {
+        "ms": 270449,
+        "control": true,
+        "health": 82.27900695800781,
+        "passes": 1,
+        "stage": 1
+      }
+    },
+    "landing": {
+      "samples": 626,
+      "faults": 0,
+      "abandoned": 0,
+      "events": 20,
+      "duplicateEventTimes": 0,
+      "eventTimeMs": [
+        65833,
+        65999,
+        66166,
+        66499,
+        66666,
+        66833,
+        67333,
+        67499,
+        67666,
+        68333,
+        68499,
+        68666,
+        68833,
+        68999,
+        71733,
+        71899,
+        72066,
+        72233,
+        72399,
+        72633
+      ],
+      "heads": {
+        "INTRO1": 20
+      },
+      "escortContactSamples": 71,
+      "firstContactMs": 64799,
+      "lastContactMs": 72633,
+      "final": {
+        "ms": 72633,
+        "control": true,
+        "health": 0,
+        "passes": 0,
+        "stage": 0
+      }
+    },
+    "clearance": {
+      "samples": 855,
+      "faults": 0,
+      "abandoned": 0,
+      "events": 18,
+      "duplicateEventTimes": 0,
+      "eventTimeMs": [
+        70033,
+        70199,
+        70366,
+        70533,
+        70699,
+        70866,
+        71033,
+        71699,
+        71866,
+        80483,
+        82633,
+        82800,
+        82966,
+        83133,
+        99500,
+        99666,
+        100733,
+        101066
+      ],
+      "heads": {
+        "INTRO1": 13,
+        "DEALER": 5
+      },
+      "escortContactSamples": 5,
+      "firstContactMs": 75349,
+      "lastContactMs": 76249,
+      "final": {
+        "ms": 101066,
+        "control": true,
+        "health": 0,
+        "passes": 0,
+        "stage": 0
+      }
+    },
+    "spacing": {
+      "samples": 602,
+      "faults": 0,
+      "abandoned": 0,
+      "events": 20,
+      "duplicateEventTimes": 0,
+      "eventTimeMs": [
+        63366,
+        63699,
+        63866,
+        64199,
+        64533,
+        64699,
+        64866,
+        65033,
+        65199,
+        65366,
+        65533,
+        65699,
+        66033,
+        66366,
+        66533,
+        71233,
+        71399,
+        71566,
+        71733,
+        71899
+      ],
+      "heads": {
+        "INTRO1": 20
+      },
+      "escortContactSamples": 0,
+      "firstContactMs": null,
+      "lastContactMs": null,
+      "final": {
+        "ms": 71899,
+        "control": true,
+        "health": 0,
+        "passes": 0,
+        "stage": 0
+      }
+    },
+    "input": {
+      "samples": 1863,
+      "faults": 0,
+      "abandoned": 0,
+      "events": 16,
+      "duplicateEventTimes": 0,
+      "eventTimeMs": [
+        61099,
+        61833,
+        61999,
+        69333,
+        69833,
+        70166,
+        70333,
+        70499,
+        70666,
+        70833,
+        71166,
+        71499,
+        71666,
+        71833,
+        73666,
+        73833
+      ],
+      "heads": {
+        "INTRO1": 16
+      },
+      "escortContactSamples": 1,
+      "firstContactMs": 75849,
+      "lastContactMs": 75849,
+      "final": {
+        "ms": 200416,
+        "control": true,
+        "health": 18.68798828125,
+        "passes": 0,
+        "stage": 0
+      }
+    }
+  }
+}

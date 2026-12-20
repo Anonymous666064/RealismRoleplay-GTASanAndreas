@@ -1,0 +1,84 @@
+{
+  "input": "Chrome emulated touch 844x390, explicit Skip, full tutorial ride, house and next contact",
+  "clearSideMetres": {
+    "before": {
+      "initial": 3.8792031496373243,
+      "nearestBeforeMount": 3.8792031496373243
+    },
+    "after": {
+      "initial": 3.8792031496373243,
+      "nearestBeforeMount": 1.6671711379165182
+    }
+  },
+  "sampleCounts": {
+    "tutorial": 104,
+    "intro1": 2498,
+    "house": 480
+  },
+  "samplesWithRuntimeIssues": {
+    "faults": 0,
+    "abandoned": 0,
+    "skipped": 0
+  },
+  "firstRideMs": 10666,
+  "firstChaseRideMs": 144350,
+  "homeLeg6": {
+    "contactModel": 405,
+    "firstContactMs": 229766,
+    "lastContactMs": 252833,
+    "contactSamples": 129,
+    "elapsedMs": 23067
+  },
+  "fallMs": 311066,
+  "remountMs": 317800,
+  "pass": {
+    "ms": 385833,
+    "passes": 1,
+    "stage": 1,
+    "health": 71.55400085449219,
+    "control": true
+  },
+  "house": [
+    {
+      "phase": "passed",
+      "time": 385833,
+      "area": 0,
+      "passes": 1,
+      "stage": 1,
+      "tutorial": 0,
+      "visible": false,
+      "health": 71.55400085449219
+    },
+    {
+      "phase": "inside",
+      "time": 399566,
+      "area": 3,
+      "passes": 1,
+      "stage": 1,
+      "tutorial": 2,
+      "visible": false,
+      "health": 71.55400085449219
+    },
+    {
+      "phase": "outside",
+      "time": 402483,
+      "area": 0,
+      "passes": 1,
+      "stage": 1,
+      "tutorial": 2,
+      "visible": true,
+      "health": 71.55400085449219
+    },
+    {
+      "phase": "contact",
+      "time": 432283,
+      "area": 0,
+      "passes": 1,
+      "stage": 1,
+      "tutorial": 3,
+      "visible": true,
+      "mission": "INTRO2",
+      "health": 71.55400085449219
+    }
+  ]
+}

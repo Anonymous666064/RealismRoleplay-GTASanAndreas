@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#151a15">
+    <link rel="icon" href="/favicon.svg">
+    <title>Model preview · Content workshop</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#workshop-main">Skip to model workshop</a>
+    <header class="workshop-header">
+      <div class="workshop-bar">
+        <a class="back-link" href="%BASE_URL%">← Back to game</a>
+        <span class="workshop-name">Content workshop</span>
+        <nav class="workshop-nav" aria-label="Workshop">
+          <a href="%BASE_URL%assets.html">Textures</a>
+          <a href="%BASE_URL%models.html" aria-current="page">Models</a>
+        </nav>
+      </div>
+    </header>
+    <main id="workshop-main" class="workshop-main" tabindex="-1">
+      <header class="page-heading">
+        <h1>Local model preview</h1>
+        <p>Inspect geometry, bind poses and vertex colors from PC model files. Files stay on your device.</p>
+      </header>
+
+      <nav class="section-nav" aria-label="Model tools">
+        <a href="#model-sources">Sources</a>
+        <a href="#model-viewport">Viewport</a>
+        <a href="#scene-tools">Scene setup</a>
+        <a href="#collision-tools">Collision</a>
+        <a href="#animation-tools">Animation</a>
+      </nav>
+
+      <div class="workspace model-workspace">
+        <aside id="model-sources" class="inspector model-sources" aria-label="Model sources" tabindex="-1">
+          <section class="panel">
+            <h2>Source files</h2>
+            <div class="field">
+              <label for="model-file">Open a .dff model</label>
+              <input id="model-file" type="file" accept=".dff">
+            </div>
+            <div class="field">
+              <label for="model-archive">Or open a .img archive</label>
+              <input id="model-archive" type="file" accept=".img">
+            </div>
+            <div class="source-actions">
+              <div class="field">
+                <label for="model-clump">Model clump (0 = first)</label>
+                <input id="model-clump" type="number" min="0" max="15" step="1" value="0">
+              </div>
+              <button id="clear" type="button">Clear / cancel</button>
+            </div>
+            <p id="status" class="status-note" role="status">Choose a model or archive to begin.</p>
+            <noscript><p>This viewer needs JavaScript to read local files.</p></noscript>
+          </section>
+
+          <section id="archive-browser" class="panel" hidden>
+            <h2>Archive browser</h2>
+            <p id="archive-count" class="field-help"></p>
+            <div class="field">
+              <label for="model-search">Find an archived model</label>
+              <input id="model-search" type="search" placeholder="Model name contains…">
+              <select id="archive-models" size="6" aria-label="Archived models"></select>
+            </div>
+            <div class="field">
+              <label for="dictionary-search">Find an archived texture dictionary</label>
+              <input id="dictionary-search" type="search" placeholder="Dictionary name contains…">
+              <select id="archive-textures" size="6" aria-label="Archived texture dictionaries"></select>
+            </div>
+            <p id="dictionary-hint" class="field-help"></p>
+            <button id="load-archive-model" class="primary-button" type="button">Load archived model</button>
+            <p class="field-help">Narrow your search to see more matches. A separate TXD overrides the archive dictionary.</p>
+          </section>
+
+        </aside>
+        <section id="model-viewport" class="preview panel" aria-labelledby="viewport-title" tabindex="-1">
+          <header class="panel-header">
+            <h2 id="viewport-title">Model viewport</h2>
+            <div class="button-row">
+              <button id="frame" type="button">Frame model</button>
+              <button id="frame-region" type="button" disabled>Frame selected area</button>
+            </div>
+          </header>
+          <div class="model-stage">
+            <canvas id="model-canvas" tabindex="0" aria-label="Model preview" aria-describedby="orbit-help orbit-keys"></canvas>
+            <div class="model-empty">
+              <div class="empty-card">
+                <span class="model-symbol" aria-hidden="true"></span>
+                <p>Open a model to inspect it in 3D.</p>
+              </div>
+            </div>
+          </div>
+          <div class="preview-footer viewport-footer">
+            <p id="orbit-help">Drag to orbit · Scroll or pinch to zoom · Right-drag or two-finger drag to pan</p>
+            <p id="orbit-keys" class="orbit-keys">Keyboard in viewport: Arrow keys to pan · Shift + arrow keys to orbit</p>
+            <div class="preview-tools">
+              <label class="slider" for="night">Day / night vertex colors <input id="night" type="range" min="0" max="1" step="0.01" value="0"></label>
+              <label class="choice"><input id="preview-paths" type="checkbox" disabled> Show native paths</label>
+              <label class="choice"><input id="preview-lod" type="checkbox" disabled> Preview distance and LOD visibility</label>
+            </div>
+            <p id="summary"></p>
+            <p id="warnings"></p>
+            <details class="disclosure viewport-metadata">
+              <summary>Frames and materials</summary>
+              <pre id="metadata"></pre>
+            </details>
+            <section class="viewport-metadata viewport-paths" aria-label="Paths and visibility">
+              <p id="preview-lod-status" role="note">Raw scene view shows every loaded placement. Enable LOD visibility to inspect distance fading. Collision overlays remain independent.</p>
+              <div class="preview-tools">
+                <label class="slider" for="preview-signal-time">Signal cycle <input id="preview-signal-time" type="range" min="0" max="32.767" step="0.001" value="0" disabled></label>
+                <span id="preview-signal-clock">0.000 s</span>
+              </div>
+              <p id="preview-path-status" role="note"></p>
+              <div class="field">
+                <label for="preview-route">Road route destination</label>
+                <select id="preview-route" disabled><option value="">No route</option></select>
+              </div>
+              <p id="preview-route-status" role="note"></p>
+            </section>
+          </div>
+        </section>
+
+        <aside class="inspector model-extras" aria-label="Additional model files">
+          <section class="panel">
+            <h2>Materials and definitions</h2>
+            <div class="field">
+              <label for="texture-file">Optional .txd texture dictionary</label>
+              <input id="texture-file" type="file" accept=".txd" disabled>
+              <button id="remove-textures" type="button">Remove textures</button>
+            </div>
+            <div class="field">
+              <label for="ide-files">Optional .ide model definitions</label>
+              <input id="ide-files" type="file" accept=".ide" multiple>
+              <button id="remove-definitions" type="button">Remove definitions</button>
+              <p id="ide-status" class="field-help" role="note">IDE definitions can select the model’s named archive dictionary.</p>
+            </div>
+          </section>
+          <details class="panel disclosure">
+            <summary>Assemble native CJ</summary>
+            <div class="disclosure-body">
+              <div class="field">
+                <label for="player-files">CJ body and clothing files</label>
+                <input id="player-files" type="file" accept=".dff,.txd" multiple>
+                <p id="player-files-help" class="field-help"></p>
+              </div>
+              <div class="field">
+                <label for="player-variant">CJ body variant</label>
+                <select id="player-variant"><option value="normal">Normal</option><option value="fat">Fat</option><option value="ripped">Ripped</option></select>
+              </div>
+              <div class="field">
+                <label for="player-outfit">CJ outfit</label>
+                <select id="player-outfit"><option value="classic">Vest, jeans and sneakers</option><option value="vest">Vest with base legs and feet</option><option value="bare">Base body</option></select>
+              </div>
+              <button id="assemble-player" type="button">Assemble CJ</button>
+              <p class="field-help">After assembly, choose a matching IFP in Animation and assign movement clips.</p>
+            </div>
+          </details>
+        </aside>
+
+        <div class="model-tools">
+          <section id="scene-tools" class="panel tool-panel" aria-labelledby="scene-title" tabindex="-1">
+            <h2 id="scene-title">Scene setup</h2>
+            <p class="panel-description">Place the current model or assemble a scene from a local archive or content folder.</p>
+            <div class="tool-columns">
+              <fieldset>
+                <legend>Placements and textures</legend>
+                <div class="field">
+                  <label for="placement-file">Optional .ipl placements</label>
+                  <input id="placement-file" type="file" accept=".ipl">
+                </div>
+                <div id="placement-archive-browser" class="field" hidden>
+                  <label for="placement-search">Find archived placements</label>
+                  <input id="placement-search" type="search" placeholder="IPL name contains…">
+                  <label for="archive-placements">Archived IPL files</label>
+                  <select id="archive-placements"></select>
+                  <label for="scene-streamed-entries">Additional archived streamed IPLs</label>
+                  <select id="scene-streamed-entries" multiple size="5"></select>
+                  <p class="field-help">Search shows up to 200 matches. A separate IPL overrides this selection.</p>
+                </div>
+                <div class="field">
+                  <label for="static-placement-file">Static .ipl for streamed LODs</label>
+                  <input id="static-placement-file" type="file" accept=".ipl">
+                  <div class="button-row">
+                    <button id="select-district-streams" type="button">Select district streams</button>
+                    <button id="remove-static-placements" type="button">Remove static IPL</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="scene-streamed-files">Additional streamed .ipl files</label>
+                  <input id="scene-streamed-files" type="file" accept=".ipl" multiple>
+                  <p class="field-help">Choose binary streams belonging to the same static IPL.</p>
+                </div>
+                <div class="field">
+                  <label for="scene-district-files">Neighboring district static IPLs</label>
+                  <input id="scene-district-files" type="file" accept=".ipl" multiple>
+                  <p class="field-help">Include the neighboring districts’ IDE definitions to load matching streams.</p>
+                </div>
+                <div class="field">
+                  <label for="scene-texture-files">Scene .txd dictionaries</label>
+                  <input id="scene-texture-files" type="file" accept=".txd" multiple>
+                  <p class="field-help">These supply missing base or parent textures and override archive dictionaries with the same name.</p>
+                </div>
+                <div class="field">
+                  <label for="placement-interior">Placement interior</label>
+                  <input id="placement-interior" type="number" min="0" max="255" step="1" value="0">
+                  <p class="field-help">Interior 0 is the exterior world. Binary IPLs require an IDE definition.</p>
+                </div>
+                <div class="button-row">
+                  <button id="apply-placements" type="button">Apply placements</button>
+                  <button id="remove-placements" type="button">Remove placements</button>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend>Region and walk session</legend>
+                <div class="field">
+                  <label for="world-folder">Local content folder</label>
+                  <input id="world-folder" type="file" webkitdirectory multiple>
+                  <p class="field-help">Choose the folder containing gta3.img, ide/ and ipl/.</p>
+                </div>
+                <div class="field">
+                  <label for="scene-region-preset">Map region</label>
+                  <select id="scene-region-preset"><option value="">Custom area</option></select>
+                  <p id="scene-region-source" class="field-help" aria-live="polite"></p>
+                </div>
+                <label class="choice"><input id="discover-districts" type="checkbox"> Find overlapping districts</label>
+                <label class="choice"><input id="scene-region-enabled" type="checkbox"> Limit scene area</label>
+                <div class="coordinate-fields">
+                  <div class="field"><label for="scene-region-x">Native center X</label><input id="scene-region-x" type="number" value="2495"></div>
+                  <div class="field"><label for="scene-region-y">Native center Y</label><input id="scene-region-y" type="number" value="-1687"></div>
+                  <div class="field"><label for="scene-region-radius">Area radius</label><input id="scene-region-radius" type="number" min="1" value="180"></div>
+                </div>
+                <label class="choice"><input id="scene-region-bounds" type="checkbox"> Include terrain crossing the area boundary</label>
+                <p class="field-help">Area selection uses object origins and includes linked LODs. The boundary option uses any available collision bounds.</p>
+                <div class="button-row">
+                  <button id="load-world-folder" type="button">Load region from folder</button>
+                  <button id="assemble-scene" class="primary-button" type="button">Assemble archive scene</button>
+                </div>
+                <div class="walk-tools">
+                  <label class="choice"><input id="follow-walk-region" type="checkbox" disabled> Load terrain as you walk</label>
+                  <p class="field-help">Uses the selected content folder. Keep this tab open so it can supply terrain to the walk session.</p>
+                  <button id="walk-scene" type="button" disabled>Walk scene</button>
+                  <label class="choice"><input id="keep-walk-position" type="checkbox"> Keep player position when updating terrain</label>
+                  <button id="update-walk-terrain" type="button" disabled>Update terrain in walk session</button>
+                  <p class="field-help">The open session keeps its environment and character settings when terrain updates.</p>
+                </div>
+              </fieldset>
+            </div>
+          </section>
+
+          <section id="collision-tools" class="panel tool-panel" aria-labelledby="collision-title" tabindex="-1">
+            <h2 id="collision-title">Collision</h2>
+            <p class="panel-description">Green lines show physical shapes that match the model by name. Apply placements or assemble a scene to refresh the overlay.</p>
+            <div class="tool-columns">
+              <div>
+                <div class="field">
+                  <label for="collision-file">Optional .col collision collection</label>
+                  <input id="collision-file" type="file" accept=".col">
+                </div>
+                <div id="collision-archive-browser" class="field" hidden>
+                  <label for="collision-search">Find archived collision collections</label>
+                  <input id="collision-search" type="search" placeholder="COL name contains…">
+                  <label for="archive-collisions">Archived COL files</label>
+                  <select id="archive-collisions"></select>
+                  <p class="field-help">Search shows up to 200 matches. A separate COL overrides this selection.</p>
+                </div>
+                <div class="field">
+                  <label for="scene-collision-files">Additional scene .col collections</label>
+                  <input id="scene-collision-files" type="file" accept=".col" multiple>
+                </div>
+              </div>
+              <div>
+                <label class="choice"><input id="show-collision" type="checkbox" checked> Show collision overlay</label>
+                <label class="choice"><input id="scene-all-collisions" type="checkbox"> Include all archived COL collections when assembling a scene</label>
+                <p class="field-help">Additional collections apply to scene assembly. Conflicting model names report both source files.</p>
+                <button id="remove-collision" type="button">Remove collision</button>
+              </div>
+            </div>
+          </section>
+
+          <section id="animation-tools" class="panel tool-panel" aria-labelledby="animation-title" tabindex="-1">
+            <h2 id="animation-title">Animation</h2>
+            <p id="animation-status" class="panel-description" role="note">Load one unplaced model to inspect local animation clips.</p>
+            <div class="tool-columns">
+              <fieldset>
+                <legend>Clip playback</legend>
+                <div class="field">
+                  <label for="animation-file">Optional .ifp animations</label>
+                  <input id="animation-file" type="file" accept=".ifp" disabled>
+                </div>
+                <div class="field"><label for="animation-clip">Animation clip</label><select id="animation-clip" disabled></select></div>
+                <div class="field">
+                  <label for="animation-motion">Animation movement</label>
+                  <select id="animation-motion" disabled><option value="-1">Source motion</option></select>
+                </div>
+                <div class="field">
+                  <label for="character-convention">Character coordinates</label>
+                  <select id="character-convention" disabled><option value="feet">Custom: feet origin, +Z forward</option><option value="san-andreas-ped">Original San Andreas pedestrian</option></select>
+                </div>
+                <div class="field">
+                  <label for="animation-time">Animation time</label>
+                  <div class="preview-tools range-row">
+                    <input id="animation-time" type="range" min="0" max="0" step="0.001" value="0" disabled>
+                    <span id="animation-clock">0.000 s</span>
+                  </div>
+                </div>
+                <div class="button-row">
+                  <button id="animation-play" type="button" disabled>Play animation</button>
+                  <button id="animation-restore" type="button" disabled>Restore bind pose</button>
+                  <button id="character-test" type="button" disabled>Test character in game</button>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Movement assignments</legend>
+                <div class="button-row">
+                  <button id="assign-normal-player" type="button" disabled>Assign normal CJ movement</button>
+                  <button id="clear-character-assignments" type="button">Clear assignments</button>
+                </div>
+                <div class="assignment">
+                  <div class="button-row">
+                    <button id="assign-idle" type="button" disabled>Assign idle</button>
+                    <button id="assign-walk" type="button" disabled>Assign walk</button>
+                    <button id="assign-run" type="button" disabled>Assign run</button>
+                    <button id="assign-sprint" type="button" disabled>Assign sprint</button>
+                  </div>
+                  <p id="character-assignments" class="field-help">Idle: first walk pose · Walk: selected clip · Run: walk fallback</p>
+                </div>
+                <div class="assignment">
+                  <div class="button-row">
+                    <button id="assign-crouchIdle" type="button" disabled>Assign crouched idle</button>
+                    <button id="assign-crouchWalk" type="button" disabled>Assign crouched walk</button>
+                  </div>
+                  <p id="crouch-assignments" class="field-help">Crouched idle: default character · Crouched walk: default character</p>
+                </div>
+                <div class="assignment">
+                  <button id="assign-airborne" type="button" disabled>Assign airborne</button>
+                  <p id="airborne-assignment" class="field-help">Airborne: default character</p>
+                </div>
+                <div class="assignment">
+                  <div class="button-row">
+                    <button id="assign-landing" type="button" disabled>Assign landing</button>
+                    <button id="assign-landingMoving" type="button" disabled>Assign moving landing</button>
+                  </div>
+                  <p id="landing-assignment" class="field-help">Landing: immediate locomotion</p>
+                </div>
+                <div class="assignment">
+                  <div class="button-row">
+                    <button id="assign-launch" type="button" disabled>Assign launch</button>
+                    <button id="assign-launchRight" type="button" disabled>Assign right-foot launch</button>
+                  </div>
+                  <p id="launch-assignment" class="field-help">Launch: immediate jump</p>
+                  <p id="launch-right-assignment" class="field-help">Right-foot launch: base launch</p>
+                </div>
+              </fieldset>
+            </div>
+          </section>
+        </div>
+      </div>
+      <footer class="workshop-footer">The viewport displays unlit materials and source vertex colors. Models use a Y-up view of their original Z-up coordinates.</footer>
+    </main>
+    <script type="module" src="/src/assets/models.ts"></script>
+  </body>
+</html>
