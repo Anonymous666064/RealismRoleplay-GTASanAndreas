@@ -1,0 +1,33 @@
+{
+  "vehicles": [
+    {
+      "id": "countach_25th",
+      "name": "1989 Lamborghini Countach 25th Anniversary",
+      "file": "SPECIAL/1989_lamborghini_countach_25th_anniversary.glb",
+      "category": "sports",
+      "mass": 1500,
+      "maxSpeed": 295,
+      "acceleration": 9,
+      "fuelCapacity": 120,
+      "fuelConsumption": 0.02,
+      "wheelCount": 4,
+      "hasInterior": true,
+      "hasDashboard": true,
+      "hasRadio": true,
+      "spawnable": true,
+      "scale": 1,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "spawnHeight": 0,
+      "parts": []
+    }
+  ]
+}

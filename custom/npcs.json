@@ -1,0 +1,725 @@
+{
+ "_help": [
+  "NPC contacts and places for Realism Roleplay v6.2. Edit and save, then type 'config reload' in the terminal (or reload the page).",
+  "Coordinates are GTA SA world X, Y, Z (the 'coords' terminal command shows yours; 'coords copy' copies them). Your placement plan gave landmark areas, so most points are approximate: stand where an NPC should be and paste your exact coords here.",
+  "type: buyer (buys from drug dealers), supplier (sells product to drug dealers), gundealer (illegal gun dealer, always active), off (not spawned).",
+  "model: optional ped model name (e.g. bmydrug, hmydrug, wmydrug, bmycr). heading: degrees.",
+  "Buyers and suppliers only appear (with map icons) while you are on duty as a Drug Dealer. Gun dealers have no map icon on purpose: find them.",
+  "gunStores: where the new gun store opens (Press E at the door). workplaces: the map icons each job shows while you are on duty. sprite = GTA SA radar icon number."
+ ],
+ "settings": {
+  "interactionRadius": 3.0,
+  "activationRadius": 65.0,
+  "despawnRadius": 110.0,
+  "buyerCooldownMinutes": 8,
+  "buyerIcon": 52,
+  "supplierIcon": 62
+ },
+ "products": [
+  {
+   "item": "weed",
+   "name": "Bag of weed",
+   "buy": 20,
+   "sellMin": 38,
+   "sellMax": 55
+  },
+  {
+   "item": "pills",
+   "name": "Baggie of pills",
+   "buy": 35,
+   "sellMin": 60,
+   "sellMax": 90
+  },
+  {
+   "item": "cocaine",
+   "name": "Baggie of white powder",
+   "buy": 70,
+   "sellMin": 120,
+   "sellMax": 175
+  }
+ ],
+ "npcs": [
+  {
+   "id": "LS_GANTON_NEIGHBORHOOD_01",
+   "type": "buyer",
+   "x": 2501,
+   "y": -1664,
+   "z": 13.4,
+   "heading": 0,
+   "area": "Grove Street cul-de-sac (exact anchor from your file)"
+  },
+  {
+   "id": "LS_GANTON_COURIER_01",
+   "type": "buyer",
+   "x": 2232,
+   "y": -1728,
+   "z": 13.5,
+   "heading": 0,
+   "area": "Ganton gym strip"
+  },
+  {
+   "id": "LS_GANTON_STORY_01",
+   "type": "gundealer",
+   "x": 2248,
+   "y": -1695,
+   "z": 13.6,
+   "heading": 0,
+   "area": "alley behind the Ganton shops"
+  },
+  {
+   "id": "LS_IDLEWOOD_MECHANIC_01",
+   "type": "off",
+   "x": 2062,
+   "y": -1830,
+   "z": 13.5,
+   "heading": 0,
+   "area": "Idlewood Pay n Spray (exact anchor from your file)"
+  },
+  {
+   "id": "LS_IDLEWOOD_RESTAURANT_01",
+   "type": "buyer",
+   "x": 2110,
+   "y": -1790,
+   "z": 13.5,
+   "heading": 0,
+   "area": "Idlewood food strip"
+  },
+  {
+   "id": "LS_IDLEWOOD_ALLEY_STORY_01",
+   "type": "gundealer",
+   "x": 2018,
+   "y": -1705,
+   "z": 13.5,
+   "heading": 0,
+   "area": "Idlewood alley"
+  },
+  {
+   "id": "LS_WILLOWFIELD_TOW_01",
+   "type": "off",
+   "x": 2420,
+   "y": -1980,
+   "z": 13.5,
+   "heading": 0,
+   "area": "Willowfield"
+  },
+  {
+   "id": "LS_WILLOWFIELD_PARTS_01",
+   "type": "supplier",
+   "x": 2445,
+   "y": -2015,
+   "z": 13.5,
+   "heading": 0,
+   "area": "Willowfield warehouses"
+  },
+  {
+   "id": "LS_ELCORONA_DELIVERY_01",
+   "type": "buyer",
+   "x": 1820,
+   "y": -2000,
+   "z": 13.5,
+   "heading": 0,
+   "area": "El Corona"
+  },
+  {
+   "id": "LS_MARKET_REPORTER_01",
+   "type": "off",
+   "x": 1030,
+   "y": -1335,
+   "z": 13.5,
+   "heading": 0,
+   "area": "Market"
+  },
+  {
+   "id": "LS_DOWNTOWN_TAXI_01",
+   "type": "off",
+   "x": 1530,
+   "y": -1320,
+   "z": 14.0,
+   "heading": 0,
+   "area": "Downtown"
+  },
+  {
+   "id": "LS_PERSHING_EVENT_01",
+   "type": "buyer",
+   "x": 1480,
+   "y": -1700,
+   "z": 14.0,
+   "heading": 0,
+   "area": "Pershing Square"
+  },
+  {
+   "id": "RC_MONTGOMERY_GENERAL_01",
+   "type": "buyer",
+   "x": 1310,
+   "y": 270,
+   "z": 19.5,
+   "heading": 0,
+   "area": "Montgomery"
+  },
+  {
+   "id": "RC_DILLIMORE_SERVICE_01",
+   "type": "off",
+   "x": 715,
+   "y": -460,
+   "z": 16.3,
+   "heading": 0,
+   "area": "Dillimore"
+  },
+  {
+   "id": "RC_BLUEBERRY_FARM_01",
+   "type": "supplier",
+   "x": 255,
+   "y": -55,
+   "z": 1.6,
+   "heading": 0,
+   "area": "Blueberry"
+  },
+  {
+   "id": "RC_PALOMINO_EVENT_01",
+   "type": "buyer",
+   "x": 2300,
+   "y": 40,
+   "z": 26.5,
+   "heading": 0,
+   "area": "Palomino Creek"
+  },
+  {
+   "id": "RC_MONTGOMERY_STORY_01",
+   "type": "gundealer",
+   "x": 1380,
+   "y": 200,
+   "z": 19.5,
+   "heading": 0,
+   "area": "Montgomery outskirts"
+  },
+  {
+   "id": "FC_FARM_DISPATCH_01",
+   "type": "supplier",
+   "x": -1060,
+   "y": -1195,
+   "z": 129.2,
+   "heading": 0,
+   "area": "Flint County farm"
+  },
+  {
+   "id": "FC_FLINT_INTERSECTION_01",
+   "type": "buyer",
+   "x": -80,
+   "y": -1165,
+   "z": 2.3,
+   "heading": 0,
+   "area": "Flint Intersection gas station"
+  },
+  {
+   "id": "FC_FALLOW_BRIDGE_01",
+   "type": "off",
+   "x": 595,
+   "y": -375,
+   "z": 16.0,
+   "heading": 0,
+   "area": "Fallow Bridge area"
+  },
+  {
+   "id": "FC_FARM_STORY_01",
+   "type": "gundealer",
+   "x": -380,
+   "y": -1440,
+   "z": 25.7,
+   "heading": 0,
+   "area": "Flint County farmhouse"
+  },
+  {
+   "id": "WH_MOUNT_CHILIAD_GUIDE_01",
+   "type": "off",
+   "x": -2085,
+   "y": -2350,
+   "z": 30.6,
+   "heading": 0,
+   "area": "Chiliad trail, Angel Pine side"
+  },
+  {
+   "id": "WH_ANGEL_PINE_SERVICE_01",
+   "type": "supplier",
+   "x": -2100,
+   "y": -2440,
+   "z": 30.6,
+   "heading": 0,
+   "area": "Angel Pine"
+  },
+  {
+   "id": "WH_ANGEL_PINE_MEDIC_01",
+   "type": "off",
+   "x": -2200,
+   "y": -2300,
+   "z": 30.6,
+   "heading": 0,
+   "area": "Angel Pine clinic"
+  },
+  {
+   "id": "WH_MOUNT_CHILIAD_PHOTO_01",
+   "type": "off",
+   "x": -2320,
+   "y": -1625,
+   "z": 483.7,
+   "heading": 0,
+   "area": "Mount Chiliad summit"
+  },
+  {
+   "id": "SF_DOHERTY_MECHANIC_01",
+   "type": "off",
+   "x": -2057.35,
+   "y": 150.8,
+   "z": 28.8,
+   "heading": 0,
+   "area": "Doherty garage (exact anchor from your file)"
+  },
+  {
+   "id": "SF_DOHERTY_COURIER_01",
+   "type": "buyer",
+   "x": -2030,
+   "y": 175,
+   "z": 28.8,
+   "heading": 0,
+   "area": "Doherty"
+  },
+  {
+   "id": "SF_DOHERTY_STORY_01",
+   "type": "gundealer",
+   "x": -2035,
+   "y": 130,
+   "z": 28.8,
+   "heading": 0,
+   "area": "Doherty lane"
+  },
+  {
+   "id": "SF_GARCIA_TAXI_01",
+   "type": "off",
+   "x": -2250,
+   "y": 10,
+   "z": 35.3,
+   "heading": 0,
+   "area": "Garcia"
+  },
+  {
+   "id": "SF_HASHBURY_EVENT_01",
+   "type": "buyer",
+   "x": -2470,
+   "y": -130,
+   "z": 25.6,
+   "heading": 0,
+   "area": "Hashbury"
+  },
+  {
+   "id": "SF_JUNIPER_COURIER_01",
+   "type": "buyer",
+   "x": -2490,
+   "y": 520,
+   "z": 30.0,
+   "heading": 0,
+   "area": "Juniper Hill"
+  },
+  {
+   "id": "SF_QUEENS_PHOTO_01",
+   "type": "off",
+   "x": -2430,
+   "y": 250,
+   "z": 35.0,
+   "heading": 0,
+   "area": "Queens"
+  },
+  {
+   "id": "SF_BAYSIDE_FERRY_01",
+   "type": "buyer",
+   "x": -2470,
+   "y": 2300,
+   "z": 4.9,
+   "heading": 0,
+   "area": "Bayside"
+  },
+  {
+   "id": "SF_BAYSIDE_MARINA_01",
+   "type": "supplier",
+   "x": -2280,
+   "y": 2290,
+   "z": 4.9,
+   "heading": 0,
+   "area": "Bayside Marina"
+  },
+  {
+   "id": "SF_PANOPTICON_RURAL_01",
+   "type": "off",
+   "x": -560,
+   "y": -170,
+   "z": 78.0,
+   "heading": 0,
+   "area": "The Panopticon"
+  },
+  {
+   "id": "TR_EL_QUEBRADOS_COURIER_01",
+   "type": "buyer",
+   "x": -1480,
+   "y": 2610,
+   "z": 55.8,
+   "heading": 0,
+   "area": "El Quebrados"
+  },
+  {
+   "id": "TR_ARCO_DEL_OESTE_SERVICE_01",
+   "type": "off",
+   "x": -810,
+   "y": 1540,
+   "z": 26.9,
+   "heading": 0,
+   "area": "Las Barrancas / Arco del Oeste"
+  },
+  {
+   "id": "TR_SHADY_CREEKS_STORY_01",
+   "type": "gundealer",
+   "x": -1430,
+   "y": 2650,
+   "z": 55.8,
+   "heading": 0,
+   "area": "Tierra Robada (move it to Shady Creeks if you prefer)"
+  },
+  {
+   "id": "TR_DESERT_LOOKOUT_01",
+   "type": "off",
+   "x": -1300,
+   "y": 2000,
+   "z": 60.0,
+   "heading": 0,
+   "area": "Tierra Robada desert"
+  },
+  {
+   "id": "BC_FORT_CARSON_SERVICE_01",
+   "type": "off",
+   "x": -90,
+   "y": 1110,
+   "z": 19.7,
+   "heading": 0,
+   "area": "Fort Carson"
+  },
+  {
+   "id": "BC_FORT_CARSON_DELIVERY_01",
+   "type": "buyer",
+   "x": -175,
+   "y": 1035,
+   "z": 19.7,
+   "heading": 0,
+   "area": "Fort Carson shops"
+  },
+  {
+   "id": "BC_LAS_BRUJAS_STORY_01",
+   "type": "gundealer",
+   "x": -370,
+   "y": 2240,
+   "z": 42.5,
+   "heading": 0,
+   "area": "Las Brujas"
+  },
+  {
+   "id": "BC_VERDANT_MEADOWS_TECH_01",
+   "type": "supplier",
+   "x": 410,
+   "y": 2530,
+   "z": 16.5,
+   "heading": 0,
+   "area": "Verdant Meadows"
+  },
+  {
+   "id": "BC_DESERT_RESCUE_01",
+   "type": "off",
+   "x": 620,
+   "y": 1690,
+   "z": 7.0,
+   "heading": 0,
+   "area": "Bone County gas station"
+  },
+  {
+   "id": "LV_STRIP_HOSPITALITY_01",
+   "type": "buyer",
+   "x": 2040,
+   "y": 1340,
+   "z": 10.8,
+   "heading": 0,
+   "area": "The Strip"
+  },
+  {
+   "id": "LV_ROCKSHORE_TAXI_01",
+   "type": "off",
+   "x": 2540,
+   "y": 1050,
+   "z": 10.8,
+   "heading": 0,
+   "area": "Rockshore"
+  },
+  {
+   "id": "LV_REDSANDS_MECHANIC_01",
+   "type": "off",
+   "x": 1970,
+   "y": 2160,
+   "z": 10.8,
+   "heading": 0,
+   "area": "Redsands"
+  },
+  {
+   "id": "LV_WHITEWOOD_EVENT_01",
+   "type": "buyer",
+   "x": 1030,
+   "y": 2000,
+   "z": 10.8,
+   "heading": 0,
+   "area": "Whitewood Estates"
+  },
+  {
+   "id": "LV_PILGRIM_COURIER_01",
+   "type": "buyer",
+   "x": 2590,
+   "y": 1480,
+   "z": 10.8,
+   "heading": 0,
+   "area": "Pilgrim"
+  },
+  {
+   "id": "LV_PRICKLE_PINE_SERVICE_01",
+   "type": "supplier",
+   "x": 1600,
+   "y": 2780,
+   "z": 10.8,
+   "heading": 0,
+   "area": "Prickle Pine"
+  },
+  {
+   "id": "LV_MONTGOMERY_DESERT_01",
+   "type": "buyer",
+   "x": 1385,
+   "y": 460,
+   "z": 20.0,
+   "heading": 0,
+   "area": "Montgomery intersection gas station"
+  },
+  {
+   "id": "LV_LAS_PAYASADAS_STORY_01",
+   "type": "gundealer",
+   "x": -230,
+   "y": 2700,
+   "z": 62.7,
+   "heading": 0,
+   "area": "Las Payasadas"
+  }
+ ],
+ "gunStores": [
+  [
+   "Ammu-Nation Willowfield",
+   2400.5,
+   -1981.5,
+   13.5
+  ],
+  [
+   "Ammu-Nation Market",
+   1368.4,
+   -1279.8,
+   13.5
+  ],
+  [
+   "Ammu-Nation Angel Pine",
+   -2093.6,
+   -2464.3,
+   30.6
+  ],
+  [
+   "Ammu-Nation Palomino Creek",
+   2333.5,
+   61.6,
+   26.7
+  ],
+  [
+   "Ammu-Nation Ocean Flats",
+   -2626.4,
+   208.9,
+   4.8
+  ],
+  [
+   "Ammu-Nation Fort Carson",
+   -315.6,
+   829.9,
+   14.2
+  ],
+  [
+   "Ammu-Nation El Quebrados",
+   -1508.9,
+   2610.0,
+   55.8
+  ],
+  [
+   "Ammu-Nation Come-A-Lot",
+   2159.5,
+   943.2,
+   10.8
+  ],
+  [
+   "Ammu-Nation Old Venturas Strip",
+   2538.6,
+   2083.9,
+   10.8
+  ],
+  [
+   "Ammu-Nation Blueberry",
+   243.2,
+   -178.3,
+   1.6
+  ]
+ ],
+ "workplaces": {
+  "police": {
+   "sprite": 30,
+   "places": [
+    [
+     "LSPD Pershing Square",
+     1554,
+     -1675,
+     16
+    ],
+    [
+     "SFPD Downtown",
+     -1605,
+     712,
+     13
+    ],
+    [
+     "LVPD Roca Escalante",
+     2287,
+     2431,
+     10.8
+    ]
+   ]
+  },
+  "sheriff": {
+   "sprite": 30,
+   "places": [
+    [
+     "Sheriff Dillimore",
+     627,
+     -571,
+     17
+    ],
+    [
+     "Sheriff Fort Carson",
+     -217,
+     979,
+     19.5
+    ],
+    [
+     "Sheriff El Quebrados",
+     -1390,
+     2637,
+     55.9
+    ],
+    [
+     "Sheriff Angel Pine",
+     -2161,
+     -2385,
+     30.6
+    ]
+   ]
+  },
+  "construction": {
+   "sprite": 11,
+   "places": [
+    [
+     "Ocean Docks yard",
+     2770,
+     -2420,
+     13
+    ],
+    [
+     "Doherty building site",
+     -2068,
+     230,
+     31
+    ]
+   ]
+  },
+  "burgershot": {
+   "sprite": 10,
+   "places": [
+    [
+     "Burger Shot Marina",
+     810,
+     -1616,
+     13
+    ],
+    [
+     "Burger Shot Temple",
+     1199,
+     -918,
+     43
+    ],
+    [
+     "Burger Shot Garcia",
+     -2336,
+     -166,
+     35
+    ],
+    [
+     "Burger Shot Juniper Hollow",
+     -2356,
+     1008,
+     50
+    ]
+   ]
+  },
+  "pizza": {
+   "sprite": 29,
+   "places": [
+    [
+     "Well Stacked Pizza Idlewood",
+     2105,
+     -1806,
+     13
+    ],
+    [
+     "Well Stacked Pizza Montgomery",
+     1367,
+     248,
+     19.5
+    ],
+    [
+     "Well Stacked Pizza Palomino Creek",
+     2331,
+     75,
+     26.5
+    ],
+    [
+     "Well Stacked Pizza Esplanade North",
+     -1808,
+     945,
+     24.9
+    ]
+   ]
+  },
+  "clothes": {
+   "sprite": 45,
+   "places": [
+    [
+     "Binco Ganton",
+     2244,
+     -1663,
+     15
+    ],
+    [
+     "Binco Juniper Hill",
+     -2374,
+     910,
+     45
+    ],
+    [
+     "Binco Las Venturas",
+     2102,
+     2257,
+     10.8
+    ]
+   ]
+  }
+ }
+}

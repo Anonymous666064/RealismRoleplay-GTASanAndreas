@@ -1,0 +1,1 @@
+import{X as e,vt as t,z as n}from"./three-mwpmwbkc.js";function r(r){let[i,a,o,s]=r.rotation;return new n().compose(new t(...r.position),new e(-i,-a,-o,s).normalize(),new t(1,1,1))}function i(e){return new n().makeRotationX(-Math.PI/2).multiply(r(e))}export{i as n,r as t};

@@ -1,15 +1,15 @@
 <!doctype html>
 <html lang="en">
-  <head>
+  <head><script>/*RR-SUBTLE-POLYFILL*/(function(g){try{var c=g.crypto;if(!c){c={};try{g.crypto=c}catch(e){}}if(typeof c.randomUUID!=='function'){var ru=function(){var a=new Uint8Array(16);if(typeof c.getRandomValues==='function')c.getRandomValues(a);else for(var i=0;i<16;i++)a[i]=Math.random()*256|0;a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;var h=[];for(i=0;i<16;i++)h.push((a[i]+256).toString(16).slice(1));return h.slice(0,4).join('')+'-'+h.slice(4,6).join('')+'-'+h.slice(6,8).join('')+'-'+h.slice(8,10).join('')+'-'+h.slice(10).join('')};try{Object.defineProperty(c,'randomUUID',{value:ru,configurable:true,writable:true})}catch(e){try{Object.defineProperty(Object.getPrototypeOf(c),'randomUUID',{value:ru,configurable:true,writable:true})}catch(e2){}}}if(c.subtle&&c.subtle.digest)return;function b(d){return d instanceof ArrayBuffer?new Uint8Array(d):new Uint8Array(d.buffer,d.byteOffset,d.byteLength)}function pad(m,le){var l=m.length,n=((l+9+63)>>6)<<6,p=new Uint8Array(n);p.set(m);p[l]=128;var bits=l*8,dv=new DataView(p.buffer);dv.setUint32(n-4,bits>>>0);dv.setUint32(n-8,Math.floor(bits/4294967296));return p}function r(x,n){return(x<<n)|(x>>>(32-n))}function s1(m){var p=pad(m),dv=new DataView(p.buffer),h=[1732584193,4023233417,2562383102,271733878,3285377520],w=new Array(80);for(var o=0;o<p.length;o+=64){for(var i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);for(i=16;i<80;i++)w[i]=r(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);var a=h[0],B=h[1],C=h[2],D=h[3],E=h[4];for(i=0;i<80;i++){var f,k;if(i<20){f=(B&C)|(~B&D);k=1518500249}else if(i<40){f=B^C^D;k=1859775393}else if(i<60){f=(B&C)|(B&D)|(C&D);k=2400959708}else{f=B^C^D;k=3395469782}var t=(r(a,5)+f+E+k+w[i])|0;E=D;D=C;C=r(B,30);B=a;a=t}h[0]=(h[0]+a)|0;h[1]=(h[1]+B)|0;h[2]=(h[2]+C)|0;h[3]=(h[3]+D)|0;h[4]=(h[4]+E)|0}var out=new DataView(new ArrayBuffer(20));h.forEach(function(v,i){out.setUint32(i*4,v>>>0)});return out.buffer}var K=[];(function(){var n=2,c=0;while(c<64){var pr=true;for(var d=2;d*d<=n;d++)if(n%d==0){pr=false;break}if(pr){K[c++]=(Math.pow(n,1/3)%1)*4294967296|0}n++}})();function R(x,n){return(x>>>n)|(x<<(32-n))}function s256(m){var p=pad(m),dv=new DataView(p.buffer),h=[1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225],w=new Array(64);for(var o=0;o<p.length;o+=64){for(var i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);for(i=16;i<64;i++){var x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(R(x,7)^R(x,18)^(x>>>3))+w[i-7]+(R(y,17)^R(y,19)^(y>>>10)))|0}var a=h[0],B=h[1],C=h[2],D=h[3],E=h[4],F=h[5],G=h[6],H=h[7];for(i=0;i<64;i++){var t1=(H+(R(E,6)^R(E,11)^R(E,25))+((E&F)^(~E&G))+K[i]+w[i])|0,t2=((R(a,2)^R(a,13)^R(a,22))+((a&B)^(a&C)^(B&C)))|0;H=G;G=F;F=E;E=(D+t1)|0;D=C;C=B;B=a;a=(t1+t2)|0}h[0]=(h[0]+a)|0;h[1]=(h[1]+B)|0;h[2]=(h[2]+C)|0;h[3]=(h[3]+D)|0;h[4]=(h[4]+E)|0;h[5]=(h[5]+F)|0;h[6]=(h[6]+G)|0;h[7]=(h[7]+H)|0}var out=new DataView(new ArrayBuffer(32));h.forEach(function(v,i){out.setUint32(i*4,v>>>0)});return out.buffer}var sub={digest:function(al,d){var n=String(al&&al.name||al).toUpperCase().replace('-','');try{if(n==='SHA1')return Promise.resolve(s1(b(d)));if(n==='SHA256')return Promise.resolve(s256(b(d)))}catch(e){return Promise.reject(e)}return Promise.reject(new Error('RR polyfill: '+al+' not supported'))}};try{Object.defineProperty(c,'subtle',{value:sub,configurable:true})}catch(e){try{Object.defineProperty(Object.getPrototypeOf(c),'subtle',{get:function(){return sub},configurable:true})}catch(e2){}}}catch(e){}})(typeof self!=='undefined'?self:globalThis);</script>
     <meta charset="UTF-8" />
     <!-- viewport-fit=cover: a notched phone gives the game its whole screen; the touch layout keeps out of the notch. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#111b1c" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/RR_Ultimate_Final/favicon.svg" />
     <!-- Added to a phone's home screen, the game opens without the browser's bars, held sideways. -->
-    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <link rel="manifest" href="/RR_Ultimate_Final/manifest.webmanifest" />
     <!-- iOS draws no SVG on the home screen (it would take a snapshot of the page): a square PNG it rounds itself. -->
-    <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
+    <link rel="apple-touch-icon" href="/RR_Ultimate_Final/apple-touch-icon.png" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
@@ -19,15 +19,43 @@
       // The start package is what the play button waits on. Request it with the page
       // rather than once the game's scripts, physics included, have downloaded; boot() takes the response over.
       if (!new URLSearchParams(location.search).has('sceneTest')) {
-        const url = new URL('%BASE_URL%play/world-start.scene.bin', location.href).href;
+        const url = new URL('/RR_Ultimate_Final/play/world-start.scene.bin', location.href).href;
         const controller = new AbortController();
         const response = fetch(url, { signal: controller.signal });
         response.catch(() => {});
         window.__startScenePack = { url, response, controller };
       }
     </script>
-    <link rel="stylesheet" href="/src/style.css" />
-  </head>
+  <script defer src="./patches/ultimate-systems.js"></script>  <script type="module" crossorigin src="/RR_Ultimate_Final/assets/game-CYhf1Arz.js"></script>
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/rolldown-runtime-DK3Fl9T5.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/three-mwpmwbkc.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/binary-phC4iH5a.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/nativeCheats-DVFCu6TK.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/nativePhysicalProofs-ChDOku2o.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/nativeRandomRange-CP66fL_9.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/nativeMelee-pFN-aKXN.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/rootMotion-BDDuASFe.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/nativeDieInCar-CEpriDXn.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/areaCode-BxPgQHp8.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/ScmObjects-Bl6dRYqZ.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/physics-CnMZ77EO.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/gxt-CtBLPEsf.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/solverGroups-BuCYDr8O.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/skeleton-DoqKTrtK.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/placement--gtR08eQ.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/dxt-CtAjC4aS.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/uvAnimation-CJOmsKj2.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/pathNodes-ZkJm-LBx.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/nativeScriptCarNodes-f9mmamxB.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/math-BrxkSclo.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/WindowsCrtRandom-dQh1fQJK.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/nativeDecisionMaker-qE-Lsz_I.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/timecycleBoxes-VScoaBO_.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/img-CVC2RvES.js">
+  <link rel="modulepreload" crossorigin href="/RR_Ultimate_Final/assets/nativeAtan-d08d1tn6.js">
+  <link rel="stylesheet" crossorigin href="/RR_Ultimate_Final/assets/game-BcgFW25V.css">
+  <link rel="preload" href="/RR_Ultimate_Final/assets/rapier_wasm3d_bg-CCK6hj8V.wasm" as="fetch" type="application/wasm" crossorigin="">
+</head>
   <body>
     <div id="app">
       <div id="game-menu" class="menu-backdrop"><section class="menu" role="dialog" aria-modal="true" aria-labelledby="game-menu-title" tabindex="-1">
@@ -75,6 +103,5 @@
       </section></div>
     </div>
     <noscript><p>Enable JavaScript to play.</p></noscript>
-    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

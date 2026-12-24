@@ -1,0 +1,4 @@
+{
+  "_help": "Custom items and weapons (developer only). Put .glb files in assets/items/models/. Fields: id, name, type (item|weapon|food|drink|tool), weight, illegal, stack, model (models/x.glb), scale, color, gta (GTA weapon id for weapons), ammo, use.",
+  "items": []
+}

@@ -1,0 +1,41 @@
+{
+  "_help": [
+    "Custom rigged player model (.glb). Put the file in custom/models/player/ and set enabled to true.",
+    "The .glb must contain a skinned (rigged) mesh AND its animations (for example a Mixamo character exported with its clips).",
+    "animations: the clip name inside your .glb for each state. Missing ones fall back (sprint to run to walk, fall to jump, crouch to idle...).",
+    "scale: size (1 = as exported). offset: metres, z is up (-1 puts the feet on the ground for most models). rotation: degrees, try 180 if the model faces backwards.",
+    "hideGamePlayer: hide the game's own player while the model shows. showInVehicle / showInFirstPerson: show it there too.",
+    "walkSpeed, runSpeed, jumpHeight: 1 = normal, 1.2 = 20% more (limits 0.3 to 3, jump 0.2 to 4). These work even without a custom model.",
+    "Then save, and type 'config reload' in game (or refresh). Type 'playermodel' to see what loaded."
+  ],
+  "enabled": false,
+  "file": "custom/models/player/player.glb",
+  "scale": 1.0,
+  "offset": {
+    "x": 0,
+    "y": 0,
+    "z": -1.0
+  },
+  "rotation": 0,
+  "hideGamePlayer": true,
+  "showInVehicle": false,
+  "showInFirstPerson": false,
+  "animationBlend": 0.2,
+  "animations": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "run": "Run",
+    "sprint": "Sprint",
+    "jump": "Jump",
+    "fall": "Fall",
+    "crouch": "Crouch",
+    "crouchwalk": "CrouchWalk",
+    "swim": "Swim",
+    "aim": "Aim",
+    "drive": "Sit",
+    "dead": "Death"
+  },
+  "walkSpeed": 1.0,
+  "runSpeed": 1.0,
+  "jumpHeight": 1.0
+}

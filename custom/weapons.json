@@ -1,0 +1,550 @@
+{
+ "_help": [
+  "Weapon settings for Realism Roleplay v6.2. Edit, save, then type 'config reload' in the terminal (or reload the page).",
+  "weapons: every weapon in the game by its GTA weapon number (22 = 9mm pistol, 28 = Micro SMG / Mac-11, 32 = Tec-9 ...).",
+  "variants: the extra guns sold in the stores (Glocks, revolver, Draco, AR-15). They use the model and animations of their 'base' weapon.",
+  "rpm: rounds per minute (shooting speed). 0 = the game's own speed. reloadSeconds: reload time, 0 = game default. magazine: rounds per magazine, 0 = game default.",
+  "mode: game (hold to keep firing, like the original), semi (one shot per click), auto (hold to fire), binary (one shot on press, one on release).",
+  "switchRpm: shooting speed once a Glock switch is fitted (the gun becomes full-auto). Binary triggers change the mode to binary.",
+  "fireSound / reloadSound: a sound file in public/custom/audio/weapons/ (for example \"glock_fire.mp3\"). Empty = the game's own sound. volume: 0 to 1.",
+  "Changes apply to your own weapons. Damage is not in this file: the game's own weapon data decides it."
+ ],
+ "switchRpm": 1100,
+ "weapons": {
+  "0": {
+   "name": "Unarmed",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "1": {
+   "name": "Brass knuckles",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "2": {
+   "name": "Golf club",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "3": {
+   "name": "Nightstick",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "4": {
+   "name": "Knife",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "5": {
+   "name": "Baseball bat",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "6": {
+   "name": "Shovel",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "7": {
+   "name": "Pool cue",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "8": {
+   "name": "Katana",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "9": {
+   "name": "Chainsaw",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "10": {
+   "name": "Purple dildo",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "11": {
+   "name": "White dildo",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "12": {
+   "name": "Vibrator",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "13": {
+   "name": "Silver vibrator",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "14": {
+   "name": "Flowers",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "15": {
+   "name": "Cane",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "16": {
+   "name": "Grenade",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "17": {
+   "name": "Tear gas",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "18": {
+   "name": "Molotov cocktail",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "22": {
+   "name": "9mm Pistol",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "23": {
+   "name": "Taser (Realism Roleplay replaces the silenced pistol)",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "24": {
+   "name": "Desert Eagle",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "25": {
+   "name": "Shotgun",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "26": {
+   "name": "Sawed-off shotgun",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "27": {
+   "name": "Combat shotgun",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "28": {
+   "name": "Micro SMG (Mac-11 / Uzi)",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "29": {
+   "name": "MP5",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "30": {
+   "name": "AK-47",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "31": {
+   "name": "M4 Carbine",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "32": {
+   "name": "Tec-9",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "33": {
+   "name": "Country rifle",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "34": {
+   "name": "Sniper rifle",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "35": {
+   "name": "Rocket launcher",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "36": {
+   "name": "Heat-seeking launcher",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "37": {
+   "name": "Flamethrower",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "38": {
+   "name": "Minigun",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "39": {
+   "name": "Satchel charges",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "40": {
+   "name": "Detonator",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "41": {
+   "name": "Spray can",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "42": {
+   "name": "Fire extinguisher",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "43": {
+   "name": "Camera",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "44": {
+   "name": "Night vision",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "45": {
+   "name": "Thermal goggles",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "46": {
+   "name": "Parachute",
+   "rpm": 0,
+   "reloadSeconds": 0,
+   "magazine": 0,
+   "mode": "game",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  }
+ },
+ "variants": {
+  "glock17": {
+   "base": 22,
+   "name": "Glock 17",
+   "rpm": 0,
+   "reloadSeconds": 1.4,
+   "magazine": 17,
+   "mode": "semi",
+   "switchRpm": 1100,
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "glock19": {
+   "base": 22,
+   "name": "Glock 19",
+   "rpm": 0,
+   "reloadSeconds": 1.4,
+   "magazine": 15,
+   "mode": "semi",
+   "switchRpm": 1100,
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "glock43": {
+   "base": 22,
+   "name": "Glock 43 (semi-auto)",
+   "rpm": 0,
+   "reloadSeconds": 1.3,
+   "magazine": 6,
+   "mode": "semi",
+   "switchRpm": 1000,
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "glock_tan": {
+   "base": 22,
+   "name": "Peanut Butter Glock (tan)",
+   "rpm": 0,
+   "reloadSeconds": 1.4,
+   "magazine": 17,
+   "mode": "semi",
+   "switchRpm": 1100,
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "revolver": {
+   "base": 24,
+   "name": ".357 Revolver",
+   "rpm": 110,
+   "reloadSeconds": 2.6,
+   "magazine": 6,
+   "mode": "semi",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "draco": {
+   "base": 30,
+   "name": "Draco",
+   "rpm": 0,
+   "reloadSeconds": 2.2,
+   "magazine": 30,
+   "mode": "semi",
+   "switchRpm": 700,
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "draco_sw": {
+   "base": 30,
+   "name": "Draco (switch)",
+   "rpm": 700,
+   "reloadSeconds": 2.2,
+   "magazine": 30,
+   "mode": "auto",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  },
+  "ar15": {
+   "base": 31,
+   "name": "AR-15",
+   "rpm": 0,
+   "reloadSeconds": 2.0,
+   "magazine": 30,
+   "mode": "semi",
+   "fireSound": "",
+   "reloadSound": "",
+   "volume": 1.0
+  }
+ }
+}

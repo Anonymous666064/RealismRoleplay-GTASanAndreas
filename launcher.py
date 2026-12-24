@@ -1,250 +1,1428 @@
+
 #!/usr/bin/env python3
-"""Local launcher for web-gta. Python stdlib only (Tkinter if installed).
 
-Put this file in the web-gta folder and run:  python3 launcher.py
-
-- Serves the built game (dist/) on 127.0.0.1 only. Nothing outside this
-  computer can connect to it.
-- Sends a strict Content-Security-Policy with every page, so the browser
-  itself refuses to load or contact anything that isn't this local server.
-  Any blocked attempt is reported back and printed in the launcher log.
-- Buttons: Launch Game, Verify Game Files, Repair Installation,
-  Rebuild Game, Open Game Folder, Exit.
-- Never goes online on its own. A first-time install of build tools asks
-  you first.
-"""
-import http.server
-import json
-import mimetypes
 import os
-import shutil
-import socketserver
-import subprocess
 import sys
+import json
+import time
+import shutil
+import signal
+import socket
 import threading
-import webbrowser
+import subprocess
+import tkinter as tk
+import mimetypes
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
-DIST = os.path.join(ROOT, "dist")
-HOST = "127.0.0.1"
-PORT = int(os.environ.get("WEBGTA_PORT", "8765"))
-MIN_FREE_GB = 3
-
-CSP = "; ".join([
-    "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:",
-    "worker-src 'self' blob:",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "media-src 'self' data: blob:",
-    "font-src 'self' data:",
-    "connect-src 'self' data: blob:",
-    "manifest-src 'self'",
-    "object-src 'none'",
-    "frame-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "report-uri /__csp-report",
-])
-
-for ext, mt in {".wasm": "application/wasm", ".bin": "application/octet-stream",
-                ".js": "text/javascript", ".mjs": "text/javascript",
-                ".webmanifest": "application/manifest+json", ".json": "application/json",
-                ".svg": "image/svg+xml", ".ttf": "font/ttf", ".woff2": "font/woff2"}.items():
-    mimetypes.add_type(mt, ext)
-
-violations = []
-log = lambda m: print(m, flush=True)
+from pathlib import Path
+from urllib.parse import unquote, urlsplit, quote
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from tkinter import filedialog, messagebox, ttk
 
 
-class Handler(http.server.SimpleHTTPRequestHandler):
-    def __init__(self, *a, **kw):
-        super().__init__(*a, directory=DIST, **kw)
+# ============================================================
+# CONFIGURATION
+# ============================================================
 
-    def end_headers(self):
-        self.send_header("Content-Security-Policy", CSP)
-        self.send_header("X-Content-Type-Options", "nosniff")
-        if self.path.endswith("sw.js") or self.path.endswith(".html") or self.path in ("/", ""):
-            self.send_header("Cache-Control", "no-cache")
-        super().end_headers()
+APP_NAME = "GAME LAUNCHER PRO"
+VERSION = "4.0"
 
-    def do_POST(self):
-        if self.path.startswith("/__csp-report"):
-            n = int(self.headers.get("Content-Length", "0") or 0)
-            body = self.rfile.read(min(n, 65536)).decode("utf-8", "replace")
+CONFIG_DIR = Path.home() / ".game_launcher_pro"
+CONFIG_FILE = CONFIG_DIR / "settings.json"
+PROFILE_DIR = CONFIG_DIR / "chromium_profile"
+
+CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+
+DEFAULT_SIZE = "1280,800"
+
+
+# ============================================================
+# MIME TYPES
+# ============================================================
+
+CUSTOM_MIME = {
+    ".js": "application/javascript",
+    ".mjs": "application/javascript",
+    ".css": "text/css",
+    ".wasm": "application/wasm",
+    ".glb": "model/gltf-binary",
+    ".gltf": "model/gltf+json",
+    ".bin": "application/octet-stream",
+    ".json": "application/json",
+    ".webmanifest": "application/manifest+json",
+    ".svg": "image/svg+xml",
+    ".ktx2": "image/ktx2",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".avif": "image/avif",
+    ".mp4": "video/mp4",
+    ".webm": "video/webm",
+    ".mp3": "audio/mpeg",
+    ".ogg": "audio/ogg",
+    ".woff": "font/woff",
+    ".woff2": "font/woff2",
+    ".ttf": "font/ttf",
+}
+
+
+for ext, mime in CUSTOM_MIME.items():
+    mimetypes.add_type(mime, ext, strict=True)
+
+
+# ============================================================
+# GAME SERVER
+# ============================================================
+
+class GameServer:
+
+    def __init__(self, directory):
+
+        self.directory = Path(directory).resolve()
+        self.server = None
+        self.thread = None
+        self.port = None
+
+        self.requests = 0
+        self.errors = 0
+        self.lock = threading.Lock()
+
+    def start(self):
+
+        if self.server:
+            return self.port
+
+        if not (self.directory / "index.html").is_file():
+            raise FileNotFoundError("index.html was not found.")
+
+        root = self.directory
+        owner = self
+
+        class Handler(SimpleHTTPRequestHandler):
+
+            def __init__(self, *args, **kwargs):
+                super().__init__(
+                    *args,
+                    directory=str(root),
+                    **kwargs
+                )
+
+            def log_message(self, fmt, *args):
+                print("[HTTP]", fmt % args)
+
+            def translate_path(self, path):
+
+                parsed = urlsplit(path)
+                requested = unquote(parsed.path)
+
+                requested = requested.lstrip("/")
+
+                # Accept both deployment-prefixed and root paths.
+                folder = root.name
+
+                if requested == folder:
+                    requested = ""
+
+                elif requested.startswith(folder + "/"):
+                    requested = requested[len(folder) + 1:]
+
+                parts = [
+                    p for p in requested.split("/")
+                    if p not in ("", ".", "..")
+                ]
+
+                target = root.joinpath(*parts)
+
+                try:
+                    resolved = target.resolve()
+                    resolved.relative_to(root)
+                    return str(resolved)
+
+                except (ValueError, OSError):
+                    return str(root / "__invalid_path__")
+
+            def do_GET(self):
+
+                with owner.lock:
+                    owner.requests += 1
+
+                self.handle_request()
+
+            def do_HEAD(self):
+                self.handle_request()
+
+            def handle_request(self):
+
+                parsed = urlsplit(self.path)
+                target = Path(self.translate_path(self.path))
+
+                # SPA fallback only for extensionless navigation.
+                if not target.exists():
+
+                    suffix = Path(parsed.path).suffix
+
+                    if not suffix:
+
+                        index = root / "index.html"
+
+                        if index.is_file():
+                            self.path = "/index.html"
+
+                    else:
+
+                        with owner.lock:
+                            owner.errors += 1
+
+                if self.command == "HEAD":
+                    super().do_HEAD()
+                else:
+                    super().do_GET()
+
+            def guess_type(self, path):
+
+                return CUSTOM_MIME.get(
+                    Path(path).suffix.lower(),
+                    mimetypes.guess_type(path)[0]
+                    or "application/octet-stream"
+                )
+
+            def end_headers(self):
+
+                self.send_header(
+                    "Cache-Control",
+                    "no-cache, must-revalidate"
+                )
+
+                super().end_headers()
+
+        self.server = ThreadingHTTPServer(
+            ("127.0.0.1", 0),
+            Handler
+        )
+
+        self.server.daemon_threads = True
+
+        self.port = self.server.server_address[1]
+
+        self.thread = threading.Thread(
+            target=self.server.serve_forever,
+            daemon=True
+        )
+
+        self.thread.start()
+
+        return self.port
+
+    def stop(self):
+
+        if self.server:
+
+            server = self.server
+            self.server = None
+
+            server.shutdown()
+            server.server_close()
+
+            if self.thread:
+                self.thread.join(timeout=3)
+
+            self.thread = None
+            self.port = None
+
+
+# ============================================================
+# MAIN APPLICATION
+# ============================================================
+
+class GameLauncher:
+
+    def __init__(self, root):
+
+        self.root = root
+
+        self.root.title(
+            f"{APP_NAME} v{VERSION}"
+        )
+
+        self.root.geometry("1120x780")
+        self.root.minsize(900, 650)
+        self.root.configure(bg="#0a0f18")
+
+        self.settings = self.load_settings()
+
+        self.game_directory = Path(
+            self.settings.get(
+                "game_directory",
+                str(Path.home())
+            )
+        )
+
+        self.browser = None
+        self.browser_version = "Not detected"
+
+        self.game_server = None
+        self.game_process = None
+
+        self.game_url = None
+
+        self.create_styles()
+        self.create_interface()
+
+        self.detect_browser()
+        self.scan_game()
+
+        self.root.protocol(
+            "WM_DELETE_WINDOW",
+            self.close_application
+        )
+
+        self.monitor()
+
+    # ========================================================
+    # SETTINGS
+    # ========================================================
+
+    def load_settings(self):
+
+        try:
+            if CONFIG_FILE.exists():
+                return json.loads(
+                    CONFIG_FILE.read_text()
+                )
+        except Exception:
+            pass
+
+        return {}
+
+    def save_settings(self):
+
+        self.settings.update({
+            "game_directory": str(self.game_directory),
+            "graphics_profile": self.graphics_var.get(),
+            "window_width": self.width_var.get(),
+            "window_height": self.height_var.get(),
+        })
+
+        CONFIG_FILE.write_text(
+            json.dumps(self.settings, indent=4)
+        )
+
+    # ========================================================
+    # STYLES
+    # ========================================================
+
+    def create_styles(self):
+
+        style = ttk.Style()
+
+        style.theme_use("clam")
+
+        style.configure(
+            "TCombobox",
+            fieldbackground="#172334",
+            background="#26364a",
+            foreground="white"
+        )
+
+    def label(self, parent, text, size=10, color="#d8e0eb",
+              bold=False):
+
+        return tk.Label(
+            parent,
+            text=text,
+            font=(
+                "Arial",
+                size,
+                "bold" if bold else "normal"
+            ),
+            fg=color,
+            bg=parent.cget("bg")
+        )
+
+    def button(self, parent, text, command,
+               color="#263b54", width=20):
+
+        return tk.Button(
+            parent,
+            text=text,
+            command=command,
+            bg=color,
+            fg="white",
+            activebackground="#385779",
+            activeforeground="white",
+            relief="flat",
+            bd=0,
+            font=("Arial", 10, "bold"),
+            width=width,
+            height=2,
+            cursor="hand2"
+        )
+
+    # ========================================================
+    # INTERFACE
+    # ========================================================
+
+    def create_interface(self):
+
+        header = tk.Frame(
+            self.root,
+            bg="#121c2a",
+            height=75
+        )
+
+        header.pack(fill="x")
+        header.pack_propagate(False)
+
+        self.label(
+            header,
+            "GAME LAUNCHER PRO",
+            20,
+            "#ffffff",
+            True
+        ).pack(
+            side="left",
+            padx=25,
+            pady=18
+        )
+
+        self.label(
+            header,
+            "VERSION 4.0",
+            9,
+            "#f28a43",
+            True
+        ).pack(
+            side="left"
+        )
+
+        self.browser_status = self.label(
+            header,
+            "BROWSER CHECKING",
+            9,
+            "#e5ad55",
+            True
+        )
+
+        self.browser_status.pack(
+            side="right",
+            padx=25
+        )
+
+        body = tk.Frame(
+            self.root,
+            bg="#0a0f18"
+        )
+
+        body.pack(
+            fill="both",
+            expand=True,
+            padx=25,
+            pady=20
+        )
+
+        # GAME DIRECTORY
+
+        folder = self.panel(body)
+
+        self.label(
+            folder,
+            "GAME INSTALLATION",
+            12,
+            "#ffffff",
+            True
+        ).pack(
+            anchor="w",
+            padx=18,
+            pady=(15, 10)
+        )
+
+        self.path_label = self.label(
+            folder,
+            "",
+            10,
+            "#a9b8ca"
+        )
+
+        self.path_label.pack(
+            anchor="w",
+            padx=18
+        )
+
+        folder_buttons = tk.Frame(
+            folder,
+            bg="#121c2a"
+        )
+
+        folder_buttons.pack(
+            anchor="w",
+            padx=18,
+            pady=12
+        )
+
+        self.button(
+            folder_buttons,
+            "SELECT GAME FOLDER",
+            self.select_folder,
+            "#344d6c"
+        ).pack(side="left", padx=(0, 8))
+
+        self.button(
+            folder_buttons,
+            "RESCAN",
+            self.scan_game
+        ).pack(side="left")
+
+        self.game_status = self.label(
+            folder,
+            "Waiting...",
+            10,
+            "#57d68d",
+            True
+        )
+
+        self.game_status.pack(
+            anchor="w",
+            padx=18,
+            pady=(0, 15)
+        )
+
+        # LAUNCH PANEL
+
+        launch = self.panel(body)
+
+        self.label(
+            launch,
+            "LAUNCH YOUR GAME",
+            12,
+            "#ffffff",
+            True
+        ).pack(
+            anchor="w",
+            padx=18,
+            pady=(15, 12)
+        )
+
+        launch_buttons = tk.Frame(
+            launch,
+            bg="#121c2a"
+        )
+
+        launch_buttons.pack(
+            anchor="w",
+            padx=18,
+            pady=(0, 18)
+        )
+
+        self.window_button = self.button(
+            launch_buttons,
+            "PLAY WINDOWED",
+            lambda: self.launch_game(False),
+            "#e87832",
+            22
+        )
+
+        self.window_button.pack(
+            side="left",
+            padx=(0, 10)
+        )
+
+        self.fullscreen_button = self.button(
+            launch_buttons,
+            "PLAY FULLSCREEN",
+            lambda: self.launch_game(True),
+            "#c75b2c",
+            22
+        )
+
+        self.fullscreen_button.pack(
+            side="left",
+            padx=(0, 10)
+        )
+
+        self.button(
+            launch_buttons,
+            "CLOSE GAME",
+            self.close_game,
+            "#34465c",
+            17
+        ).pack(side="left")
+
+        # GRAPHICS SETTINGS
+
+        graphics = self.panel(body)
+
+        self.label(
+            graphics,
+            "GRAPHICS CONFIGURATION",
+            12,
+            "#ffffff",
+            True
+        ).pack(
+            anchor="w",
+            padx=18,
+            pady=(15, 10)
+        )
+
+        settings_row = tk.Frame(
+            graphics,
+            bg="#121c2a"
+        )
+
+        settings_row.pack(
+            anchor="w",
+            padx=18,
+            pady=(0, 15)
+        )
+
+        self.label(
+            settings_row,
+            "Graphics profile:",
+            10
+        ).pack(
+            side="left",
+            padx=(0, 10)
+        )
+
+        self.graphics_var = tk.StringVar(
+            value=self.settings.get(
+                "graphics_profile",
+                "Automatic"
+            )
+        )
+
+        self.graphics_select = ttk.Combobox(
+            settings_row,
+            textvariable=self.graphics_var,
+            values=[
+                "Automatic",
+                "Hardware Acceleration",
+                "Compatibility",
+                "Software Rendering"
+            ],
+            state="readonly",
+            width=27
+        )
+
+        self.graphics_select.pack(
+            side="left",
+            padx=(0, 20)
+        )
+
+        self.label(
+            settings_row,
+            "Resolution:",
+            10
+        ).pack(
+            side="left",
+            padx=(0, 8)
+        )
+
+        self.width_var = tk.StringVar(
+            value=str(
+                self.settings.get(
+                    "window_width",
+                    1280
+                )
+            )
+        )
+
+        self.height_var = tk.StringVar(
+            value=str(
+                self.settings.get(
+                    "window_height",
+                    800
+                )
+            )
+        )
+
+        tk.Entry(
+            settings_row,
+            textvariable=self.width_var,
+            width=6,
+            bg="#1c2a3a",
+            fg="white",
+            insertbackground="white",
+            relief="flat"
+        ).pack(side="left", padx=3)
+
+        self.label(
+            settings_row,
+            "x",
+            10
+        ).pack(side="left")
+
+        tk.Entry(
+            settings_row,
+            textvariable=self.height_var,
+            width=6,
+            bg="#1c2a3a",
+            fg="white",
+            insertbackground="white",
+            relief="flat"
+        ).pack(side="left", padx=3)
+
+        # DIAGNOSTICS
+
+        diagnostics = self.panel(body)
+
+        self.label(
+            diagnostics,
+            "TOOLS & DIAGNOSTICS",
+            12,
+            "#ffffff",
+            True
+        ).pack(
+            anchor="w",
+            padx=18,
+            pady=(15, 10)
+        )
+
+        tools = tk.Frame(
+            diagnostics,
+            bg="#121c2a"
+        )
+
+        tools.pack(
+            anchor="w",
+            padx=18,
+            pady=(0, 15)
+        )
+
+        self.button(
+            tools,
+            "GPU DIAGNOSTICS",
+            self.gpu_diagnostics
+        ).pack(side="left", padx=(0, 8))
+
+        self.button(
+            tools,
+            "GAME FILE CHECK",
+            self.game_diagnostics
+        ).pack(side="left", padx=(0, 8))
+
+        self.button(
+            tools,
+            "SAVE SETTINGS",
+            self.save_settings
+        ).pack(side="left")
+
+        # SERVER
+
+        server = self.panel(body)
+
+        self.label(
+            server,
+            "LOCAL GAME SERVER",
+            10,
+            "#ffffff",
+            True
+        ).pack(
+            anchor="w",
+            padx=18,
+            pady=(12, 5)
+        )
+
+        self.server_label = self.label(
+            server,
+            "Server offline.",
+            9,
+            "#9eabba"
+        )
+
+        self.server_label.pack(
+            anchor="w",
+            padx=18,
+            pady=3
+        )
+
+        self.url_label = self.label(
+            server,
+            "No active URL.",
+            9,
+            "#57b9ed"
+        )
+
+        self.url_label.pack(
+            anchor="w",
+            padx=18,
+            pady=(0, 12)
+        )
+
+        # FOOTER
+
+        self.status = self.label(
+            body,
+            "Launcher ready.",
+            9,
+            "#a5b5c8"
+        )
+
+        self.status.pack(
+            anchor="w",
+            pady=12
+        )
+
+    def panel(self, parent):
+
+        frame = tk.Frame(
+            parent,
+            bg="#121c2a",
+            highlightbackground="#26384c",
+            highlightthickness=1
+        )
+
+        frame.pack(
+            fill="x",
+            pady=7
+        )
+
+        return frame
+
+    # ========================================================
+    # BROWSER DETECTION
+    # ========================================================
+
+    def detect_browser(self):
+
+        saved = self.settings.get(
+            "browser_command"
+        )
+
+        candidates = []
+
+        if isinstance(saved, list):
+            candidates.append(saved)
+
+        for name in [
+            "chromium",
+            "chromium-browser",
+            "google-chrome",
+            "google-chrome-stable",
+            "brave-browser"
+        ]:
+
+            path = shutil.which(name)
+
+            if path:
+                candidates.append([path])
+
+        for command in candidates:
+
             try:
-                r = json.loads(body).get("csp-report", {})
-                msg = f"BLOCKED outside request: {r.get('blocked-uri')} ({r.get('violated-directive')})"
-            except ValueError:
-                msg = "BLOCKED outside request (unreadable report)"
-            violations.append(msg)
-            log(msg)
-            self.send_response(204)
-            self.end_headers()
-        else:
-            self.send_error(405)
 
-    def log_message(self, fmt, *args):
-        pass  # keep the log quiet; violations are logged separately
+                result = subprocess.run(
+                    command + ["--version"],
+                    capture_output=True,
+                    text=True,
+                    timeout=5
+                )
 
+                if result.returncode == 0:
 
-class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
-    daemon_threads = True
-    allow_reuse_address = True
+                    self.browser = command
 
+                    self.browser_version = (
+                        result.stdout.strip()
+                        or result.stderr.strip()
+                    )
 
-_server = None
+                    self.browser_status.config(
+                        text="BROWSER READY",
+                        fg="#57d68d"
+                    )
 
+                    return True
 
-def start_server():
-    global _server
-    if _server:
-        return True
-    if not os.path.isfile(os.path.join(DIST, "index.html")):
-        log("The game isn't built yet (no dist/index.html). Press Rebuild Game first.")
+            except Exception:
+                continue
+
+        self.browser = None
+
+        self.browser_status.config(
+            text="BROWSER NOT FOUND",
+            fg="#ff6464"
+        )
+
         return False
-    _server = Server((HOST, PORT), Handler)
-    threading.Thread(target=_server.serve_forever, daemon=True).start()
-    log(f"Serving {DIST} on http://{HOST}:{PORT}/ (this computer only)")
-    return True
 
+    # ========================================================
+    # GAME FILES
+    # ========================================================
 
-def launch():
-    if start_server():
-        webbrowser.open(f"http://localhost:{PORT}/")
+    def select_folder(self):
 
+        folder = filedialog.askdirectory(
+            title="Select complete game directory"
+        )
 
-def verify():
-    sys.path.insert(0, ROOT)
-    try:
-        import offline_audit
-    except ImportError:
-        log("offline_audit.py isn't next to launcher.py.")
-        return 1
-    old = sys.argv
-    sys.argv = ["offline_audit.py", ROOT]
-    try:
-        return offline_audit.main()
-    finally:
-        sys.argv = old
+        if folder:
 
+            self.game_directory = Path(folder)
 
-def run(cmd):
-    log("$ " + " ".join(cmd))
-    p = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    for line in p.stdout:
-        log(line.rstrip())
-    return p.wait()
+            self.save_settings()
+            self.scan_game()
 
+    def scan_game(self):
 
-def repair():
-    """Restores broken world files from the local git copy. No download."""
-    if not os.path.isdir(os.path.join(ROOT, ".git")):
-        log("No .git folder, so there's no local copy to restore from.")
-        return
-    code = run(["git", "status", "--porcelain", "--", "public", "src", "index.html"])
-    code = run(["git", "restore", "--source=HEAD", "--", "public", "src", "index.html"])
-    log("Repair finished." if code == 0 else "Repair failed; see the lines above.")
+        self.path_label.config(
+            text=str(self.game_directory)
+        )
 
+        index = self.game_directory / "index.html"
 
-def free_gb():
-    return shutil.disk_usage(ROOT).free / 1024 ** 3
+        if index.is_file():
 
+            self.game_status.config(
+                text="GAME DETECTED - READY",
+                fg="#57d68d"
+            )
 
-def rebuild(confirm):
-    if free_gb() < MIN_FREE_GB:
-        log(f"Only {free_gb():.1f} GB free; the build needs about {MIN_FREE_GB} GB. Free up space first.")
-        return
-    if not shutil.which("npm"):
-        log("npm isn't installed. In the Linux terminal run: sudo apt install nodejs npm (Node 20 or newer).")
-        return
-    if not os.path.isdir(os.path.join(ROOT, "node_modules")):
-        if not confirm("The build tools (three, rapier, vite...) aren't installed yet.\n"
-                       "Installing them downloads packages from the npm registry once, "
-                       "using the exact versions in package-lock.json.\n"
-                       "After that, building and playing never go online.\n\nInstall now?"):
-            log("Install skipped. Nothing was downloaded.")
+            self.status.config(
+                text="Game directory verified."
+            )
+
+        else:
+
+            self.game_status.config(
+                text="INDEX.HTML NOT FOUND",
+                fg="#ff6464"
+            )
+
+    # ========================================================
+    # START SERVER
+    # ========================================================
+
+    def start_server(self):
+
+        if self.game_server:
+            self.game_server.stop()
+
+        self.game_server = GameServer(
+            self.game_directory
+        )
+
+        port = self.game_server.start()
+
+        folder = quote(
+            self.game_directory.name,
+            safe=""
+        )
+
+        self.game_url = (
+            f"http://127.0.0.1:{port}/{folder}/"
+        )
+
+        self.server_label.config(
+            text="SERVER RUNNING",
+            fg="#57d68d"
+        )
+
+        self.url_label.config(
+            text=self.game_url
+        )
+
+        return self.game_url
+
+    def stop_server(self):
+
+        if self.game_server:
+
+            self.game_server.stop()
+            self.game_server = None
+
+        self.game_url = None
+
+        self.server_label.config(
+            text="Server offline.",
+            fg="#9eabba"
+        )
+
+        self.url_label.config(
+            text="No active URL."
+        )
+
+    # ========================================================
+    # GPU PROFILES
+    # ========================================================
+
+    def get_gpu_arguments(self):
+
+        profile = self.graphics_var.get()
+
+        # Automatic: let Chromium select its
+        # supported rendering backend.
+
+        if profile == "Automatic":
+            return [
+                "--enable-webgl",
+                "--enable-webgl2",
+                "--enable-gpu",
+            ]
+
+        if profile == "Hardware Acceleration":
+
+            return [
+                "--enable-webgl",
+                "--enable-webgl2",
+                "--enable-gpu",
+                "--ignore-gpu-blocklist",
+                "--enable-gpu-rasterization",
+                "--enable-accelerated-2d-canvas",
+            ]
+
+        if profile == "Compatibility":
+
+            return [
+                "--enable-webgl",
+                "--enable-webgl2",
+                "--use-gl=angle",
+                "--use-angle=swiftshader",
+            ]
+
+        if profile == "Software Rendering":
+
+            return [
+                "--enable-webgl",
+                "--enable-webgl2",
+                "--use-gl=angle",
+                "--use-angle=swiftshader",
+            ]
+
+        return []
+
+    # ========================================================
+    # LAUNCH GAME
+    # ========================================================
+
+    def launch_game(self, fullscreen=False):
+
+        if not (self.game_directory / "index.html").is_file():
+
+            messagebox.showerror(
+                "Game Missing",
+                "Select a directory containing index.html."
+            )
+
             return
-        if run(["npm", "ci", "--no-audit", "--no-fund"]) != 0:
-            log("Install failed; see the lines above.")
+
+        if self.game_process:
+
+            if self.game_process.poll() is None:
+
+                messagebox.showwarning(
+                    "Game Running",
+                    "Close the current game first."
+                )
+
+                return
+
+            self.game_process = None
+            self.stop_server()
+
+        if not self.detect_browser():
+
+            messagebox.showerror(
+                "Browser Missing",
+                "Install Chromium with:\n\n"
+                "sudo apt update\n"
+                "sudo apt install chromium"
+            )
+
             return
-    # BASE_PATH=/ so the game is served from the root of the local server.
-    env_cmd = ["env", "BASE_PATH=/", "npm", "run", "build"]
-    log("Build finished." if run(env_cmd) == 0 else "Build failed; see the lines above.")
+
+        try:
+
+            self.save_settings()
+
+            self.status.config(
+                text="Starting complete game server..."
+            )
+
+            game_url = self.start_server()
+
+            PROFILE_DIR.mkdir(
+                parents=True,
+                exist_ok=True
+            )
+
+            try:
+
+                width = int(self.width_var.get())
+                height = int(self.height_var.get())
+
+                if not (
+                    640 <= width <= 7680
+                    and 480 <= height <= 4320
+                ):
+                    raise ValueError()
+
+            except ValueError:
+
+                raise ValueError(
+                    "Invalid window resolution."
+                )
+
+            command = list(self.browser)
+
+            command.extend([
+                "--app=" + game_url,
+                "--user-data-dir=" + str(PROFILE_DIR),
+                "--no-first-run",
+                "--no-default-browser-check",
+                "--disable-session-crashed-bubble",
+                "--disable-dev-shm-usage",
+                "--enable-webgl",
+                "--enable-webgl2",
+            ])
+
+            command.extend(
+                self.get_gpu_arguments()
+            )
+
+            if fullscreen:
+
+                command.append(
+                    "--start-fullscreen"
+                )
+
+            else:
+
+                command.append(
+                    f"--window-size={width},{height}"
+                )
+
+            self.game_process = subprocess.Popen(
+                command,
+                cwd=str(self.game_directory),
+                start_new_session=True
+            )
+
+            self.status.config(
+                text=(
+                    "Game running in fullscreen."
+                    if fullscreen
+                    else "Game running in windowed mode."
+                )
+            )
+
+        except Exception as error:
+
+            self.stop_server()
+
+            messagebox.showerror(
+                "Launch Error",
+                str(error)
+            )
+
+            self.status.config(
+                text="Launch failed."
+            )
+
+    # ========================================================
+    # GPU DIAGNOSTICS
+    # ========================================================
+
+    def gpu_diagnostics(self):
+
+        window = tk.Toplevel(self.root)
+
+        window.title("GPU Diagnostics")
+        window.geometry("760x580")
+        window.configure(bg="#101722")
+
+        output = tk.Text(
+            window,
+            bg="#080e16",
+            fg="#d7e4f2",
+            font=("Courier", 10),
+            wrap="word"
+        )
+
+        output.pack(
+            fill="both",
+            expand=True,
+            padx=12,
+            pady=12
+        )
+
+        output.insert(
+            "end",
+            "GAME LAUNCHER GPU DIAGNOSTICS\n"
+            "================================\n\n"
+        )
+
+        output.insert(
+            "end",
+            f"Browser: {self.browser_version}\n\n"
+        )
+
+        output.insert(
+            "end",
+            "GPU DEVICES\n"
+            "--------------------------------\n"
+        )
+
+        dri = Path("/dev/dri")
+
+        if dri.exists():
+
+            for device in dri.iterdir():
+
+                output.insert(
+                    "end",
+                    f"{device}\n"
+                )
+
+        else:
+
+            output.insert(
+                "end",
+                "No /dev/dri directory exposed.\n"
+            )
+
+        output.insert(
+            "end",
+            "\nOPENGL INFORMATION\n"
+            "--------------------------------\n"
+        )
+
+        glxinfo = shutil.which("glxinfo")
+
+        if glxinfo:
+
+            try:
+
+                result = subprocess.run(
+                    [glxinfo, "-B"],
+                    capture_output=True,
+                    text=True,
+                    timeout=10
+                )
+
+                output.insert(
+                    "end",
+                    result.stdout[:12000]
+                )
+
+                if result.stderr:
+                    output.insert(
+                        "end",
+                        result.stderr[:3000]
+                    )
+
+            except Exception as error:
+
+                output.insert(
+                    "end",
+                    str(error)
+                )
+
+        else:
+
+            output.insert(
+                "end",
+                "glxinfo not installed.\n"
+                "Install with: sudo apt install mesa-utils\n"
+            )
+
+        output.insert(
+            "end",
+            "\n\nGRAPHICS PROFILE\n"
+            "--------------------------------\n"
+            + self.graphics_var.get()
+        )
+
+        output.config(
+            state="disabled"
+        )
+
+    # ========================================================
+    # GAME DIAGNOSTICS
+    # ========================================================
+
+    def game_diagnostics(self):
+
+        window = tk.Toplevel(self.root)
+
+        window.title("Game Diagnostics")
+        window.geometry("750x580")
+        window.configure(bg="#101722")
+
+        output = tk.Text(
+            window,
+            bg="#080e16",
+            fg="#d7e4f2",
+            font=("Courier", 10),
+            wrap="word"
+        )
+
+        output.pack(
+            fill="both",
+            expand=True,
+            padx=12,
+            pady=12
+        )
+
+        output.insert(
+            "end",
+            "GAME INSTALLATION DIAGNOSTICS\n"
+            "================================\n\n"
+        )
+
+        output.insert(
+            "end",
+            f"Directory: {self.game_directory}\n\n"
+        )
+
+        important = [
+            "index.html",
+            "manifest.webmanifest",
+            "favicon.svg",
+            "assets",
+            "play"
+        ]
+
+        for name in important:
+
+            item = self.game_directory / name
+
+            output.insert(
+                "end",
+                f"{'FOUND' if item.exists() else 'MISSING':10} {name}\n"
+            )
+
+        output.insert(
+            "end",
+            "\nASSET FILES\n"
+            "--------------------------------\n"
+        )
+
+        assets = self.game_directory / "assets"
+
+        if assets.exists():
+
+            files = sorted(
+                assets.rglob("*")
+            )
+
+            for item in files[:500]:
+
+                if item.is_file():
+
+                    output.insert(
+                        "end",
+                        str(item.relative_to(self.game_directory))
+                        + "\n"
+                    )
+
+        else:
+
+            output.insert(
+                "end",
+                "Assets directory missing.\n"
+            )
+
+        output.config(
+            state="disabled"
+        )
+
+    # ========================================================
+    # PROCESS MANAGEMENT
+    # ========================================================
+
+    def close_game(self):
+
+        if self.game_process:
+
+            try:
+
+                if self.game_process.poll() is None:
+
+                    os.killpg(
+                        self.game_process.pid,
+                        signal.SIGTERM
+                    )
+
+                    try:
+
+                        self.game_process.wait(
+                            timeout=5
+                        )
+
+                    except subprocess.TimeoutExpired:
+
+                        os.killpg(
+                            self.game_process.pid,
+                            signal.SIGKILL
+                        )
+
+            except (
+                ProcessLookupError,
+                OSError
+            ):
+                pass
+
+            self.game_process = None
+
+        self.stop_server()
+
+        self.status.config(
+            text="Game closed."
+        )
+
+    def monitor(self):
+
+        if self.game_process:
+
+            if self.game_process.poll() is not None:
+
+                self.game_process = None
+
+                self.stop_server()
+
+                self.status.config(
+                    text="Game browser exited."
+                )
+
+        self.root.after(
+            1500,
+            self.monitor
+        )
+
+    # ========================================================
+    # APPLICATION EXIT
+    # ========================================================
+
+    def close_application(self):
+
+        if self.game_process:
+
+            if self.game_process.poll() is None:
+
+                if not messagebox.askyesno(
+                    "Exit",
+                    "The game is running. Close it and exit?"
+                ):
+                    return
+
+        self.close_game()
+        self.save_settings()
+
+        self.root.destroy()
 
 
-def open_folder():
-    opener = shutil.which("xdg-open") or shutil.which("open")
-    if opener:
-        subprocess.Popen([opener, ROOT])
-    else:
-        log(f"Game folder: {ROOT}")
+# ============================================================
+# ENTRY POINT
+# ============================================================
 
+def main():
 
-def gui():
-    import tkinter as tk
-    from tkinter import messagebox, scrolledtext
+    root = tk.Tk()
 
-    win = tk.Tk()
-    win.title("Web GTA, local launcher")
-    win.geometry("640x420")
-    box = scrolledtext.ScrolledText(win, height=16, state="disabled")
+    app = GameLauncher(root)
 
-    def gui_log(msg):
-        def put():
-            box.configure(state="normal")
-            box.insert("end", str(msg) + "\n")
-            box.see("end")
-            box.configure(state="disabled")
-        win.after(0, put)
-
-    global log
-    log = gui_log
-
-    def bg(fn):
-        return lambda: threading.Thread(target=fn, daemon=True).start()
-
-    def ask(q):
-        result = {}
-        ev = threading.Event()
-        def show():
-            result["v"] = messagebox.askyesno("Web GTA", q)
-            ev.set()
-        win.after(0, show)
-        ev.wait()
-        return result["v"]
-
-    bar = tk.Frame(win)
-    bar.pack(fill="x", padx=6, pady=6)
-    for text, fn in [("Launch Game", launch), ("Verify Game Files", bg(verify)),
-                     ("Repair Installation", bg(repair)), ("Rebuild Game", bg(lambda: rebuild(ask))),
-                     ("Open Game Folder", open_folder), ("Exit", win.destroy)]:
-        tk.Button(bar, text=text, command=fn).pack(side="left", padx=2)
-    box.pack(fill="both", expand=True, padx=6, pady=(0, 6))
-    gui_log(f"Game folder: {ROOT}")
-    gui_log(f"Free space: {free_gb():.1f} GB")
-    win.mainloop()
-
-
-def text_menu():
-    def ask(q):
-        return input(q + " [y/N] ").strip().lower().startswith("y")
-    acts = {"1": launch, "2": verify, "3": repair, "4": lambda: rebuild(ask), "5": open_folder}
-    while True:
-        c = input("\n1 Launch  2 Verify  3 Repair  4 Rebuild  5 Open folder  6 Exit > ").strip()
-        if c == "6":
-            break
-        if c in acts:
-            acts[c]()
+    root.mainloop()
 
 
 if __name__ == "__main__":
-    if "--serve" in sys.argv:          # headless: just serve until Ctrl+C
-        if start_server():
-            threading.Event().wait()
-    else:
-        try:
-            gui()
-        except Exception as e:  # no Tkinter or no display
-            print(f"(No window available: {e}. Using the text menu.)")
-            text_menu()
+    main()

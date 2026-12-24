@@ -1,0 +1,1 @@
+Put gun sound files here (mp3, ogg or wav), then name them in custom/weapons.json: fireSound and reloadSound.

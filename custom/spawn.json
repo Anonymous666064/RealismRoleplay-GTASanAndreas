@@ -1,0 +1,16 @@
+{
+  "_help": [
+    "Where players spawn. Set ONLY here (custom/game.json 'spawn' is used if this file is missing).",
+    "x, y, z: position (type 'spawnpoint here' in the terminal to print yours). heading: compass bearing (0 north, 90 east, 180 south, 270 west).",
+    "area: 0 outside; an interior number to spawn inside an interior. enabled: false uses the game's own spawn.",
+    "afterDeath: true also puts players back here after they die. Players in jail always stay in their cell.",
+    "Then save, and type 'config reload' in game (or refresh)."
+  ],
+  "enabled": true,
+  "x": 1477.61,
+  "y": -1622.17,
+  "z": 13.07,
+  "heading": 180,
+  "area": 0,
+  "afterDeath": false
+}

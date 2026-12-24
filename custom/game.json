@@ -1,0 +1,37 @@
+{
+  "_help": "v6.0 game config. Headings are compass bearings like the coordinates HUD (0 north, 90 east, 180 south). spawn: enabled true and x, y, z, heading (gameDefault true with enabled false uses the game's own spawn) (type coords in the terminal or press F9 to see your position; spawnpoint set prints the line to paste). markers: [{name, x, y, z, radius, color}]. jail: npcMinutes (NPC cell time), playerSeconds [min, max] when you get busted, returnFine true gives the bust fee back, playerCell: where a busted player is locked up (area 6 = LSPD interior; release null = outside the station, or {x,y,z,heading}; playerCell false = old outside cells), stations: per-station desk/exit/cells overrides (jail export prints them). Edit, save, then type config reload or refresh.",
+  "spawn": {
+    "enabled": true,
+    "x": 1477.61,
+    "y": -1622.17,
+    "z": 13.07,
+    "heading": 180
+  },
+  "markers": [],
+  "jail": {
+    "npcMinutes": 50,
+    "playerSeconds": [
+      60,
+      120
+    ],
+    "returnFine": false,
+    "playerCell": {
+      "x": 263.61,
+      "y": 82.37,
+      "z": 1000.06,
+      "heading": 97,
+      "area": 6,
+      "radius": 2.4,
+      "release": null
+    },
+    "stations": {}
+  },
+  "trafficSide": "us",
+  "sun": {
+    "enabled": true,
+    "rays": true,
+    "vignette": true,
+    "moon": true,
+    "strength": 1
+  }
+}

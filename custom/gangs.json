@@ -1,0 +1,2908 @@
+{
+ "_readme": "Realism Roleplay gangs and territories (v6.3). Territories use the real San Andreas zone rectangles from zones/info.zon (x/y in game units). Edit owners, colors, ranks and prices here, then type: config reload. Faction HQ points marked hqVerified:false are the centre of their zone: stand at the real spot and type: gang hq here <factionId> to get exact coordinates.",
+ "settings": {
+  "enabled": true,
+  "creationEnabled": true,
+  "creationFee": 25000,
+  "minNameLength": 3,
+  "maxNameLength": 28,
+  "abbrMin": 2,
+  "abbrMax": 4,
+  "maxMembers": 24,
+  "recruitCost": 1500,
+  "duesPerMemberHour": 25,
+  "territoryNotifications": true,
+  "mapOpacity": 0.35,
+  "showUnclaimed": false,
+  "claimFee": 5000,
+  "claimSeconds": 120,
+  "claimCooldownMinutes": 30,
+  "maxTerritoriesBase": 1,
+  "territoriesPerReputation": 250,
+  "incomeCapHours": 8,
+  "reputationDailyCap": 120,
+  "relationCooldownMinutes": 10,
+  "allianceMinReputation": 150,
+  "allianceFee": 2500,
+  "hqFee": 10000,
+  "hqRadius": 4,
+  "prospect": {
+   "minutesInTerritory": 30
+  },
+  "storageSlots": 40
+ },
+ "ranks": [
+  {
+   "id": "boss",
+   "name": "Boss / Founder",
+   "permissions": [
+    "settings",
+    "ranks",
+    "promote",
+    "kick",
+    "recruit",
+    "finances",
+    "withdraw",
+    "deposit",
+    "territory",
+    "claim",
+    "collect",
+    "rivalry",
+    "alliance",
+    "hq",
+    "storage_put",
+    "storage_take",
+    "vehicles",
+    "events"
+   ]
+  },
+  {
+   "id": "cofounder",
+   "name": "Co-Founder",
+   "permissions": [
+    "settings",
+    "promote",
+    "kick",
+    "recruit",
+    "finances",
+    "withdraw",
+    "deposit",
+    "territory",
+    "claim",
+    "collect",
+    "rivalry",
+    "alliance",
+    "hq",
+    "storage_put",
+    "storage_take",
+    "vehicles",
+    "events"
+   ]
+  },
+  {
+   "id": "underboss",
+   "name": "Underboss",
+   "permissions": [
+    "promote",
+    "kick",
+    "recruit",
+    "finances",
+    "withdraw",
+    "deposit",
+    "territory",
+    "claim",
+    "collect",
+    "storage_put",
+    "storage_take",
+    "vehicles",
+    "events"
+   ]
+  },
+  {
+   "id": "shotcaller",
+   "name": "Shot Caller",
+   "permissions": [
+    "recruit",
+    "finances",
+    "deposit",
+    "territory",
+    "claim",
+    "collect",
+    "storage_put",
+    "storage_take",
+    "vehicles",
+    "events"
+   ]
+  },
+  {
+   "id": "og",
+   "name": "OG / Senior Member",
+   "permissions": [
+    "finances",
+    "deposit",
+    "territory",
+    "storage_put",
+    "storage_take",
+    "vehicles"
+   ]
+  },
+  {
+   "id": "enforcer",
+   "name": "Enforcer",
+   "permissions": [
+    "deposit",
+    "territory",
+    "storage_put",
+    "storage_take",
+    "vehicles"
+   ]
+  },
+  {
+   "id": "member",
+   "name": "Member",
+   "permissions": [
+    "deposit",
+    "storage_put",
+    "vehicles"
+   ]
+  },
+  {
+   "id": "prospect",
+   "name": "Prospect",
+   "permissions": [
+    "deposit"
+   ]
+  }
+ ],
+ "factions": [
+  {
+   "id": "gsf",
+   "name": "Grove Street Families",
+   "abbr": "GSF",
+   "color": "#46c800",
+   "emblem": "G",
+   "region": "Los Santos",
+   "status": "active",
+   "hq": [
+    2495.2,
+    -1686.9,
+    13.5
+   ],
+   "hqVerified": true,
+   "primaryTerritory": "gan",
+   "secondaryTerritory": "ebe",
+   "npcPopulation": "high",
+   "reputation": 500,
+   "rivals": [
+    "ballas",
+    "vagos"
+   ],
+   "allies": [
+    "tdf"
+   ],
+   "patrolFrequency": "medium",
+   "activitySchedule": "all day",
+   "appearance": [
+    "fam1",
+    "fam2",
+    "fam3"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "ballas",
+   "name": "Ballas",
+   "abbr": "BLS",
+   "color": "#c800c8",
+   "emblem": "B",
+   "region": "Los Santos",
+   "status": "active",
+   "hq": [
+    1969.0,
+    -1526.0,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "iwd",
+   "secondaryTerritory": "gln",
+   "npcPopulation": "high",
+   "reputation": 500,
+   "rivals": [
+    "gsf",
+    "tdf"
+   ],
+   "allies": [
+    "vagos"
+   ],
+   "patrolFrequency": "high",
+   "activitySchedule": "all day",
+   "appearance": [
+    "ballas1",
+    "ballas2",
+    "ballas3"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "vagos",
+   "name": "Los Santos Vagos",
+   "abbr": "LSV",
+   "color": "#ffc800",
+   "emblem": "L",
+   "region": "Los Santos",
+   "status": "active",
+   "hq": [
+    2665.0,
+    -1264.0,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "lfl",
+   "secondaryTerritory": "chc",
+   "npcPopulation": "high",
+   "reputation": 500,
+   "rivals": [
+    "gsf",
+    "aztecas"
+   ],
+   "allies": [
+    "ballas"
+   ],
+   "patrolFrequency": "medium",
+   "activitySchedule": "all day",
+   "appearance": [
+    "lsv1",
+    "lsv2",
+    "lsv3"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "aztecas",
+   "name": "Varrios Los Aztecas",
+   "abbr": "VLA",
+   "color": "#00c8ff",
+   "emblem": "V",
+   "region": "Los Santos",
+   "status": "active",
+   "hq": [
+    1892.0,
+    -2016.0,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "elco",
+   "secondaryTerritory": "lmex",
+   "npcPopulation": "medium",
+   "reputation": 500,
+   "rivals": [
+    "vagos"
+   ],
+   "allies": [],
+   "patrolFrequency": "medium",
+   "activitySchedule": "all day",
+   "appearance": [
+    "vla1",
+    "vla2",
+    "vla3"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "tdf",
+   "name": "Temple Drive Families",
+   "abbr": "TDF",
+   "color": "#2e8b57",
+   "emblem": "T",
+   "region": "Los Santos",
+   "status": "active",
+   "hq": [
+    1024.5,
+    -1034.0,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "sun",
+   "secondaryTerritory": "mkt",
+   "npcPopulation": "medium",
+   "reputation": 500,
+   "rivals": [
+    "ballas"
+   ],
+   "allies": [
+    "gsf"
+   ],
+   "patrolFrequency": "low",
+   "activitySchedule": "evenings",
+   "appearance": [
+    "fam1",
+    "fam2"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "idlewood_locals",
+   "name": "Idlewood Locals",
+   "abbr": "IWL",
+   "color": "#9a7b4f",
+   "emblem": "I",
+   "region": "Los Santos",
+   "status": "neutral",
+   "hq": null,
+   "hqVerified": false,
+   "primaryTerritory": null,
+   "secondaryTerritory": null,
+   "npcPopulation": "low",
+   "reputation": 200,
+   "rivals": [],
+   "allies": [],
+   "patrolFrequency": "low",
+   "activitySchedule": "evenings",
+   "appearance": [
+    "bmyst",
+    "wmyst"
+   ],
+   "joinable": false
+  },
+  {
+   "id": "jefferson_hustlers",
+   "name": "Jefferson Hustlers",
+   "abbr": "JFH",
+   "color": "#d4442a",
+   "emblem": "J",
+   "region": "Los Santos",
+   "status": "active",
+   "hq": [
+    2169.0,
+    -1291.5,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "jef",
+   "secondaryTerritory": null,
+   "npcPopulation": "medium",
+   "reputation": 500,
+   "rivals": [
+    "ballas"
+   ],
+   "allies": [],
+   "patrolFrequency": "medium",
+   "activitySchedule": "nights",
+   "appearance": [
+    "bmydrug",
+    "bmyst"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "east_ls_crew",
+   "name": "East Los Santos Crew",
+   "abbr": "ELC",
+   "color": "#e07b20",
+   "emblem": "E",
+   "region": "Los Santos",
+   "status": "active",
+   "hq": [
+    2522.0,
+    -1294.5,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "els",
+   "secondaryTerritory": null,
+   "npcPopulation": "medium",
+   "reputation": 500,
+   "rivals": [
+    "vagos"
+   ],
+   "allies": [],
+   "patrolFrequency": "medium",
+   "activitySchedule": "all day",
+   "appearance": [
+    "hmyst",
+    "bmyst"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "pds_crew",
+   "name": "Playa Del Seville Crew",
+   "abbr": "PDS",
+   "color": "#3aa0a0",
+   "emblem": "P",
+   "region": "Los Santos",
+   "status": "active",
+   "hq": [
+    2831.5,
+    -1990.0,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "pls",
+   "secondaryTerritory": "ldoc",
+   "npcPopulation": "medium",
+   "reputation": 500,
+   "rivals": [],
+   "allies": [],
+   "patrolFrequency": "low",
+   "activitySchedule": "evenings",
+   "appearance": [
+    "bmyst",
+    "wmyst"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "willowfield_org",
+   "name": "Willowfield Organization",
+   "abbr": "WFO",
+   "color": "#8a8f99",
+   "emblem": "W",
+   "region": "Los Santos",
+   "status": "active",
+   "hq": [
+    2433.0,
+    -1956.0,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "lind",
+   "secondaryTerritory": null,
+   "npcPopulation": "medium",
+   "reputation": 500,
+   "rivals": [
+    "aztecas"
+   ],
+   "allies": [],
+   "patrolFrequency": "low",
+   "activitySchedule": "nights",
+   "appearance": [
+    "bmycr",
+    "hmycr"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "sf_rifa",
+   "name": "San Fierro Rifa",
+   "abbr": "SFR",
+   "color": "#1f3fd6",
+   "emblem": "S",
+   "region": "San Fierro",
+   "status": "active",
+   "hq": [
+    -2502.0,
+    -84.0,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "hash",
+   "secondaryTerritory": "juniho",
+   "npcPopulation": "medium",
+   "reputation": 500,
+   "rivals": [
+    "danang"
+   ],
+   "allies": [],
+   "patrolFrequency": "medium",
+   "activitySchedule": "all day",
+   "appearance": [
+    "sfr1",
+    "sfr2",
+    "sfr3"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "danang",
+   "name": "Da Nang Boys",
+   "abbr": "DNB",
+   "color": "#ffdcbe",
+   "emblem": "D",
+   "region": "San Fierro",
+   "status": "active",
+   "hq": [
+    -1519.0,
+    414.0,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "easb",
+   "secondaryTerritory": null,
+   "npcPopulation": "medium",
+   "reputation": 500,
+   "rivals": [
+    "sf_rifa",
+    "chinatown"
+   ],
+   "allies": [],
+   "patrolFrequency": "medium",
+   "activitySchedule": "nights",
+   "appearance": [
+    "dnb1",
+    "dnb2",
+    "dnb3"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "doherty_crew",
+   "name": "Doherty Street Crew",
+   "abbr": "DSC",
+   "color": "#b0b030",
+   "emblem": "D",
+   "region": "San Fierro",
+   "status": "active",
+   "hq": [
+    -1984.0,
+    21.0,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "doh",
+   "secondaryTerritory": null,
+   "npcPopulation": "low",
+   "reputation": 500,
+   "rivals": [],
+   "allies": [],
+   "patrolFrequency": "low",
+   "activitySchedule": "evenings",
+   "appearance": [
+    "bmyst",
+    "hmyst"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "easter_basin_org",
+   "name": "Easter Basin Organization",
+   "abbr": "EBO",
+   "color": "#6f6f9f",
+   "emblem": "E",
+   "region": "San Fierro",
+   "status": "neutral",
+   "hq": [
+    -1044.5,
+    -673.0,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "ebay",
+   "secondaryTerritory": null,
+   "npcPopulation": "low",
+   "reputation": 200,
+   "rivals": [],
+   "allies": [],
+   "patrolFrequency": "low",
+   "activitySchedule": "nights",
+   "appearance": [
+    "wmycr",
+    "hmycr"
+   ],
+   "joinable": false
+  },
+  {
+   "id": "garcia_crew",
+   "name": "Garcia Neighborhood Crew",
+   "abbr": "GNC",
+   "color": "#9fd06f",
+   "emblem": "G",
+   "region": "San Fierro",
+   "status": "active",
+   "hq": [
+    -2292.0,
+    21.0,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "garc",
+   "secondaryTerritory": null,
+   "npcPopulation": "low",
+   "reputation": 500,
+   "rivals": [],
+   "allies": [],
+   "patrolFrequency": "low",
+   "activitySchedule": "evenings",
+   "appearance": [
+    "hmyst",
+    "wmyst"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "chinatown",
+   "name": "Chinatown Syndicate",
+   "abbr": "CTS",
+   "color": "#f08cf0",
+   "emblem": "C",
+   "region": "San Fierro",
+   "status": "active",
+   "hq": [
+    -2176.5,
+    661.0,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "china",
+   "secondaryTerritory": "fina",
+   "npcPopulation": "medium",
+   "reputation": 500,
+   "rivals": [
+    "danang"
+   ],
+   "allies": [],
+   "patrolFrequency": "medium",
+   "activitySchedule": "all day",
+   "appearance": [
+    "triada",
+    "triadb",
+    "triboss"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "lv_syndicate",
+   "name": "Las Venturas Syndicate",
+   "abbr": "LVS",
+   "color": "#c8c8c8",
+   "emblem": "L",
+   "region": "Las Venturas",
+   "status": "active",
+   "hq": [
+    2057.0,
+    1283.0,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "strip",
+   "secondaryTerritory": "ovs",
+   "npcPopulation": "medium",
+   "reputation": 500,
+   "rivals": [],
+   "allies": [],
+   "patrolFrequency": "medium",
+   "activitySchedule": "all day",
+   "appearance": [
+    "vmaff1",
+    "vmaff2",
+    "vmaff3"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "redsands_crew",
+   "name": "The Redsands Crew",
+   "abbr": "RSC",
+   "color": "#c0392b",
+   "emblem": "R",
+   "region": "Las Venturas",
+   "status": "active",
+   "hq": [
+    1962.0,
+    2107.5,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "rede",
+   "secondaryTerritory": "redw",
+   "npcPopulation": "low",
+   "reputation": 500,
+   "rivals": [
+    "rockshore_org"
+   ],
+   "allies": [],
+   "patrolFrequency": "low",
+   "activitySchedule": "nights",
+   "appearance": [
+    "bmyst",
+    "wmyst"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "rockshore_org",
+   "name": "Rockshore Organization",
+   "abbr": "RSO",
+   "color": "#2980b9",
+   "emblem": "R",
+   "region": "Las Venturas",
+   "status": "active",
+   "hq": [
+    2719.5,
+    810.0,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "rse",
+   "secondaryTerritory": "rsw",
+   "npcPopulation": "low",
+   "reputation": 500,
+   "rivals": [
+    "redsands_crew"
+   ],
+   "allies": [],
+   "patrolFrequency": "low",
+   "activitySchedule": "nights",
+   "appearance": [
+    "wmycr",
+    "bmycr"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "whitewood_crew",
+   "name": "Whitewood Estates Crew",
+   "abbr": "WEC",
+   "color": "#7f8c4d",
+   "emblem": "W",
+   "region": "Las Venturas",
+   "status": "active",
+   "hq": [
+    990.5,
+    2116.5,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "wwe",
+   "secondaryTerritory": null,
+   "npcPopulation": "low",
+   "reputation": 500,
+   "rivals": [],
+   "allies": [],
+   "patrolFrequency": "low",
+   "activitySchedule": "evenings",
+   "appearance": [
+    "hmyst",
+    "bmyst"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "calton_org",
+   "name": "Calton Heights Organization",
+   "abbr": "CHO",
+   "color": "#5d6d7e",
+   "emblem": "C",
+   "region": "San Fierro",
+   "status": "neutral",
+   "hq": [
+    -2128.0,
+    1051.5,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "calt",
+   "secondaryTerritory": null,
+   "npcPopulation": "low",
+   "reputation": 200,
+   "rivals": [],
+   "allies": [],
+   "patrolFrequency": "low",
+   "activitySchedule": "nights",
+   "appearance": [
+    "wmycr"
+   ],
+   "joinable": false
+  },
+  {
+   "id": "red_county_crew",
+   "name": "Red County Crew",
+   "abbr": "RCC",
+   "color": "#a04000",
+   "emblem": "R",
+   "region": "Red County",
+   "status": "active",
+   "hq": [
+    2368.5,
+    39.5,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "palo",
+   "secondaryTerritory": "dilli",
+   "npcPopulation": "low",
+   "reputation": 500,
+   "rivals": [],
+   "allies": [],
+   "patrolFrequency": "low",
+   "activitySchedule": "evenings",
+   "appearance": [
+    "cwmyhb1",
+    "cwmyhb2"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "flint_outlaws",
+   "name": "Flint County Outlaws",
+   "abbr": "FCO",
+   "color": "#6e5a3a",
+   "emblem": "F",
+   "region": "Flint County",
+   "status": "active",
+   "hq": [
+    -991.5,
+    -1729.0,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "leafy",
+   "secondaryTerritory": null,
+   "npcPopulation": "low",
+   "reputation": 500,
+   "rivals": [],
+   "allies": [],
+   "patrolFrequency": "low",
+   "activitySchedule": "nights",
+   "appearance": [
+    "cwmohb1",
+    "cwmohb2"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "whetstone_crew",
+   "name": "Whetstone Hill Crew",
+   "abbr": "WHC",
+   "color": "#4b6b3a",
+   "emblem": "W",
+   "region": "Whetstone",
+   "status": "active",
+   "hq": [
+    -2144.5,
+    -2398.0,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "angpi",
+   "secondaryTerritory": null,
+   "npcPopulation": "low",
+   "reputation": 500,
+   "rivals": [],
+   "allies": [],
+   "patrolFrequency": "low",
+   "activitySchedule": "evenings",
+   "appearance": [
+    "cwmyhb1",
+    "cwmohb1"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "robada_org",
+   "name": "Tierra Robada Organization",
+   "abbr": "TRO",
+   "color": "#b5893a",
+   "emblem": "T",
+   "region": "Tierra Robada",
+   "status": "active",
+   "hq": [
+    -1508.5,
+    2638.5,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "elque",
+   "secondaryTerritory": "barra",
+   "npcPopulation": "low",
+   "reputation": 500,
+   "rivals": [
+    "bone_outlaws"
+   ],
+   "allies": [],
+   "patrolFrequency": "low",
+   "activitySchedule": "nights",
+   "appearance": [
+    "dnmylc",
+    "dwmylc1"
+   ],
+   "joinable": true
+  },
+  {
+   "id": "bone_outlaws",
+   "name": "Bone County Outlaws",
+   "abbr": "BCO",
+   "color": "#7a2e2e",
+   "emblem": "B",
+   "region": "Bone County",
+   "status": "active",
+   "hq": [
+    -126.0,
+    1023.0,
+    null
+   ],
+   "hqVerified": false,
+   "primaryTerritory": "carso",
+   "secondaryTerritory": "mead",
+   "npcPopulation": "low",
+   "reputation": 500,
+   "rivals": [
+    "robada_org"
+   ],
+   "allies": [],
+   "patrolFrequency": "low",
+   "activitySchedule": "nights",
+   "appearance": [
+    "dwmylc1",
+    "dwmylc2",
+    "bikera"
+   ],
+   "joinable": true
+  }
+ ],
+ "territories": [
+  {
+   "id": "gan",
+   "name": "Ganton",
+   "zone": "GAN",
+   "owner": "gsf",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     2223,
+     -1853,
+     2633,
+     -1722
+    ],
+    [
+     2223,
+     -1722,
+     2633,
+     -1629
+    ]
+   ]
+  },
+  {
+   "id": "ebe",
+   "name": "East Beach",
+   "zone": "EBE",
+   "owner": "gsf",
+   "status": "npc",
+   "role": "secondary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     2633,
+     -1853,
+     2959,
+     -1668
+    ],
+    [
+     2633,
+     -1668,
+     2748,
+     -1393
+    ],
+    [
+     2748,
+     -1668,
+     2959,
+     -1499
+    ],
+    [
+     2748,
+     -1499,
+     2959,
+     -1120
+    ]
+   ]
+  },
+  {
+   "id": "iwd",
+   "name": "Idlewood",
+   "zone": "IWD",
+   "owner": "ballas",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     1813,
+     -1853,
+     1972,
+     -1742
+    ],
+    [
+     1813,
+     -1742,
+     1952,
+     -1602
+    ],
+    [
+     1952,
+     -1742,
+     2125,
+     -1602
+    ],
+    [
+     1813,
+     -1602,
+     2125,
+     -1450
+    ],
+    [
+     2125,
+     -1742,
+     2223,
+     -1494
+    ],
+    [
+     1972,
+     -1853,
+     2223,
+     -1742
+    ]
+   ]
+  },
+  {
+   "id": "gln",
+   "name": "Glen Park",
+   "zone": "GLN",
+   "owner": "ballas",
+   "status": "npc",
+   "role": "secondary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     1813,
+     -1450,
+     1997,
+     -1351
+    ],
+    [
+     1813,
+     -1101,
+     1994,
+     -973
+    ],
+    [
+     1813,
+     -1351,
+     2057,
+     -1101
+    ]
+   ]
+  },
+  {
+   "id": "lfl",
+   "name": "Los Flores",
+   "zone": "LFL",
+   "owner": "vagos",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     2582,
+     -1454,
+     2633,
+     -1393
+    ],
+    [
+     2582,
+     -1393,
+     2748,
+     -1135
+    ]
+   ]
+  },
+  {
+   "id": "chc",
+   "name": "Las Colinas",
+   "zone": "CHC",
+   "owner": "vagos",
+   "status": "npc",
+   "role": "secondary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     1994,
+     -1101,
+     2057,
+     -921
+    ],
+    [
+     2057,
+     -1126,
+     2127,
+     -921
+    ],
+    [
+     2185,
+     -1155,
+     2281,
+     -934
+    ],
+    [
+     2127,
+     -1126,
+     2185,
+     -934
+    ],
+    [
+     2748,
+     -1120,
+     2959,
+     -945
+    ],
+    [
+     2633,
+     -1135,
+     2748,
+     -945
+    ],
+    [
+     2281,
+     -1135,
+     2633,
+     -945
+    ]
+   ]
+  },
+  {
+   "id": "elco",
+   "name": "El Corona",
+   "zone": "ELCO",
+   "owner": "aztecas",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     1813,
+     -2179,
+     1971,
+     -1853
+    ],
+    [
+     1693,
+     -2179,
+     1813,
+     -1842
+    ]
+   ]
+  },
+  {
+   "id": "lmex",
+   "name": "Little Mexico",
+   "zone": "LMEX",
+   "owner": "aztecas",
+   "status": "npc",
+   "role": "secondary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     1702,
+     -1842,
+     1813,
+     -1722
+    ],
+    [
+     1759,
+     -1722,
+     1813,
+     -1578
+    ]
+   ]
+  },
+  {
+   "id": "sun",
+   "name": "Temple",
+   "zone": "SUN",
+   "owner": "tdf",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     1252,
+     -1131,
+     1378,
+     -1026
+    ],
+    [
+     1252,
+     -1026,
+     1391,
+     -927
+    ],
+    [
+     1252,
+     -927,
+     1357,
+     -910
+    ],
+    [
+     953,
+     -1131,
+     1096,
+     -937
+    ],
+    [
+     1096,
+     -1131,
+     1252,
+     -1026
+    ],
+    [
+     1096,
+     -1026,
+     1252,
+     -910
+    ]
+   ]
+  },
+  {
+   "id": "mkt",
+   "name": "Market",
+   "zone": "MKT",
+   "owner": "tdf",
+   "status": "npc",
+   "role": "secondary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     787,
+     -1416,
+     1073,
+     -1310
+    ],
+    [
+     953,
+     -1310,
+     1073,
+     -1131
+    ],
+    [
+     1073,
+     -1416,
+     1371,
+     -1131
+    ],
+    [
+     927,
+     -1578,
+     1371,
+     -1416
+    ]
+   ]
+  },
+  {
+   "id": "jef",
+   "name": "Jefferson",
+   "zone": "JEF",
+   "owner": "jefferson_hustlers",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     1997,
+     -1450,
+     2057,
+     -1351
+    ],
+    [
+     2125,
+     -1494,
+     2266,
+     -1450
+    ],
+    [
+     2057,
+     -1372,
+     2281,
+     -1211
+    ],
+    [
+     2057,
+     -1211,
+     2185,
+     -1126
+    ],
+    [
+     2185,
+     -1211,
+     2281,
+     -1155
+    ],
+    [
+     2057,
+     -1450,
+     2266,
+     -1372
+    ]
+   ]
+  },
+  {
+   "id": "els",
+   "name": "East Los Santos",
+   "zone": "ELS",
+   "owner": "east_ls_crew",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     2421,
+     -1629,
+     2633,
+     -1454
+    ],
+    [
+     2223,
+     -1629,
+     2421,
+     -1494
+    ],
+    [
+     2266,
+     -1494,
+     2382,
+     -1372
+    ],
+    [
+     2382,
+     -1494,
+     2421,
+     -1454
+    ],
+    [
+     2281,
+     -1372,
+     2382,
+     -1135
+    ],
+    [
+     2382,
+     -1454,
+     2462,
+     -1135
+    ],
+    [
+     2462,
+     -1454,
+     2582,
+     -1135
+    ]
+   ]
+  },
+  {
+   "id": "pls",
+   "name": "Playa del Seville",
+   "zone": "PLS",
+   "owner": "pds_crew",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     2704,
+     -2127,
+     2959,
+     -1853
+    ]
+   ]
+  },
+  {
+   "id": "ldoc",
+   "name": "Ocean Docks",
+   "zone": "LDOC",
+   "owner": "pds_crew",
+   "status": "npc",
+   "role": "secondary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     2374,
+     -2697,
+     2809,
+     -2330
+    ],
+    [
+     2202,
+     -2418,
+     2324,
+     -2095
+    ],
+    [
+     2324,
+     -2302,
+     2704,
+     -2145
+    ],
+    [
+     2089,
+     -2394,
+     2202,
+     -2236
+    ],
+    [
+     2202,
+     -2731,
+     2324,
+     -2418
+    ],
+    [
+     2704,
+     -2302,
+     2959,
+     -2127
+    ],
+    [
+     2324,
+     -2145,
+     2704,
+     -2059
+    ]
+   ]
+  },
+  {
+   "id": "lind",
+   "name": "Willowfield",
+   "zone": "LIND",
+   "owner": "willowfield_org",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     1971,
+     -2179,
+     2089,
+     -1853
+    ],
+    [
+     2089,
+     -2236,
+     2202,
+     -1990
+    ],
+    [
+     2089,
+     -1990,
+     2324,
+     -1853
+    ],
+    [
+     2202,
+     -2095,
+     2324,
+     -1990
+    ],
+    [
+     2542,
+     -1941,
+     2704,
+     -1853
+    ],
+    [
+     2324,
+     -2059,
+     2542,
+     -1853
+    ],
+    [
+     2542,
+     -2059,
+     2704,
+     -1941
+    ]
+   ]
+  },
+  {
+   "id": "hash",
+   "name": "Hashbury",
+   "zone": "HASH",
+   "owner": "sf_rifa",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     -2593,
+     -223,
+     -2411,
+     55
+    ]
+   ]
+  },
+  {
+   "id": "juniho",
+   "name": "Juniper Hollow",
+   "zone": "JUNIHO",
+   "owner": "sf_rifa",
+   "status": "npc",
+   "role": "secondary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     -2533,
+     968,
+     -2274,
+     1359
+    ]
+   ]
+  },
+  {
+   "id": "easb",
+   "name": "Easter Basin",
+   "zone": "EASB",
+   "owner": "danang",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     -1795,
+     250,
+     -1243,
+     578
+    ],
+    [
+     -1795,
+     -50,
+     -1500,
+     250
+    ]
+   ]
+  },
+  {
+   "id": "doh",
+   "name": "Doherty",
+   "zone": "DOH",
+   "owner": "doherty_crew",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     -2270,
+     -324,
+     -1795,
+     -223
+    ],
+    [
+     -2173,
+     -223,
+     -1795,
+     265
+    ]
+   ]
+  },
+  {
+   "id": "ebay",
+   "name": "Easter Bay Chemicals",
+   "zone": "EBAY",
+   "owner": "easter_basin_org",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     -1133,
+     -768,
+     -956,
+     -578
+    ],
+    [
+     -1133,
+     -787,
+     -956,
+     -768
+    ]
+   ]
+  },
+  {
+   "id": "garc",
+   "name": "Garcia",
+   "zone": "GARC",
+   "owner": "garcia_crew",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     -2411,
+     -223,
+     -2173,
+     265
+    ],
+    [
+     -2395,
+     -223,
+     -2354,
+     -205
+    ]
+   ]
+  },
+  {
+   "id": "china",
+   "name": "Chinatown",
+   "zone": "CHINA",
+   "owner": "chinatown",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     -2274,
+     578,
+     -2079,
+     744
+    ]
+   ]
+  },
+  {
+   "id": "fina",
+   "name": "Financial",
+   "zone": "FINA",
+   "owner": "chinatown",
+   "status": "npc",
+   "role": "secondary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     -1872,
+     744,
+     -1701,
+     1176
+    ]
+   ]
+  },
+  {
+   "id": "strip",
+   "name": "The Strip",
+   "zone": "STRIP",
+   "owner": "lv_syndicate",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     2027,
+     863,
+     2087,
+     1703
+    ],
+    [
+     2107,
+     1863,
+     2162,
+     2203
+    ],
+    [
+     2027,
+     1783,
+     2162,
+     1863
+    ],
+    [
+     2027,
+     1703,
+     2137,
+     1783
+    ]
+   ]
+  },
+  {
+   "id": "ovs",
+   "name": "Old Venturas Strip",
+   "zone": "OVS",
+   "owner": "lv_syndicate",
+   "status": "npc",
+   "role": "secondary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     2162,
+     2012,
+     2685,
+     2203
+    ]
+   ]
+  },
+  {
+   "id": "rede",
+   "name": "Redsands East",
+   "zone": "REDE",
+   "owner": "redsands_crew",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     1817,
+     2012,
+     2107,
+     2203
+    ],
+    [
+     1817,
+     2203,
+     2012,
+     2343
+    ],
+    [
+     1848,
+     2343,
+     2012,
+     2478
+    ]
+   ]
+  },
+  {
+   "id": "redw",
+   "name": "Redsands West",
+   "zone": "REDW",
+   "owner": "redsands_crew",
+   "status": "npc",
+   "role": "secondary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     1237,
+     1883,
+     1777,
+     2143
+    ],
+    [
+     1297,
+     2143,
+     1777,
+     2243
+    ],
+    [
+     1377,
+     2243,
+     1705,
+     2433
+    ],
+    [
+     1705,
+     2243,
+     1777,
+     2343
+    ]
+   ]
+  },
+  {
+   "id": "rse",
+   "name": "Rockshore East",
+   "zone": "RSE",
+   "owner": "rockshore_org",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     2537,
+     677,
+     2902,
+     943
+    ]
+   ]
+  },
+  {
+   "id": "rsw",
+   "name": "Rockshore West",
+   "zone": "RSW",
+   "owner": "rockshore_org",
+   "status": "npc",
+   "role": "secondary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     1997,
+     596,
+     2377,
+     823
+    ],
+    [
+     2377,
+     596,
+     2537,
+     789
+    ]
+   ]
+  },
+  {
+   "id": "wwe",
+   "name": "Whitewood Estates",
+   "zone": "WWE",
+   "owner": "whitewood_crew",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     883,
+     1726,
+     1098,
+     2507
+    ],
+    [
+     1098,
+     1726,
+     1197,
+     2243
+    ]
+   ]
+  },
+  {
+   "id": "calt",
+   "name": "Calton Heights",
+   "zone": "CALT",
+   "owner": "calton_org",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     -2274,
+     744,
+     -1982,
+     1359
+    ]
+   ]
+  },
+  {
+   "id": "palo",
+   "name": "Palomino Creek",
+   "zone": "PALO",
+   "owner": "red_county_crew",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     2160,
+     -149,
+     2577,
+     228
+    ]
+   ]
+  },
+  {
+   "id": "dilli",
+   "name": "Dillimore",
+   "zone": "DILLI",
+   "owner": "red_county_crew",
+   "status": "npc",
+   "role": "secondary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     581,
+     -675,
+     861,
+     -405
+    ]
+   ]
+  },
+  {
+   "id": "leafy",
+   "name": "Leafy Hollow",
+   "zone": "LEAFY",
+   "owner": "flint_outlaws",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     -1167,
+     -1856,
+     -816,
+     -1602
+    ]
+   ]
+  },
+  {
+   "id": "angpi",
+   "name": "Angel Pine",
+   "zone": "ANGPI",
+   "owner": "whetstone_crew",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     -2325,
+     -2584,
+     -1964,
+     -2212
+    ]
+   ]
+  },
+  {
+   "id": "elque",
+   "name": "El Quebrados",
+   "zone": "ELQUE",
+   "owner": "robada_org",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     -1645,
+     2499,
+     -1372,
+     2778
+    ]
+   ]
+  },
+  {
+   "id": "barra",
+   "name": "Las Barrancas",
+   "zone": "BARRA",
+   "owner": "robada_org",
+   "status": "npc",
+   "role": "secondary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     -926,
+     1399,
+     -719,
+     1635
+    ]
+   ]
+  },
+  {
+   "id": "carso",
+   "name": "Fort Carson",
+   "zone": "CARSO",
+   "owner": "bone_outlaws",
+   "status": "npc",
+   "role": "primary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     -376,
+     826,
+     124,
+     1220
+    ]
+   ]
+  },
+  {
+   "id": "mead",
+   "name": "Verdant Meadows",
+   "zone": "MEAD",
+   "owner": "bone_outlaws",
+   "status": "npc",
+   "role": "secondary",
+   "incomePerHour": 200,
+   "rects": [
+    [
+     37,
+     2337,
+     436,
+     2678
+    ]
+   ]
+  },
+  {
+   "id": "vero",
+   "name": "Verona Beach",
+   "zone": "VERO",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     648,
+     -2173,
+     930,
+     -1804
+    ],
+    [
+     930,
+     -2007,
+     1073,
+     -1804
+    ],
+    [
+     851,
+     -1804,
+     1046,
+     -1578
+    ],
+    [
+     1162,
+     -1722,
+     1324,
+     -1578
+    ],
+    [
+     1046,
+     -1722,
+     1162,
+     -1578
+    ]
+   ]
+  },
+  {
+   "id": "smb",
+   "name": "Santa Maria Beach",
+   "zone": "SMB",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     343,
+     -2173,
+     648,
+     -1685
+    ],
+    [
+     73,
+     -2173,
+     343,
+     -1685
+    ]
+   ]
+  },
+  {
+   "id": "mar",
+   "name": "Marina",
+   "zone": "MAR",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     648,
+     -1804,
+     851,
+     -1578
+    ],
+    [
+     648,
+     -1578,
+     808,
+     -1416
+    ],
+    [
+     808,
+     -1578,
+     927,
+     -1416
+    ]
+   ]
+  },
+  {
+   "id": "com",
+   "name": "Commerce",
+   "zone": "COM",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     1324,
+     -1842,
+     1702,
+     -1722
+    ],
+    [
+     1324,
+     -1722,
+     1441,
+     -1578
+    ],
+    [
+     1371,
+     -1578,
+     1464,
+     -1385
+    ],
+    [
+     1464,
+     -1578,
+     1668,
+     -1431
+    ],
+    [
+     1584,
+     -1722,
+     1759,
+     -1578
+    ],
+    [
+     1668,
+     -1578,
+     1813,
+     -1431
+    ]
+   ]
+  },
+  {
+   "id": "per1",
+   "name": "Pershing Square",
+   "zone": "PER1",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     1441,
+     -1722,
+     1584,
+     -1578
+    ]
+   ]
+  },
+  {
+   "id": "ldt",
+   "name": "Downtown Los Santos",
+   "zone": "LDT",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     1464,
+     -1431,
+     1725,
+     -1291
+    ],
+    [
+     1725,
+     -1431,
+     1813,
+     -1251
+    ],
+    [
+     1464,
+     -1291,
+     1725,
+     -1151
+    ],
+    [
+     1371,
+     -1385,
+     1464,
+     -1171
+    ],
+    [
+     1725,
+     -1251,
+     1813,
+     -1151
+    ],
+    [
+     1371,
+     -1171,
+     1464,
+     -1131
+    ],
+    [
+     1378,
+     -1131,
+     1464,
+     -1026
+    ],
+    [
+     1391,
+     -1026,
+     1464,
+     -927
+    ],
+    [
+     1508,
+     -1385,
+     1583,
+     -1325
+    ]
+   ]
+  },
+  {
+   "id": "rih",
+   "name": "Richman",
+   "zone": "RIH",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     648,
+     -1118,
+     787,
+     -955
+    ],
+    [
+     648,
+     -955,
+     769,
+     -861
+    ],
+    [
+     225,
+     -1370,
+     335,
+     -1292
+    ],
+    [
+     225,
+     -1292,
+     466,
+     -1235
+    ],
+    [
+     73,
+     -1405,
+     225,
+     -1235
+    ],
+    [
+     73,
+     -1235,
+     321,
+     -1008
+    ],
+    [
+     321,
+     -1235,
+     648,
+     -1044
+    ],
+    [
+     321,
+     -1044,
+     648,
+     -861
+    ],
+    [
+     321,
+     -861,
+     688,
+     -768
+    ],
+    [
+     321,
+     -768,
+     701,
+     -675
+    ]
+   ]
+  },
+  {
+   "id": "rod",
+   "name": "Rodeo",
+   "zone": "ROD",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     73,
+     -1685,
+     225,
+     -1544
+    ],
+    [
+     73,
+     -1544,
+     225,
+     -1405
+    ],
+    [
+     225,
+     -1685,
+     313,
+     -1502
+    ],
+    [
+     225,
+     -1502,
+     335,
+     -1370
+    ],
+    [
+     335,
+     -1502,
+     423,
+     -1406
+    ],
+    [
+     313,
+     -1685,
+     423,
+     -1502
+    ],
+    [
+     423,
+     -1685,
+     558,
+     -1570
+    ],
+    [
+     558,
+     -1685,
+     648,
+     -1385
+    ],
+    [
+     466,
+     -1570,
+     558,
+     -1385
+    ],
+    [
+     423,
+     -1570,
+     466,
+     -1406
+    ],
+    [
+     466,
+     -1385,
+     648,
+     -1235
+    ],
+    [
+     335,
+     -1406,
+     466,
+     -1292
+    ]
+   ]
+  },
+  {
+   "id": "vin",
+   "name": "Vinewood",
+   "zone": "VIN",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     787,
+     -1310,
+     953,
+     -1131
+    ],
+    [
+     787,
+     -1131,
+     953,
+     -955
+    ],
+    [
+     648,
+     -1227,
+     787,
+     -1118
+    ],
+    [
+     648,
+     -1416,
+     787,
+     -1227
+    ]
+   ]
+  },
+  {
+   "id": "mul",
+   "name": "Mulholland",
+   "zone": "MUL",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     1414,
+     -768,
+     1668,
+     -452
+    ],
+    [
+     1281,
+     -452,
+     1641,
+     -291
+    ],
+    [
+     1269,
+     -768,
+     1414,
+     -452
+    ],
+    [
+     1357,
+     -927,
+     1464,
+     -768
+    ],
+    [
+     1318,
+     -910,
+     1357,
+     -768
+    ],
+    [
+     1169,
+     -910,
+     1318,
+     -768
+    ],
+    [
+     769,
+     -955,
+     953,
+     -861
+    ],
+    [
+     688,
+     -861,
+     912,
+     -768
+    ],
+    [
+     738,
+     -768,
+     1142,
+     -675
+    ],
+    [
+     1096,
+     -910,
+     1169,
+     -768
+    ],
+    [
+     953,
+     -937,
+     1096,
+     -861
+    ],
+    [
+     912,
+     -861,
+     1096,
+     -768
+    ],
+    [
+     861,
+     -675,
+     1157,
+     -601
+    ]
+   ]
+  },
+  {
+   "id": "sfdwt",
+   "name": "Downtown",
+   "zone": "SFDWT",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     -1982,
+     744,
+     -1872,
+     1274
+    ],
+    [
+     -1872,
+     1176,
+     -1620,
+     1274
+    ],
+    [
+     -1700,
+     744,
+     -1580,
+     1177
+    ],
+    [
+     -1580,
+     744,
+     -1500,
+     1026
+    ],
+    [
+     -2079,
+     578,
+     -1500,
+     744
+    ],
+    [
+     -1993,
+     265,
+     -1795,
+     578
+    ]
+   ]
+  },
+  {
+   "id": "civi",
+   "name": "Santa Flora",
+   "zone": "CIVI",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     -2741,
+     458,
+     -2533,
+     793
+    ]
+   ]
+  },
+  {
+   "id": "oceaf",
+   "name": "Ocean Flats",
+   "zone": "OCEAF",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     -2994,
+     277,
+     -2868,
+     458
+    ],
+    [
+     -2994,
+     -223,
+     -2593,
+     277
+    ],
+    [
+     -2994,
+     -430,
+     -2832,
+     -223
+    ]
+   ]
+  },
+  {
+   "id": "bayv",
+   "name": "Palisades",
+   "zone": "BAYV",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     -2994,
+     458,
+     -2741,
+     1340
+    ]
+   ]
+  },
+  {
+   "id": "para",
+   "name": "Paradiso",
+   "zone": "PARA",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     -2741,
+     793,
+     -2533,
+     1268
+    ]
+   ]
+  },
+  {
+   "id": "thea",
+   "name": "King's",
+   "zone": "THEA",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     -2329,
+     458,
+     -1993,
+     578
+    ],
+    [
+     -2411,
+     265,
+     -1993,
+     374
+    ],
+    [
+     -2254,
+     374,
+     -1993,
+     458
+    ]
+   ]
+  },
+  {
+   "id": "westp",
+   "name": "Queens",
+   "zone": "WESTP",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     -2533,
+     458,
+     -2329,
+     578
+    ],
+    [
+     -2593,
+     55,
+     -2411,
+     458
+    ],
+    [
+     -2411,
+     374,
+     -2254,
+     458
+    ]
+   ]
+  },
+  {
+   "id": "junihi",
+   "name": "Juniper Hill",
+   "zone": "JUNIHI",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     -2533,
+     578,
+     -2274,
+     968
+    ]
+   ]
+  },
+  {
+   "id": "lds",
+   "name": "Linden Side",
+   "zone": "LDS",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     2750,
+     943,
+     2923,
+     1199
+    ]
+   ]
+  },
+  {
+   "id": "octan",
+   "name": "Octane Springs",
+   "zone": "OCTAN",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     339,
+     1229,
+     664,
+     1655
+    ]
+   ]
+  },
+  {
+   "id": "prp",
+   "name": "Prickle Pine",
+   "zone": "PRP",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     1535,
+     2583,
+     1848,
+     2863
+    ],
+    [
+     1117,
+     2507,
+     1535,
+     2723
+    ],
+    [
+     1848,
+     2553,
+     1939,
+     2863
+    ],
+    [
+     1939,
+     2624,
+     2121,
+     2862
+    ]
+   ]
+  },
+  {
+   "id": "creek",
+   "name": "Shady Creeks",
+   "zone": "CREEK",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     -1821,
+     -2644,
+     -1227,
+     -1772
+    ],
+    [
+     -2030,
+     -2175,
+     -1821,
+     -1772
+    ]
+   ]
+  },
+  {
+   "id": "roce",
+   "name": "Roca Escalante",
+   "zone": "ROCE",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     2237,
+     2203,
+     2536,
+     2543
+    ],
+    [
+     2536,
+     2203,
+     2625,
+     2443
+    ]
+   ]
+  },
+  {
+   "id": "ring",
+   "name": "The Clown's Pocket",
+   "zone": "RING",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     2162,
+     1783,
+     2437,
+     1883
+    ]
+   ]
+  },
+  {
+   "id": "visa",
+   "name": "The Visage",
+   "zone": "VISA",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     1817,
+     1863,
+     2107,
+     2012
+    ],
+    [
+     1817,
+     1703,
+     2027,
+     1863
+    ]
+   ]
+  },
+  {
+   "id": "mont",
+   "name": "Montgomery",
+   "zone": "MONT",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     1120,
+     120,
+     1451,
+     493
+    ],
+    [
+     1451,
+     347,
+     1582,
+     421
+    ]
+   ]
+  },
+  {
+   "id": "blueb",
+   "name": "Blueberry",
+   "zone": "BLUEB",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     105,
+     -220,
+     350,
+     152
+    ],
+    [
+     20,
+     -404,
+     350,
+     -220
+    ]
+   ]
+  },
+  {
+   "id": "fern",
+   "name": "Fern Ridge",
+   "zone": "FERN",
+   "owner": null,
+   "status": "unclaimed",
+   "role": "open",
+   "incomePerHour": 150,
+   "rects": [
+    [
+     508,
+     -139,
+     1307,
+     120
+    ]
+   ]
+  }
+ ]
+}
