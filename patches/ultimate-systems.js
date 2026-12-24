@@ -16,7 +16,7 @@
 (function () {
   'use strict';
   if (window.__RR_ULTIMATE) return;
-  var U = (window.__RR_ULTIMATE = { version: '7.4' });
+  var U = (window.__RR_ULTIMATE = { version: '7.5' });
   // v7.0: developer tools (F2 spawner, F4 adjust, dev commands, admin menus) exist only when this is true.
   // Keep it false in every build you give to players.
   var DEV_BUILD = false;
@@ -724,6 +724,7 @@
         }
         out.push({ label: 'Phone', title: 'Phone', desc: 'Open your phone (P).', act: function () { close(); Phone.open(); } });
         out.push({ label: 'Chat', title: 'Chat', desc: 'Open the chat (T). Type /help for the commands.', act: function () { close(); Term.open('/'); } });
+        out.push({ label: (window.__RR_ONLINE && window.__RR_ONLINE.live()) ? 'Online: leave server' : 'Online servers', title: 'Online', desc: (window.__RR_ONLINE && window.__RR_ONLINE.live()) ? 'Leave the server and go back to single player.' : 'Play with other people on a server.', act: function () { close(); if (!window.__RR_ONLINE) return toast('Online mode did not load.'); if (window.__RR_ONLINE.live()) window.__RR_ONLINE.leave('You left the server.'); else window.__RR_ONLINE.open(); } });
         out.push({ label: 'Reset settings', title: 'Reset settings', desc: 'Puts graphics and menu settings back to default.', act: function () {
           ['preset', 'target', 'dynres', 'maxScale', 'far', 'exposure', 'fps', 'blur', 'theme'].forEach(function (k) { delete store[k]; });
           save(); Perf.preset('auto'); Perf.showFps(false); toast('Settings reset.'); render();
@@ -1201,7 +1202,7 @@
 
     function run(text) {
       text = String(text || '').trim(); if (!text) return;
-      if (text.charAt(0) !== '/') { line('say', who(), text); return; }
+      if (text.charAt(0) !== '/') { line('say', who(), text); try { if (window.__RR_ONLINE && window.__RR_ONLINE.live()) window.__RR_ONLINE.say(text); } catch (e) {} return; }
       if (/^\/dev(\s|$)/i.test(text)) {
         if (devKeyOk(text)) { DEV_UNLOCKED = true; setTimeout(function () { if (U.devPanel) U.devPanel.open(); }, 140); return; }
         return err('Unknown command /dev. Type /help.');
@@ -1247,7 +1248,7 @@
       root.classList.remove('on'); sug.style.display = 'none'; inp.blur(); top = null; wake();
       setTimeout(capturePointer, 50);
     }
-    return { open: open, close: close, print: print, system: system, run: function (c) { run(c); }, toggle: function () { top === 'term' ? close() : open(); } };
+    return (window.__RR_TERM = { open: open, close: close, print: print, system: system, line: function (k, t, x) { line(k, t, x); }, run: function (c) { run(c); }, toggle: function () { top === 'term' ? close() : open(); } });
   })();
   function log(s) { try { console.debug('[RR] ' + s); } catch (e) {} }
   window.toggleTerminal = Term.toggle;
@@ -3722,7 +3723,7 @@
               k++; paint(); if (k < lines.length) return; clearInterval(iv);
               setTimeout(function () {
                 box.remove(); closeUI(o);
-                var secs = playerMs(); jd().player = { st: st[0], cell: ci, until: now() + secs, weapons: pd.weapons, bag: pd.bag, fee: pd.fee }; setDoor(st, ci, false); jsave();
+                var secs = pd.secs ? pd.secs * 1000 : playerMs(); jd().player = { st: st[0], cell: ci, until: now() + secs, weapons: pd.weapons, bag: pd.bag, fee: pd.fee }; setDoor(st, ci, false); jsave();
                 var c = L.cells[ci], pc = pcell(); jd().player.out = pd.out || null;
                 function outsideCell() { var pj0 = jd().player; if (pj0) { pj0.inside = false; jsave(); } tp(c.x, c.y, c.z + 1); }
                 if (pc) { jd().player.inside = true; jd().player.cellTxt = 'the station cells'; jsave(); J.reentering = true; J.reAt = now(); enterArea(pc.x, pc.y, pc.z, pc.heading, pc.area, function (ok) { J.reentering = false; if (!ok) { log('jail: could not load the station interior, using the outside cell'); outsideCell(); } }); }
@@ -3744,6 +3745,8 @@
             if (jcfg().returnFine && pj.fee) addMoney(pj.fee); save();
             toast('Released. Your property was returned (' + n + ' weapon' + (n === 1 ? '' : 's') + ', ' + (pj.bag || []).length + ' item' + ((pj.bag || []).length === 1 ? '' : 's') + ').', 'Jail');
           }
+          window.__RR_ADMINJAIL = function (sec) { try { if (jd().player) { jd().player.until = now() + sec * 1000; jsave(); return; } var me = pos(); J.jailPlayer({ weapons: [], bag: [], fee: 0, secs: Math.max(10, sec), out: me ? { x: me.x, y: me.y, z: me.z } : null }); } catch (e) { log('admin jail', e); } };
+          window.__RR_ADMINFREE = function () { try { if (jd().player) jd().player.until = 0; } catch (e) {} };
           J.free = function () { if (jd().player) { jd().player.until = 0; return 'Releasing you now.'; } return 'You are not in jail.'; };
           function tickPlayer() {
             var pj = jd().player;
@@ -5907,6 +5910,7 @@
       };
       window.__RR_ALLPEDS = Z.allPeds;
       window.__RR_PLAYAS = function (q) { return ped(q); };
+      window.__RR_MYPED = function () { return opt('ped', 'cj') || 'cj'; };
 
       // ---------------- 4. headlight and tail light colours ----------------
       var Lamps = (function () {

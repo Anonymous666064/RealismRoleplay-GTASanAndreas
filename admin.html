@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Realism Roleplay: server admin</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 14px system-ui, sans-serif; background: #0c1015; color: #e6e9ee; }
+  header { padding: 14px 20px; background: #131a22; border-bottom: 1px solid #263140; display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; }
+  main { display: grid; grid-template-columns: 300px 1fr; gap: 16px; padding: 16px 20px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  section { background: #131a22; border: 1px solid #263140; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
+  h2 { font-size: 15px; margin: 0 0 10px; }
+  button { background: #2f7d4f; color: #fff; border: 0; border-radius: 6px; padding: 6px 11px; cursor: pointer; font: inherit; margin: 2px; }
+  button.g { background: #3a4553; } button.r { background: #8a2f2f; } button.y { background: #9a7420; } button:disabled { opacity: .5; cursor: default; }
+  input, select, textarea { background: #0b0f14; color: #eee; border: 1px solid #2f3946; border-radius: 6px; padding: 7px 9px; font: inherit; box-sizing: border-box; }
+  textarea { width: 100%; min-height: 60px; }
+  table { width: 100%; border-collapse: collapse; } td, th { padding: 7px 6px; border-bottom: 1px solid #232b35; text-align: left; vertical-align: middle; }
+  .srv { padding: 8px 10px; border-radius: 6px; cursor: pointer; margin-bottom: 4px; border: 1px solid transparent; }
+  .srv:hover { background: #1a2330; } .srv.on { border-color: #2f7d4f; background: #16241c; }
+  .muted { color: #8d99a8; } .err { color: #ff9090; } .ok { color: #8fe0a8; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+  #login { max-width: 360px; margin: 60px auto; }
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<header><h1>Realism Roleplay: server admin</h1><span id="who" class="muted"></span><button class="g hide" id="out">Sign out</button></header>
+
+<section id="login">
+  <h2>Sign in</h2>
+  <p class="muted">Use your admin email and password. The first time, press Create account, then make it the owner with the last line of schema.sql.</p>
+  <div class="row"><input id="em" type="email" placeholder="Email" style="flex:1"></div>
+  <div class="row"><input id="pw" type="password" placeholder="Password (6+ characters)" style="flex:1"></div>
+  <div class="row"><button id="in">Sign in</button><button class="g" id="up">Create account</button></div>
+  <div id="lmsg" class="err"></div>
+</section>
+
+<main id="app" class="hide">
+  <div>
+    <section>
+      <h2>Servers</h2>
+      <div id="servers"></div>
+      <div class="row"><button class="g" id="reload">Refresh</button></div>
+    </section>
+    <section id="globalBox">
+      <h2>Every server (owner)</h2>
+      <textarea id="gtext" placeholder="Global announcement or chat to every server"></textarea>
+      <div class="row"><button id="gsend">Send to all servers</button></div>
+      <div class="row"><button class="r" id="gshut">Shut down all servers</button><button class="g" id="gstart">Start all servers</button></div>
+    </section>
+  </div>
+  <div>
+    <section>
+      <h2 id="sname">Pick a server</h2>
+      <div id="sinfo" class="muted"></div>
+      <div class="row"><button class="r" id="shut" disabled>Shut down this server</button><button class="g" id="start" disabled>Start this server</button></div>
+      <h2 style="margin-top:14px">Day and night</h2>
+      <div class="row"><input type="range" id="time" min="0" max="1439" step="15" value="720" style="flex:1"><b id="timeTxt">12:00</b></div>
+      <div class="row"><button id="timeSet" disabled>Lock to this time</button><button class="g" id="timeCycle" disabled>Normal day/night cycle</button>
+        <button class="g" data-t="480">Morning</button><button class="g" data-t="720">Noon</button><button class="g" data-t="1110">Sunset</button><button class="g" data-t="0">Midnight</button></div>
+      <h2 style="margin-top:14px">Announcement on this server</h2>
+      <textarea id="stext" placeholder="Message shown to everyone on this server"></textarea>
+      <div class="row"><button id="ssend" disabled>Send to this server</button></div>
+    </section>
+    <section>
+      <h2>Players online <span id="pcount" class="muted"></span></h2>
+      <div class="row"><input id="reason" placeholder="Reason or warning text" style="flex:1"><input id="mins" type="number" min="0" value="10" style="width:90px" title="Minutes (timeout, jail, timed ban; 0 = permanent ban)"> <span class="muted">min</span></div>
+      <table><thead><tr><th>Player</th><th>On since</th><th>Actions</th></tr></thead><tbody id="players"><tr><td colspan="3" class="muted">Pick a server.</td></tr></tbody></table>
+    </section>
+    <section id="bansBox">
+      <h2>Bans and timeouts</h2>
+      <table><tbody id="bans"></tbody></table>
+    </section>
+    <div id="msg"></div>
+  </div>
+</main>
+
+<script src="supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+(function () {
+  var CFG = window.RR_SUPABASE || {}, $ = function (id) { return document.getElementById(id); };
+  var sb, admin = false, servers = [], cur = null, timer = 0;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function msg(t, bad) { var m = $('msg'); m.className = bad ? 'err' : 'ok'; m.textContent = t; clearTimeout(m._t); m._t = setTimeout(function () { m.textContent = ''; }, 6000); }
+  function hhmm(m) { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+  if (!/^https:\/\//.test(CFG.url || '') || !CFG.publishableKey || /PASTE|YOUR/i.test(CFG.url + CFG.publishableKey)) {
+    $('lmsg').textContent = 'Put your Supabase URL and publishable key in supabase-config.js first.'; return;
+  }
+  if (!window.supabase) { $('lmsg').textContent = 'Could not load the Supabase library. Check your internet connection.'; return; }
+  sb = window.supabase.createClient(CFG.url, CFG.publishableKey, { auth: { persistSession: true, storageKey: 'rr-admin-auth' } });
+  function rpc(fn, args) { return sb.rpc(fn, args || {}).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; }); }
+
+  $('in').onclick = function () {
+    sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('pw').value }).then(function (r) { if (r.error) $('lmsg').textContent = r.error.message; else boot(); });
+  };
+  $('up').onclick = function () {
+    sb.auth.signUp({ email: $('em').value.trim(), password: $('pw').value }).then(function (r) {
+      if (r.error) return $('lmsg').textContent = r.error.message;
+      $('lmsg').className = 'ok';
+      $('lmsg').textContent = r.data.session ? 'Account created. Now run the last line of schema.sql with this email, then reload this page.' : 'Account created. Confirm the email Supabase sent you, sign in, then run the last line of schema.sql with this email.';
+    });
+  };
+  $('out').onclick = function () { sb.auth.signOut().then(function () { location.reload(); }); };
+
+  function boot() {
+    sb.auth.getSession().then(function (r) {
+      var s = r.data && r.data.session; if (!s) return;
+      $('login').classList.add('hide'); $('app').classList.remove('hide'); $('out').classList.remove('hide');
+      $('who').textContent = s.user.email || 'signed in';
+      return rpc('rr_is_admin').then(function (a) {
+        admin = !!a;
+        $('globalBox').classList.toggle('hide', !admin); $('bansBox').classList.toggle('hide', !admin);
+        if (!admin) msg('You are not the owner yet: you can only manage servers you created. Run the last line of schema.sql with your email to become the owner.', true);
+        loadServers(); if (admin) loadBans();
+        clearInterval(timer); timer = setInterval(function () { loadServers(true); if (cur) loadPlayers(); }, 5000);
+      });
+    }).catch(function (e) { msg(e.message, true); });
+  }
+
+  function loadServers(quiet) {
+    rpc('rr_servers_list').then(function (rows) {
+      servers = (rows || []).filter(function (s) { return admin || s.mine; });
+      var box = $('servers'); box.innerHTML = '';
+      servers.forEach(function (s) {
+        var d = document.createElement('div'); d.className = 'srv' + (cur && cur.id === s.id ? ' on' : '');
+        d.innerHTML = '<b>' + esc(s.name) + '</b><br><span class="muted">' + s.online + ' / ' + s.max_players + ' players, ' + (s.status === 'online' ? s.visibility : 'SHUT DOWN') + ', ID ' + esc(s.id) + '</span>';
+        d.onclick = function () { cur = s; loadServers(true); pick(); };
+        box.appendChild(d);
+        if (cur && cur.id === s.id) { cur = s; info(); }
+      });
+      if (!servers.length) box.innerHTML = '<span class="muted">No servers you can manage.</span>';
+    }).catch(function (e) { if (!quiet) msg(e.message, true); });
+  }
+  function info() {
+    $('sname').textContent = cur.name;
+    $('sinfo').textContent = cur.status === 'online' ? 'Online, ' + cur.online + ' of ' + cur.max_players + ' players.' : 'Shut down: nobody can join.';
+    ['shut', 'start', 'timeSet', 'timeCycle', 'ssend'].forEach(function (id) { $(id).disabled = false; });
+  }
+  function pick() { info(); loadPlayers(); }
+
+  function act(kind, server, target, text, minutes, label) {
+    return rpc('rr_admin', { p_kind: kind, p_server: server || null, p_target: target || null, p_text: text || null, p_minutes: minutes == null ? null : minutes })
+      .then(function () { msg(label || 'Done.'); loadServers(true); if (cur) loadPlayers(); if (admin) loadBans(); })
+      .catch(function (e) { msg(e.message, true); });
+  }
+
+  function loadPlayers() {
+    if (!cur) return;
+    rpc('rr_admin_players', { p_server: cur.id }).then(function (rows) {
+      var tb = $('players'); tb.innerHTML = ''; $('pcount').textContent = '(' + rows.length + ')';
+      if (!rows.length) tb.innerHTML = '<tr><td colspan="3" class="muted">Nobody online.</td></tr>';
+      rows.forEach(function (p) {
+        var tr = document.createElement('tr');
+        tr.innerHTML = '<td><b>' + esc(p.name) + '</b></td><td class="muted">' + new Date(p.joined_at).toLocaleTimeString() + '</td><td></td>';
+        var td = tr.lastChild;
+        function b(label, cls, fn) { var x = document.createElement('button'); x.textContent = label; if (cls) x.className = cls; x.onclick = fn; td.appendChild(x); }
+        var r = function () { return $('reason').value.trim(); }, m = function () { return Math.max(0, parseInt($('mins').value, 10) || 0); };
+        b('Warn', 'y', function () { act('warn', cur.id, p.uid, r() || 'Follow the server rules.', null, 'Warned ' + p.name + '.'); });
+        b('Freeze', 'g', function () { act('freeze', cur.id, p.uid, r(), null, 'Froze ' + p.name + '.'); });
+        b('Unfreeze', 'g', function () { act('unfreeze', cur.id, p.uid, null, null, 'Unfroze ' + p.name + '.'); });
+        b('Jail', 'g', function () { act('jail', cur.id, p.uid, r(), Math.max(1, m()), 'Jailed ' + p.name + ' for ' + Math.max(1, m()) + ' min.'); });
+        b('Kick', 'r', function () { act('kick', cur.id, p.uid, r(), null, 'Kicked ' + p.name + '.'); });
+        b('Timeout', 'r', function () { act('timeout', cur.id, p.uid, r(), Math.max(1, m()), p.name + ' is out for ' + Math.max(1, m()) + ' min.'); });
+        b('Ban', 'r', function () {
+          var mm = m(); if (!confirm('Ban ' + p.name + (mm ? ' for ' + mm + ' minutes' : ' permanently') + (admin ? ' from every server' : ' from this server') + '?')) return;
+          act('ban', admin ? null : cur.id, p.uid, r(), mm || null, 'Banned ' + p.name + '.');
+        });
+        tb.appendChild(tr);
+      });
+    }).catch(function (e) { msg(e.message, true); });
+  }
+  function loadBans() {
+    rpc('rr_admin_bans').then(function (rows) {
+      var tb = $('bans'); tb.innerHTML = '';
+      if (!rows.length) tb.innerHTML = '<tr><td class="muted">No active bans.</td></tr>';
+      rows.forEach(function (b) {
+        var tr = document.createElement('tr');
+        tr.innerHTML = '<td><b>' + esc(b.name || 'unknown') + '</b> ' + esc(b.kind) + (b.server_id ? ' on ' + esc(b.server_id) : ' everywhere') + '<br><span class="muted">' + (b.until ? 'until ' + new Date(b.until).toLocaleString() : 'permanent') + (b.reason ? ', ' + esc(b.reason) : '') + '</span></td><td></td>';
+        var x = document.createElement('button'); x.className = 'g'; x.textContent = 'Lift';
+        x.onclick = function () { rpc('rr_unban', { p_ban: b.id }).then(function () { msg('Lifted.'); loadBans(); }).catch(function (e) { msg(e.message, true); }); };
+        tr.lastChild.appendChild(x); tb.appendChild(tr);
+      });
+    }).catch(function () {});
+  }
+
+  $('reload').onclick = function () { loadServers(); if (admin) loadBans(); };
+  $('time').oninput = function () { $('timeTxt').textContent = hhmm(+this.value); };
+  document.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { $('time').value = b.dataset.t; $('timeTxt').textContent = hhmm(+b.dataset.t); }; });
+  $('timeSet').onclick = function () { if (cur) act('time', cur.id, null, null, +$('time').value, cur.name + ' is locked to ' + hhmm(+$('time').value) + '.'); };
+  $('timeCycle').onclick = function () { if (cur) act('time', cur.id, null, null, -1, cur.name + ' is back on the normal cycle.'); };
+  $('ssend').onclick = function () { var t = $('stext').value.trim(); if (cur && t) act('announce', cur.id, null, t, null, 'Sent to ' + cur.name + '.').then(function () { $('stext').value = ''; }); };
+  $('shut').onclick = function () { if (cur && confirm('Shut down ' + cur.name + '? Everyone on it is sent back to single player.')) act('shutdown', cur.id, null, $('reason').value.trim(), null, cur.name + ' is shut down.'); };
+  $('start').onclick = function () { if (cur) act('start', cur.id, null, null, null, cur.name + ' is online.'); };
+  $('gsend').onclick = function () { var t = $('gtext').value.trim(); if (t) act('announce', null, null, t, null, 'Sent to every server.').then(function () { $('gtext').value = ''; }); };
+  $('gshut').onclick = function () { if (confirm('Shut down EVERY server?')) act('shutdown', null, null, $('gtext').value.trim(), null, 'All servers shut down.'); };
+  $('gstart').onclick = function () { act('start', null, null, null, null, 'All servers are online.'); };
+  boot();
+})();
+</script>
+</body>
+</html>
