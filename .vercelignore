@@ -1,0 +1,5 @@
+launcher.py
+*.sh
+*.sh.txt
+README*.txt
+*.log

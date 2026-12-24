@@ -8,11 +8,51 @@
  * Uses RRUI / RRPhone / RRPause / __RR_PERF from the RealismRoleplay-sa engine
  * when they are loaded, and falls back to window.__WG_API.
  * Vehicles come only from this file or the RR config (no player imports).
+ *
+ * v7.0 FAIR PLAY BUILD: chatbox (T or /) replaces the terminal, players can only
+ * change their own graphics, no spawning, teleporting, money or god mode, dev tools
+ * locked (DEV_BUILD below), one dark theme for every window.
  */
 (function () {
   'use strict';
   if (window.__RR_ULTIMATE) return;
-  var U = (window.__RR_ULTIMATE = { version: '6.3' });
+  var U = (window.__RR_ULTIMATE = { version: '7.3' });
+  // v7.0: developer tools (F2 spawner, F4 adjust, dev commands, admin menus) exist only when this is true.
+  // Keep it false in every build you give to players.
+  var DEV_BUILD = false;
+  // v7.2: developer access. Only the SHA-256 of the key is in this file, never the key itself.
+  // Unlocking lasts until the game is closed (never saved). This is an offline game, so this keeps
+  // players out of the dev tools; it is not protection against someone editing the files.
+  var DEV_UNLOCKED = false;
+  var DEV_KEY_HASH = '0ff20302534764d0699c97dbfaa3915511395b21997b072f2ff7374808b6d213';
+  function sha256hex(str) {
+    var K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var b = unescape(encodeURIComponent(str)), bytes = [], i;
+    for (i = 0; i < b.length; i++) bytes.push(b.charCodeAt(i));
+    var bl = bytes.length * 8; bytes.push(0x80); while (bytes.length % 64 !== 56) bytes.push(0);
+    for (i = 7; i >= 0; i--) bytes.push(i > 3 ? 0 : (bl >>> (i * 8)) & 255);
+    function r(x, n) { return (x >>> n) | (x << (32 - n)); }
+    for (var o = 0; o < bytes.length; o += 64) {
+      var w = [], a = H[0], bb = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (i = 0; i < 64; i++) {
+        if (i < 16) w[i] = (bytes[o + i * 4] << 24) | (bytes[o + i * 4 + 1] << 16) | (bytes[o + i * 4 + 2] << 8) | bytes[o + i * 4 + 3];
+        else { var s0 = r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10); w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0; }
+        var t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0, t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & bb) ^ (a & c) ^ (bb & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + bb) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0; H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    return H.map(function (x) { return ('00000000' + (x >>> 0).toString(16)).slice(-8); }).join('');
+  }
+  // true when the text is exactly "/dev secret_key(<the key>)"
+  function devKeyOk(text) {
+    var m = /^\/dev\s+secret_key\(\s*([^)\s]+)\s*\)\s*$/i.exec(String(text || '').trim());
+    return !!m && sha256hex(m[1]) === DEV_KEY_HASH;
+  }
 
   // ---------- storage ----------
   var LS = 'rr_ultimate_v4';
@@ -74,6 +114,10 @@
     if (cls) e.className = cls;
     if (text != null) e.textContent = text;
     return e;
+  }
+  function rrFree(o) {
+    if (!o) return; try { if (o.parent) o.parent.remove(o); } catch (e) {}
+    try { o.traverse(function (m) { if (m.geometry && m.geometry.dispose) m.geometry.dispose(); var mt = m.material; (Array.isArray(mt) ? mt : mt ? [mt] : []).forEach(function (x) { if (x && x.dispose) x.dispose(); }); }); } catch (e) {}
   }
   function css(id, text) {
     if (document.getElementById(id)) return;
@@ -228,8 +272,17 @@
     log('No spawn hook (RRUI.spawn / __WG_API.spawnVehicle).');
     return false;
   }
-  window.spawnVehicle = spawnVehicle;
+  // v7.0: no window.spawnVehicle: vehicles come from the dealership and jobs only.
 
+  // v7.0: the only way to get a car out: one you bought at the dealership, 60 s cooldown.
+  var lastDelivery = 0;
+  function ownedCars() { return opt('ownedCars', []) || []; }
+  function deliverOwned(x) {
+    var d = U.dealer; if (!d || typeof d.deliver !== 'function') { toast('Vehicle delivery is not ready yet.', 'GARAGE'); return false; }
+    var wait = Math.ceil((lastDelivery + 60000 - Date.now()) / 1000);
+    if (wait > 0) { toast('Your mechanic is busy. Try again in ' + wait + 's.', 'GARAGE'); return false; }
+    lastDelivery = Date.now(); d.deliver(x); return true;
+  }
   // San Andreas world coordinates (x, y, z). Untested against this engine's axes.
   var PLACES = [
     ['Grove Street', 'Los Santos', 2495, -1687, 14], ['Los Santos Airport', 'Los Santos', 1682, -2286, 14],
@@ -556,8 +609,8 @@
     var root, tabsEl, listEl, paneEl, whoEl, metaEl, cashEl, mapCanvas, statTimer = 0;
     var tab = 0, row = 0, rows = [];
     var TABS = [
-      { id: 'map', name: 'MAP' }, { id: 'chars', name: 'CHARACTERS' }, { id: 'veh', name: 'VEHICLES' },
-      { id: 'stats', name: 'STATS' }, { id: 'settings', name: 'SETTINGS' }, { id: 'game', name: 'GAME' }
+      { id: 'map', name: 'MAP' }, { id: 'chars', name: 'CHARACTERS' }, { id: 'veh', name: 'MY VEHICLES' },
+      { id: 'stats', name: 'STATS' }, { id: 'keys', name: 'CONTROLS' }, { id: 'settings', name: 'SETTINGS' }, { id: 'game', name: 'GAME' }
     ];
 
     function build() {
@@ -598,10 +651,13 @@
 
     function rowsFor(id) {
       var out = [];
+      if (id === 'keys') {
+        (window.__RR_KEYS ? window.__RR_KEYS() : []).forEach(function (k) { out.push({ label: k.what.length > 38 ? k.what.slice(0, 36) + '\u2026' : k.what, value: k.key.toUpperCase(), title: k.group + ': ' + k.key, desc: k.what }); });
+        return out;
+      }
       if (id === 'map') {
         PLACES.forEach(function (p) {
-          out.push({ label: p[0], value: p[1], title: p[0], desc: 'Fast travel to ' + p[0] + ', ' + p[1] + '. Press Enter to go.',
-            act: function () { if (teleport(p[2], p[3], p[4])) close(); }, map: p });
+          out.push({ label: p[0], value: p[1], title: p[0], desc: p[0] + ', ' + p[1] + '. Drive there yourself: fast travel is off to keep the game fair.', map: p });
         });
       } else if (id === 'chars') {
         var cur = activeChar();
@@ -609,10 +665,11 @@
           out.push({ label: c.name, value: c.id === cur.id ? 'ACTIVE' : '', char: c, act: function () { switchCharacter(c.id); render(); } });
         });
       } else if (id === 'veh') {
-        vehicles().forEach(function (v) {
-          out.push({ label: v[2], value: v[3], title: v[2], desc: v[3] + ' vehicle. Press Enter to have it delivered next to you.',
-            act: function () { if (spawnVehicle(v[0])) close(); } });
+        ownedCars().forEach(function (x) {
+          out.push({ label: x.name || String(x.id), value: 'OWNED', title: x.name || 'Vehicle', desc: 'Your vehicle. Press Enter to have your mechanic bring it (one every 60 seconds).',
+            act: function () { if (deliverOwned(x)) close(); } });
         });
+        if (!out.length) out.push({ label: 'No vehicles yet', title: 'My vehicles', desc: 'Buy one at the dealership (Coutt and Schutz in Market). Bought cars show up here.' });
       } else if (id === 'stats') {
         var info = Perf.info(), p = playerPos(), c2 = activeChar();
         var mins = Math.floor((opt('playMs', 0) + (Date.now() - sessionStart)) / 60000);
@@ -655,9 +712,7 @@
           } });
         }
         out.push({ label: 'Phone', title: 'Phone', desc: 'Open your phone (P).', act: function () { close(); Phone.open(); } });
-        out.push({ label: 'Give $1,000,000', title: 'Give $1,000,000', desc: 'Add $1,000,000 cash.', act: function () { V5.giveMillion(); } });
-        out.push({ label: 'Vehicles / Peds / RP', title: 'Roleplay Menu', desc: 'Spawn vehicles, change ped, jobs, radio, custom GLB cars (F2).', act: function () { close(); V5.menu.open(); } });
-        out.push({ label: 'Terminal', title: 'Terminal', desc: 'Open the RAGE terminal (`).', act: function () { close(); Term.open(); } });
+        out.push({ label: 'Chat', title: 'Chat', desc: 'Open the chat (T). Type /help for the commands.', act: function () { close(); Term.open('/'); } });
         out.push({ label: 'Reset settings', title: 'Reset settings', desc: 'Puts graphics and menu settings back to default.', act: function () {
           ['preset', 'target', 'dynres', 'maxScale', 'far', 'exposure', 'fps', 'blur', 'theme'].forEach(function (k) { delete store[k]; });
           save(); Perf.preset('auto'); Perf.showFps(false); toast('Settings reset.'); render();
@@ -870,11 +925,11 @@
   var Phone = (function () {
     var root, sb, ah, ct, stack = [], sel = 0, items = [], clockTimer = 0;
     var APPS = [
-      { id: 'contacts', name: 'Contacts', c: '#e67e22', g: 'C' }, { id: 'messages', name: 'Messages', c: '#27ae60', g: 'M' },
-      { id: 'jobs', name: 'Jobs', c: '#c0392b', g: 'J' }, { id: 'bank', name: 'Bank', c: '#16a085', g: '$' },
-      { id: 'garage', name: 'Garage', c: '#2980b9', g: 'G' }, { id: 'camera', name: 'Snapmatic', c: '#8e44ad', g: 'S' },
-      { id: 'map', name: 'Map', c: '#d35400', g: 'N' }, { id: 'settings', name: 'Settings', c: '#7f8c8d', g: '\u2699' },
-      { id: 'term', name: 'Terminal', c: '#111', g: '>_' }, { id: 'mdt', name: 'MDT', c: '#2D8CFF', g: '\u2605' }, { id: 'gang', name: 'Gang', c: '#f28c28', g: '\u2691' }
+      { id: 'contacts', name: 'Phone', c: '#34c759', g: '\ud83d\udcde' }, { id: 'messages', name: 'Messages', c: '#30d158', g: '\ud83d\udcac' },
+      { id: 'jobs', name: 'Jobs', c: '#ff9f0a', g: '\ud83d\udcbc' }, { id: 'bank', name: 'Maze Bank', c: '#0a84ff', g: '\ud83c\udfe6' },
+      { id: 'garage', name: 'Garage', c: '#5e5ce6', g: '\ud83d\ude97' }, { id: 'camera', name: 'Snapmatic', c: '#3a3a3c', g: '\ud83d\udcf7' },
+      { id: 'map', name: 'Maps', c: '#64d2ff', g: '\ud83d\uddfa\ufe0f' }, { id: 'settings', name: 'Settings', c: '#8e8e93', g: '\u2699\ufe0f' },
+      { id: 'term', name: 'Chat', c: '#0a84ff', g: '\ud83d\udcad' }, { id: 'mdt', name: 'MDT', c: '#1c3d7a', g: '\ud83d\ude93' }, { id: 'gang', name: 'Gang', c: '#ff453a', g: '\ud83c\udff4' }
     ];
     function build() {
       root = el('div'); root.id = 'rrv-phone';
@@ -882,6 +937,7 @@
       sb = el('div', 'sb'); ah = el('div', 'ah'); ct = el('div', 'ct');
       var home = el('div', 'home'); home.appendChild(el('i'));
       home.addEventListener('click', function () { stack = []; show(); });
+      scr.appendChild(el('div', 'di')); ['a', 'b', 'c', 'd', 'e'].forEach(function (k) { fr.appendChild(el('i', 'sk ' + k)); });
       scr.appendChild(sb); scr.appendChild(ah); scr.appendChild(ct); scr.appendChild(home);
       fr.appendChild(scr); root.appendChild(fr); document.body.appendChild(root);
       ct.addEventListener('wheel', function (e) { e.stopPropagation(); }, { passive: true });
@@ -891,11 +947,34 @@
     function status() {
       var k = clock(); sb.textContent = '';
       sb.appendChild(el('span', null, k.time));
-      sb.appendChild(el('span', null, '\u2582\u2584\u2586 4G  ' + Math.round(80 + 20 * Math.sin(Date.now() / 6e5)) + '%'));
+      var pct = Math.round(80 + 20 * Math.sin(Date.now() / 6e5)), ri = el('span', 'ri');
+      ri.innerHTML = '<svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.6" y="5" width="3" height="6" rx="1"/><rect x="9.2" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.8" y="0" width="3" height="11" rx="1"/></svg>' +
+        '<b style="font-size:12px">5G</b><svg width="27" height="12" viewBox="0 0 27 12"><rect x=".5" y=".5" width="23" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="' + (20 * pct / 100).toFixed(1) + '" height="8" rx="2" fill="currentColor"/><rect x="24.6" y="4" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".45"/></svg>';
+      sb.appendChild(ri);
     }
     function cur() { return stack[stack.length - 1] || 'home'; }
+    // v7.2: Maze Bank app: deposit and withdraw between cash and bank
+    function bankView() {
+      var R = U.rp, w = el('div', 'bank'), card = el('div', 'card');
+      card.appendChild(el('small', null, 'Maze Bank \u00b7 ' + activeChar().name));
+      function bl(t, v) { var d = el('div', 'bl'); d.appendChild(el('span', null, t)); d.appendChild(el('b', null, v)); card.appendChild(d); }
+      bl('Bank balance', money(R ? R.bank() : 0)); bl('Cash on you', money(cash())); w.appendChild(card);
+      var inp = el('input'); inp.type = 'number'; inp.min = '1'; inp.placeholder = 'Amount';
+      inp.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') close(); });
+      w.appendChild(inp);
+      var ch = el('div', 'ch');
+      [100, 500, 1000, 5000].forEach(function (n) { var b = el('button', null, money(n)); b.addEventListener('click', function () { inp.value = n; }); ch.appendChild(b); });
+      var al = el('button', null, 'All'); al.title = 'All your cash'; al.addEventListener('click', function () { inp.value = Math.floor(cash() || 0); }); ch.appendChild(al); w.appendChild(ch);
+      var ac = el('div', 'ac'), dp = el('button', 'dp', 'Deposit'), wd = el('button', 'wd', 'Withdraw');
+      dp.addEventListener('click', function () { if (!R) return toast('The bank is not loaded yet.', 'Maze Bank'); R.deposit(inp.value); show(); });
+      wd.addEventListener('click', function () { if (!R) return toast('The bank is not loaded yet.', 'Maze Bank'); R.withdraw(inp.value); show(); });
+      ac.appendChild(dp); ac.appendChild(wd); w.appendChild(ac);
+      w.appendChild(el('p', null, 'Paychecks and interest go to the bank. Cash is what you carry.'));
+      return w;
+    }
     function show() {
       status(); ct.textContent = ''; items = []; sel = 0;
+      root.classList.toggle('hv', cur() === 'home');
       var v = cur();
       if (v === 'home') {
         ah.textContent = activeChar().short;
@@ -907,11 +986,17 @@
           d.addEventListener('click', function () { sel = i; go(); });
           grid.appendChild(d); items.push({ node: d, act: function () { openApp(a.id); } });
         });
-        ct.appendChild(grid); mark(); return;
+        var wg = el('div', 'wg'), k2 = clock(); wg.appendChild(el('b', null, k2.time)); wg.appendChild(el('small', null, activeChar().name + ' \u00b7 San Andreas')); ct.appendChild(wg);
+        ct.appendChild(grid);
+        var dock = el('div', 'dock');
+        ['contacts', 'messages', 'bank', 'term'].forEach(function (id) { var a = APPS.filter(function (x) { return x.id === id; })[0]; if (!a) return; var d = el('div', 'app'), ic = el('div', 'ic', a.g); ic.style.background = 'linear-gradient(160deg,' + a.c + ',rgba(0,0,0,.3))'; d.appendChild(ic); d.appendChild(el('span', null, a.name)); d.addEventListener('click', function () { openApp(id); }); dock.appendChild(d); });
+        ct.appendChild(dock); mark(); return;
       }
       var app = null; APPS.forEach(function (a) { if (a.id === v) app = a; });
       ah.textContent = app ? app.name : v;
+      var bk = el('span', 'bk', '\u2039 Back'); bk.addEventListener('click', function () { stack.pop(); show(); }); ah.insertBefore(bk, ah.firstChild);
       var L = appList(v);
+      if (L.custom) { ct.appendChild(L.custom()); mark(); return; }
       if (L.big) { var b = el('div', 'big'); b.appendChild(el('div', null, L.big[0])); b.appendChild(el('b', null, L.big[1])); if (L.big[2]) b.appendChild(el('div', null, L.big[2])); ct.appendChild(b); }
       (L.rows || []).forEach(function (r, i) {
         var d = el('div', 'li', r.label);
@@ -926,7 +1011,7 @@
       var rp = window.RRPhone, rows = [];
       if (v === 'contacts') {
         rows = [
-          { label: 'Mechanic', sub: 'Vehicle delivery', act: function () { openApp('garage'); } },
+          { label: 'Mechanic', sub: 'Bring one of your vehicles', act: function () { openApp('garage'); } },
           { label: 'Dispatch', sub: 'Work and jobs', act: function () { openApp('jobs'); } },
           { label: 'Bank', sub: 'Account balance', act: function () { openApp('bank'); } }
         ];
@@ -954,8 +1039,8 @@
         if (!rows.length) rows = [{ label: 'No jobs available', sub: 'The RR job system is not loaded in this build.' }];
         return { rows: rows };
       }
-      if (v === 'bank') return { big: ['Maze Bank', money(cash()), activeChar().name] };
-      if (v === 'garage') return { rows: vehicles().map(function (x) { return { label: x[2], sub: x[3], act: function () { if (spawnVehicle(x[0])) close(); } }; }) };
+      if (v === 'bank') return { custom: bankView };
+      if (v === 'garage') { var oc = ownedCars(); return { rows: oc.length ? oc.map(function (x) { return { label: x.name || String(x.id), sub: 'Owned · tap to have it delivered', act: function () { if (deliverOwned(x)) close(); } }; }) : [{ label: 'No vehicles yet', sub: 'Buy one at the dealership in Market' }] }; }
       if (v === 'settings') {
         return { rows: [
           { label: 'Theme: ' + opt('theme', 'blue'), sub: 'Change wallpaper', act: function () { var t = ['blue', 'green', 'light'], i = t.indexOf(opt('theme', 'blue')); store.theme = t[(i + 1) % 3]; save(); theme(); show(); } },
@@ -1003,8 +1088,8 @@
       if (c === 'Backspace') { if (stack.length) { stack.pop(); show(); } else close(); return; }
       if (c === 'Enter' || c === 'NumpadEnter') return go();
       if (!n) return;
-      if (c === 'ArrowDown') sel = home ? Math.min(n - 1, sel + 3) : (sel + 1) % n;
-      else if (c === 'ArrowUp') sel = home ? Math.max(0, sel - 3) : (sel - 1 + n) % n;
+      if (c === 'ArrowDown') sel = home ? Math.min(n - 1, sel + 4) : (sel + 1) % n;
+      else if (c === 'ArrowUp') sel = home ? Math.max(0, sel - 4) : (sel - 1 + n) % n;
       else if (c === 'ArrowRight' && home) sel = Math.min(n - 1, sel + 1);
       else if (c === 'ArrowLeft' && home) sel = Math.max(0, sel - 1);
       else return;
@@ -1022,35 +1107,32 @@
   // =====================================================================
   // TERMINAL
   // =====================================================================
+  // =====================================================================
+  // CHAT (v7.0, FiveM style): T or / opens it, /help lists commands.
+  // Players can only run the fair commands below. No spawning, teleporting,
+  // money, god mode or spawn points.
+  // =====================================================================
   var Term = (function () {
-    var root, out, inp, hist = [], hi = 0;
-    function build() {
-      root = el('div'); root.id = 'rrv-term';
-      out = el('div'); out.id = 'rrv-term-out'; out.textContent = 'RAGE Terminal v5. Type help.\n';
-      var line = el('div'); line.style.display = 'flex';
-      var pr = el('span', null, '> '); pr.style.color = '#fff';
-      inp = el('input'); inp.id = 'rrv-term-in'; inp.autocomplete = 'off'; inp.spellcheck = false;
-      line.appendChild(pr); line.appendChild(inp); var xb = el('button', 'rrv-term-x', 'X'); xb.title = 'Close terminal'; xb.addEventListener('click', function () { close(); }); root.appendChild(xb); root.appendChild(out); root.appendChild(line);
-      inp.addEventListener('keydown', function (e) {
-        e.stopPropagation();
-        if (e.key === 'Enter') { var v = inp.value.trim(); inp.value = ''; if (v) { hist.push(v); hi = hist.length; print('> ' + v); run(v); } }
-        else if (e.key === 'ArrowUp') { if (hi > 0) inp.value = hist[--hi]; e.preventDefault(); }
-        else if (e.key === 'ArrowDown') { inp.value = hi < hist.length - 1 ? hist[++hi] : (hi = hist.length, ''); e.preventDefault(); }
-        else if (e.key === 'Escape' || e.code === 'Backquote') { e.preventDefault(); close(); }
-      });
-      document.body.appendChild(root);
+    var root, box, inp, sug, hist = [], hi = 0, fadeT = 0;
+    function who() { try { var c = activeChar(); return (c && c.name) || 'You'; } catch (e) { return 'You'; } }
+    function line(kind, tag, text) {
+      if (!box) build();
+      var d = el('div', 'm ' + kind);
+      if (tag) d.appendChild(el('b', null, tag));
+      d.appendChild(el('span', null, text));
+      d._t = Date.now(); box.appendChild(d);
+      while (box.childNodes.length > 80) box.removeChild(box.firstChild);
+      box.scrollTop = box.scrollHeight; wake();
     }
-    function print(s) { if (!out) return; out.appendChild(document.createTextNode(s + '\n')); while (out.childNodes.length > 300) out.removeChild(out.firstChild); out.scrollTop = out.scrollHeight; }
-    function run(cmd) {
+    function wake() { if (!root) return; root.classList.add('live'); clearTimeout(fadeT); fadeT = setTimeout(function () { if (top !== 'term') root.classList.remove('live'); }, 9000); }
+    function print(s) { String(s == null ? '' : s).split('\n').forEach(function (t) { if (t.trim()) line('sys', null, t); }); }
+    function system(s) { line('info', 'SYSTEM', s); }
+    function err(s) { line('err', 'ERROR', s); }
+
+    // ---- the only commands players can run ----
+    function legacy(cmd) { var p = cmd.split(/\s+/), c = p[0].toLowerCase(), a = api(); try {
       var p = cmd.split(/\s+/), c = p[0].toLowerCase(), a = api();
-      if (c === 'help') print('help | spawn veh <name> | cars | tp <x> <y> <z> | god | char <name> | chars | brightness <v>\nperf <auto|potato|low|medium|high|ultra|status> | fps | traffic <auto|low|medium|high|status> | scale <0.4-1> | far <m> | phone | pause | clear' + V5.help);
-      else if (c === 'spawn' && p[1] === 'veh') spawnVehicle(p.slice(2).join(' '));
-      else if (c === 'cars') print(vehicles().map(function (v) { return v[1] + ' (' + v[2] + ')'; }).join(', '));
-      else if (c === 'tp') teleport(parseFloat(p[1]), parseFloat(p[2]), parseFloat(p[3]));
-      else if (c === 'god') { if (a && a.player) { a.player.invincible = !a.player.invincible; print('God mode ' + (a.player.invincible ? 'on' : 'off')); } else print('No player found.'); }
-      else if (c === 'char') switchCharacter(p.slice(1).join(' '));
-      else if (c === 'chars') print(characters().map(function (x) { return x.id + ' = ' + x.name; }).join('\n'));
-      else if (c === 'brightness') window.applyGFX('exposure', p[1]);
+      if (c === 'brightness') window.applyGFX('exposure', p[1]);
       else if (c === 'gfx' || c === 'graphics') print(Gfx.cmd(p));
       else if (c === 'perf') {
         if (!p[1] || p[1] === 'status') { var i = Perf.info(); print('preset ' + Perf.name() + ', ' + Math.round(Perf.fps()) + ' fps, ' + Perf.ms().toFixed(1) + ' ms, scale ' + Perf.scale().toFixed(2) + (i && i.render ? ', ' + i.render.calls + ' draw calls' : '')); }
@@ -1063,15 +1145,100 @@
       else if (c === 'far') window.applyGFX('distance', p[1]);
       else if (c === 'phone') { close(); Phone.open(); }
       else if (c === 'pause') { close(); Pause.open(); }
-      else if (c === 'clear') out.textContent = '';
       else if (V5.cmd(c, p)) { }
-      else print('Unknown command. Type help.');
+      else print('Unknown command. Type /help.');
+    } catch (e) { err(e.message); } }
+    function num(v, lo, hi) { var n = parseFloat(v); return isFinite(n) ? Math.max(lo, Math.min(hi, n)) : null; }
+    var CMDS = [
+      ['help', '', 'Show every command', function () {
+        line('info', 'COMMANDS', 'Press T or / to chat. Arrow keys repeat past messages, Tab completes.');
+        CMDS.forEach(function (c) { line('help', '/' + c[0] + (c[1] ? ' ' + c[1] : ''), c[2]); });
+      }],
+      ['me', '<action>', 'Roleplay an action (* Name does something)', function (a) { if (!a.length) return err('Usage: /me <action>'); line('me', null, '* ' + who() + ' ' + a.join(' ')); }],
+      ['do', '<description>', 'Describe the scene', function (a) { if (!a.length) return err('Usage: /do <description>'); line('do', null, '* ' + a.join(' ') + ' (( ' + who() + ' ))'); }],
+      ['ooc', '<message>', 'Out-of-character message', function (a) { if (!a.length) return err('Usage: /ooc <message>'); line('ooc', 'OOC', who() + ': ' + a.join(' ')); }],
+      ['clear', '', 'Clear the chat', function () { box.textContent = ''; }],
+      ['settings', '', 'Open the graphics settings', function () { close(); Pause.open(); }],
+      ['quality', '<auto|potato|low|medium|high|ultra>', 'Graphics preset', function (a) { if (PRESET_NAMES.indexOf(a[0]) < 0) return err('Usage: /quality ' + PRESET_NAMES.join('|')); Perf.preset(a[0]); system('Graphics preset: ' + a[0].toUpperCase()); }],
+      ['brightness', '<60-160>', 'Screen brightness in %', function (a) { var v = num(a[0], 60, 160); if (v == null) return err('Usage: /brightness 60-160 (100 is normal)'); window.applyGFX('exposure', v / 100); system('Brightness ' + Math.round(v) + '%'); }],
+      ['resolution', '<50-100>', 'Render resolution in % (lower is faster)', function (a) { var v = num(a[0], 50, 100); if (v == null) return err('Usage: /resolution 50-100'); Perf.setMaxScale(v / 100); system('Max resolution ' + Math.round(v) + '%'); }],
+      ['distance', '<400-4000>', 'View distance in meters', function (a) { var v = num(a[0], 400, 4000); if (v == null) return err('Usage: /distance 400-4000'); Perf.setFar(Math.round(v)); system('View distance ' + Math.round(v) + 'm'); }],
+      ['textures', '<1-16>', 'Texture filtering', function (a) { var v = num(a[0], 1, 16); if (v == null) return err('Usage: /textures 1-16'); legacy('gfx aniso ' + Math.round(v)); }],
+      ['shadows', '<512-4096>', 'Shadow detail (high and ultra presets)', function (a) { var v = num(a[0], 512, 4096); if (v == null) return err('Usage: /shadows 512-4096'); legacy('gfx shadows ' + Math.round(v)); }],
+      ['lighting', '<off|natural|vivid|cinematic>', 'Color grading', function (a) { legacy('lighting ' + (a[0] || '')); }],
+      ['density', '<auto|low|medium|high>', 'Traffic and pedestrian density (performance)', function (a) { if (['auto', 'low', 'medium', 'high'].indexOf(a[0]) < 0) return err('Usage: /density auto|low|medium|high'); legacy('traffic ' + a[0]); }],
+      ['fps', '', 'Show or hide the FPS counter', function () { legacy('fps'); system('FPS counter ' + (opt('fps', false) ? 'on' : 'off')); }],
+      ['hud', '<custom|stock>', 'HUD style', function (a) { if (a[0] !== 'custom' && a[0] !== 'stock') return err('Usage: /hud custom|stock'); legacy('hud ' + a[0]); }],
+      ['units', '<mph|kmh>', 'Speedometer units', function (a) { if (a[0] !== 'mph' && a[0] !== 'kmh') return err('Usage: /units mph|kmh'); legacy('units ' + a[0]); }],
+      ['camera', '<on|off>', 'First-person camera on foot', function (a) { if (a[0] !== 'on' && a[0] !== 'off') return err('Usage: /camera on|off'); legacy('fp ' + a[0]); }],
+      ['radio', '[next|vol 0-1]', 'Car radio', function (a) { if (a[0] === 'vol') { var v = num(a[1], 0, 1); if (v == null) return err('Usage: /radio vol 0-1'); legacy('radio vol ' + v); } else legacy('radio' + (a[0] === 'next' ? ' next' : '')); }],
+      ['keys', '', 'List every key (also in the pause menu: Controls)', function () { (window.__RR_KEYS ? window.__RR_KEYS() : []).forEach(function (k) { line('help', k.key, k.what); }); }],
+      ['street', '[evidence]', 'Street heat, evidence on you, turf war status', function (a) { legacy('street ' + (a[0] === 'evidence' ? 'evidence' : '')); }],
+      ['mem', '', 'Memory use (for bug reports)', function () { legacy('mem'); }],
+      ['terrainpause', '<on|off>', 'Pause while terrain loads (off is the new default)', function (a) { if (a[0] !== 'on' && a[0] !== 'off') return err('Usage: /terrainpause on|off'); legacy('terrainpause ' + a[0]); }],
+      ['phone', '', 'Open your phone (P)', function () { close(); Phone.open(); }],
+      ['inventory', '', 'Open your inventory (tap Tab)', function () { legacy('inv open'); }],
+      ['needs', '', 'Hunger, thirst and energy', function () { legacy('needs'); }],
+      ['bank', '', 'Your bank balance', function () { legacy('bank'); }],
+      ['gps', '', 'Nearest gas station and your job target', function () { legacy('gps'); }],
+      ['job', '[status|quit]', 'Your job (join jobs in the phone Jobs app)', function (a) { legacy('work ' + (a[0] === 'quit' ? 'quit' : 'status')); }],
+      ['gang', '[status|where|notify on|off]', 'Gang menu and territory', function (a) { var s = a[0]; if (!s) return legacy('gang'); if (s === 'status' || s === 'where') return legacy('gang ' + s); if (s === 'notify' && (a[1] === 'on' || a[1] === 'off')) return legacy('gang notify ' + a[1]); err('Usage: /gang [status|where|notify on|off]'); }]
+    ];
+    U._legacy = function (c) { return legacy(c); };
+    var BY = {}; CMDS.forEach(function (c) { BY[c[0]] = c; });
+    BY.commands = BY.help; BY['?'] = BY.help; BY.inv = BY.inventory; BY.graphics = BY.settings; BY.preset = BY.quality; BY.work = BY.job;
+
+    function run(text) {
+      text = String(text || '').trim(); if (!text) return;
+      if (text.charAt(0) !== '/') { line('say', who(), text); return; }
+      if (/^\/dev(\s|$)/i.test(text)) {
+        if (devKeyOk(text)) { DEV_UNLOCKED = true; setTimeout(function () { if (U.devPanel) U.devPanel.open(); }, 140); return; }
+        return err('Unknown command /dev. Type /help.');
+      }
+      var p = text.slice(1).split(/\s+/), c = (p.shift() || '').toLowerCase(), def = BY[c];
+      if (!def) return err('Unknown command /' + c + '. Type /help.');
+      try { def[3](p); } catch (e) { err(e.message); }
     }
-    function open() { if (!root) build(); if (top && top !== 'term') return; top = 'term'; root.classList.add('on'); releasePointer(); setTimeout(function () { inp.focus(); }, 0); }
-    function close() { if (!root || top !== 'term') return; root.classList.remove('on'); inp.blur(); top = null; }
-    return { open: open, close: close, print: print, run: function (c) { try { run(String(c || '').trim()); } catch (e) { print('Error: ' + e.message); } }, toggle: function () { top === 'term' ? close() : open(); } };
+    function suggest() {
+      var v = inp.value; sug.innerHTML = '';
+      if (v.charAt(0) !== '/' || v.indexOf(' ') >= 0 && !BY[v.slice(1).split(' ')[0].toLowerCase()]) { sug.style.display = 'none'; return; }
+      var q = v.slice(1).split(' ')[0].toLowerCase(), hit = CMDS.filter(function (c) { return c[0].indexOf(q) === 0; }).slice(0, 6);
+      if (!hit.length) { sug.style.display = 'none'; return; }
+      hit.forEach(function (c) { var r = el('div', 's'); r.appendChild(el('b', null, '/' + c[0])); if (c[1]) r.appendChild(el('i', null, ' ' + c[1])); r.appendChild(el('small', null, c[2])); sug.appendChild(r); });
+      sug.style.display = 'block';
+    }
+    function build() {
+      root = el('div'); root.id = 'rrc-chat';
+      box = el('div', 'msgs');
+      var bar = el('div', 'bar'); sug = el('div', 'sug');
+      inp = el('input'); inp.id = 'rrv-term-in'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.maxLength = 160; inp.placeholder = 'Say something, or type /help';
+      bar.appendChild(inp); root.appendChild(box); root.appendChild(bar); root.appendChild(sug);
+      inp.addEventListener('keydown', function (e) {
+        e.stopPropagation();
+        if (e.key === 'Enter') { var v = inp.value.trim(); inp.value = ''; suggest(); if (v) { if (!/^\/dev(\s|$)/i.test(v)) { hist.push(v); if (hist.length > 50) hist.shift(); } hi = hist.length; run(v); } close(); }
+        else if (e.key === 'Escape') { e.preventDefault(); inp.value = ''; close(); }
+        else if (e.key === 'ArrowUp') { if (hi > 0) inp.value = hist[--hi]; e.preventDefault(); suggest(); }
+        else if (e.key === 'ArrowDown') { inp.value = hi < hist.length - 1 ? hist[++hi] : (hi = hist.length, ''); e.preventDefault(); suggest(); }
+        else if (e.key === 'Tab') { e.preventDefault(); var f = sug.querySelector('b'); if (f) { inp.value = f.textContent + ' '; suggest(); } }
+      });
+      inp.addEventListener('keyup', function (e) { e.stopPropagation(); });
+      inp.addEventListener('input', suggest);
+      document.body.appendChild(root);
+    }
+    function open(prefill) {
+      if (!root) build(); if (top && top !== 'term') return;
+      top = 'term'; root.classList.add('on', 'live'); releasePointer();
+      inp.value = typeof prefill === 'string' ? prefill : ''; suggest();
+      setTimeout(function () { inp.focus(); }, 0);
+    }
+    function close() {
+      if (!root || top !== 'term') return;
+      root.classList.remove('on'); sug.style.display = 'none'; inp.blur(); top = null; wake();
+      setTimeout(capturePointer, 50);
+    }
+    return { open: open, close: close, print: print, system: system, run: function (c) { run(c); }, toggle: function () { top === 'term' ? close() : open(); } };
   })();
-  function log(s) { Term.print(s); }
+  function log(s) { try { console.debug('[RR] ' + s); } catch (e) {} }
   window.toggleTerminal = Term.toggle;
 
   function closeTop() {
@@ -1082,6 +1249,8 @@
   // INPUT ROUTER (capture phase, so older RR menus don't double-open)
   // =====================================================================
   var suppressUnlock = false;
+  // v7.0: T is the Hydra hover key in aircraft, so in a vehicle the chat opens with / only
+  function inVehicle() { try { var x = window.__RR; return !!(x && x.currentVehicle && x.currentVehicle()); } catch (e) { return false; } }
   function eat(e) { e.preventDefault(); e.stopImmediatePropagation(); }
   window.addEventListener('keydown', function (e) {
     if (typing(e)) return;
@@ -1098,7 +1267,7 @@
     if (!started()) return;
     if (e.code === 'Escape') { eat(e); Pause.open(); }
     else if (e.code === 'KeyP') { eat(e); Phone.open(); }
-    else if (e.code === 'Backquote') { eat(e); Term.open(); }
+    else if ((e.code === 'KeyT' && !inVehicle()) || e.code === 'Slash' || e.code === 'Backquote') { eat(e); Term.open(e.code === 'Slash' ? '/' : ''); }
     else if ((e.code === 'AltLeft' || e.code === 'AltRight') && !e.repeat) { eat(e); Wheel.down(); }
   }, true);
   window.addEventListener('keyup', function (e) {
@@ -1184,7 +1353,7 @@
         (function wait() { var me = pos(); if (me && Math.hypot(me.x - x, me.y - y) < 4 && Math.abs(me.z - z) < 4) { if (isFinite(+bearing)) face(bearing); return cb(true); } if (Date.now() - t0 > 30000) return cb(false); setTimeout(wait, 400); })();
       })();
     }
-    function tp(x, y, z) { var g = G(); if (!g || !g.placePlayer) { toast('Teleport is not connected yet.'); return false; } try { return g.placePlayer(+x, +y, +z); } catch (e) { log('tp error: ' + e.message); return false; } }
+    function tp(x, y, z) { var g = G(); if (!g || !g.placePlayer) { toast('Teleport is not connected yet.'); return false; } try { return g.placePlayer(+x, +z, -(+y)); } catch (e) { log('tp error: ' + e.message); return false; } }
     function giveMillion() { if (addMoney(1000000)) toast('+$1,000,000', 'Bank of San Andreas'); else toast('Money is not connected yet (reinstall with the v5 installer).'); }
 
     // ---- FiveM style HUD: circular health + armour, cash, location ----
@@ -1215,13 +1384,13 @@
       hud.style.display = on && top == null ? 'flex' : 'none';
       var cashEl = document.getElementById('rr5-cash');
       if (cashEl) { var m = getMoney(); cashEl.style.display = on && top == null ? '' : 'none'; cashEl.innerHTML = '<div class="c">' + money(m) + '</div><div class="b">BANK ' + money(RP.bank()) + '</div>' + (Job.target ? '<div class="j">' + Job.label() + '</div>' : ''); }
-      if (!on) { dash.style.display = 'none'; return; }
+      if (!on) { dash.style.display = 'none'; V72.dash(null); return; }
       setRing('hp', (p.health || 0) / 100, true);
       setRing('ar', (p.armour || 0) / 100, (p.armour || 0) > 0);
       setRing('hu', RP.need('hunger') / 100, true);
       setRing('th', RP.need('thirst') / 100, true);
       var v = veh();
-      if (!v || top != null) { dash.style.display = 'none'; setRing('fu', 0, false); return; }
+      if (!v || top != null) { dash.style.display = 'none'; V72.dash(null); setRing('fu', 0, false); return; }
       dash.style.display = '';
       var sp = speedOf(v), mph = sp * 2.237, show = units === 'kmh' ? sp * 3.6 : mph;
       var gear = mph < 1 ? 'N' : Math.min(6, 1 + Math.floor(mph / 22));
@@ -1238,6 +1407,7 @@
       dash.querySelector('.ic.dmg').classList.toggle('on', hp < 0.4);
       var mv = findVeh(v.modelId); dash.querySelector('.name').textContent = (mv ? mv[1] : '') + (Fuel.filling ? '  Refuelling...' : '');
       setRing('fu', f.l / f.cap, true);
+      try { V72.dash({ spd: show, unit: units === 'kmh' ? 'KM/H' : 'MPH', gear: gear, rpm: band, fuel: f.l / f.cap, eng: hp, engOn: v.engineRunning !== false, filling: Fuel.filling, name: mv ? mv[1] : '' }); } catch (e72) {}
     }
 
     // ---- Fuel (ported from RR rr-dashboard.js RRFuel) ----
@@ -1772,12 +1942,12 @@
           item('Next radio station', Radio.name(), function () { Radio.next(1); render(); });
         }
       }
-      function open(t) { if (!root) build(); if (t) { tab = t; editing = null; } if (top && top !== 'rrmenu') closeTop(); root.classList.add('on'); isOpen = true; top = 'rrmenu'; releasePointer(); filter.value = ''; render(); setTimeout(function () { if (!editing) filter.focus(); }, 30); }
+      function open(t) { if (!Dev.on()) return; if (!root) build(); if (t) { tab = t; editing = null; } if (top && top !== 'rrmenu') closeTop(); root.classList.add('on'); isOpen = true; top = 'rrmenu'; releasePointer(); filter.value = ''; render(); setTimeout(function () { if (!editing) filter.focus(); }, 30); }
       function close() { if (!root || !isOpen) return; root.classList.remove('on'); isOpen = false; if (top === 'rrmenu') top = null; filter.blur(); }
       return { open: open, close: close, toggle: function () { isOpen ? close() : open(); }, get isOpen() { return isOpen; } };
     })();
 
-    var Dev = { on: function () { return !!opt('dev', false); }, set: function (b) { store.dev = !!b; save(); try { Perf.refresh(); } catch (e) {} } };
+    var Dev = { on: function () { return (DEV_BUILD && !!opt('dev', false)) || DEV_UNLOCKED; }, set: function (b) { if (!DEV_BUILD) return; store.dev = !!b; save(); try { Perf.refresh(); } catch (e) {} } };
     var Perf = (function () {
       var P = { fps: 60, preset: opt('perfPreset', 'off') }, box = null, frames = 0, last = 0, slow = 0, fast = 0, ratio = 0;
       function rend() { var r = X() && X().render; return r && (r.renderer || r.gl || (r.setPixelRatio ? r : null)); }
@@ -1786,7 +1956,7 @@
       P.setPreset = function (n) { if (!PRESETS[n] && n !== 'auto' && n !== 'off') return print('perf low|medium|high|auto|off'); P.preset = n; store.perfPreset = n; save(); if (PRESETS[n]) setRatio(PRESETS[n]); print('Graphics: ' + n); };
       function count(a) { try { return a ? (a.length != null ? a.length : (a.size != null ? a.size : Object.keys(a).length)) : '?'; } catch (e) { return '?'; } }
       P.refresh = function () { if (box) box.style.display = Dev.on() && P.show ? 'block' : 'none'; };
-      P.toggleOverlay = function () { if (!Dev.on()) return print('Diagnostics are dev-only. Type: dev on'); P.show = !P.show; P.refresh(); };
+      P.toggleOverlay = function () { if (!Dev.on()) return print('Diagnostics are dev-only. Developer builds only.'); P.show = !P.show; P.refresh(); };
       function draw() { if (!box || box.style.display === 'none') return; var x = X() || {}, f = x.fleet || {}, r = rend(), info = r && r.info;
         box.textContent = 'FPS ' + P.fps.toFixed(0) + ' | ' + (1000 / Math.max(1, P.fps)).toFixed(1) + ' ms\nPreset ' + P.preset + ' | ratio ' + (ratio || '-') +
           '\nCars ' + count(f.cars) + ' | Peds ' + count(x.pedestrians) + (info ? '\nCalls ' + info.render.calls + ' | Tris ' + info.render.triangles + '\nGeo ' + info.memory.geometries + ' | Tex ' + info.memory.textures : ''); }
@@ -1816,7 +1986,7 @@
       A.close = function () { if (panel) { panel.remove(); panel = null; } clearInterval(timer); };
       A.toggle = function () { if (panel) A.close(); else A.open(); };
       A.open = function () {
-        if (!Dev.on()) return toast('Vehicle adjust is owner/dev only. Type: dev on');
+        if (!Dev.on()) return toast('Vehicle adjust is owner/dev only. Developer builds only.');
         var v = veh(); if (!v) return toast('Get in the custom vehicle first, then open Adjust (F4 or type adjust).');
         var def = Glb.dressedDef(v); if (!def) return toast('This is a stock vehicle. Only vehicles from assets/vehicles/manifest.json can be adjusted.');
         A.close();
@@ -1862,7 +2032,7 @@
       function btn(t, f) { var b = document.createElement('button'); b.textContent = t; b.style.cssText = 'margin:3px;padding:4px 8px'; b.onclick = f; return b; }
       M.close = function () { if (panel) { panel.remove(); panel = null; } };
       M.open = function () {
-        if (!Dev.on()) return toast('Mechanics is owner/dev only. Type: dev on');
+        if (!Dev.on()) return toast('Mechanics is owner/dev only. Developer builds only.');
         var v = veh(); if (!v) return toast('Get in a vehicle first.');
         var def = Glb.defOf(v), k = key(def); M.close();
         panel = document.createElement('div'); panel.style.cssText = 'position:fixed;right:12px;top:12px;z-index:99999;width:280px;max-height:85vh;overflow:auto;background:rgba(15,15,20,.95);color:#eee;font:13px sans-serif;padding:10px;border-radius:8px';
@@ -1982,7 +2152,7 @@
           g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); tex = new (T().CanvasTexture)(c); return tex; }
         G.want = function (v, hex) {
           var e = list.filter(function (o) { return o.v === v; })[0];
-          if (!hex) { if (e) { if (e.m.parent) e.m.parent.remove(e.m); list.splice(list.indexOf(e), 1); } return; }
+          if (!hex) { if (e) { rrFree(e.m); list.splice(list.indexOf(e), 1); } return; }
           var X = T(), sc = scene(); if (!X || !sc) return;
           if (!e) { var mat = new X.MeshBasicMaterial({ map: texture(), color: hex, transparent: true, opacity: 0.9, depthWrite: false, blending: X.AdditiveBlending, side: X.DoubleSide });
             var mesh = new X.Mesh(new X.PlaneGeometry(3.4, 5.6), mat); mesh.rotation.x = -Math.PI / 2; mesh.renderOrder = 2; e = { v: v, m: mesh }; list.push(e); sc.add(mesh); }
@@ -1991,7 +2161,7 @@
         G.tick = function () {
           var X = T(); if (!X || !list.length) return; var tmp = G.tmp || (G.tmp = { p: new X.Vector3(), q: new X.Quaternion(), e: new X.Euler() });
           for (var i = list.length - 1; i >= 0; i--) { var e = list[i], r = rootOf(e.v);
-            if (!r || !r.parent) { if (e.m.parent) e.m.parent.remove(e.m); list.splice(i, 1); continue; }
+            if (!r || !r.parent) { rrFree(e.m); list.splice(i, 1); continue; }
             r.updateWorldMatrix(true, false); r.getWorldPosition(tmp.p); r.getWorldQuaternion(tmp.q); tmp.e.setFromQuaternion(tmp.q, 'YXZ');
             e.m.position.set(tmp.p.x, tmp.p.y - 0.42, tmp.p.z); e.m.rotation.set(-Math.PI / 2, 0, tmp.e.y, 'YXZ');
             e.m.material.opacity = 0.75 + 0.15 * Math.sin(performance.now() / 600); }
@@ -2540,7 +2710,7 @@
           if (veh() && !with_) { var v0 = veh(); with_ = { kind: 'veh', car: v0, title: 'Glovebox' }; }
           other = with_ || { kind: 'ground' };
           if (!invBox) { invBox = el('div'); invBox.id = 'rr8-inv'; document.body.appendChild(invBox); invO = { name: 'inventory', close: I.close, key: function (e) { if (e.code === 'KeyI' || e.code === 'Tab') I.close(); } }; openUI(invO); }
-          render();
+          selSide = null; selIdx = -1; render();
         };
         I.close = function () { if (!invBox) return; var o = invO; invO = null; invBox.remove(); invBox = null; if (other && other.kind === 'veh') I.saveVeh(other.car); other = null; if (o) closeUI(o); };
         I.isOpen = function () { return !!invBox; };
@@ -2553,27 +2723,80 @@
           if (d.illegal) extra = ' <i>illegal</i>';
           return '<div class="it"><span class="ic">' + (d.icon || '▪') + '</span><span class="nm">' + esc(d.name) + (e.n > 1 ? ' <b>x' + e.n + '</b>' : '') + (d.type === 'weapon' && e.ammo != null && e.ammo > 1 ? ' <small>' + e.ammo + ' rds</small>' : '') + extra + '</span>' + b + '</div>';
         }
+        // v7.2 inventory window: two slot grids (you / ground or vehicle), drag and drop, amount, use / give / drop
+        var selSide = null, selIdx = -1, amt = '', drag = null, lastTap = null;
+        function canTrunk(c) { return !!c && !c.disposed && !c.wrecked && (c === I.lastCar || !!carKey(c)); }
+        function slotHtml(e, i, side) {
+          if (!e) return '<div class="sl em" data-z="' + side + '">' + (side === 'me' && i < 5 ? '<u>' + (i + 1) + '</u>' : '') + '</div>';
+          var d = I.def(e.id) || { name: e.id, type: 'misc' };
+          return '<div class="sl' + (selSide === side && selIdx === i ? ' on' : '') + (d.illegal ? ' il' : '') + '" data-s="' + side + '" data-i="' + i + '" data-z="' + side + '" title="' + esc(d.name) + '">' +
+            (side === 'me' && i < 5 ? '<u>' + (i + 1) + '</u>' : '') + '<em>' + (e.n > 1 ? e.n + 'x' : '') + '</em><span class="ic">' + (d.icon || '\u25aa') + '</span><span class="nm">' + esc(d.name) + '</span>' +
+            (d.type === 'weapon' && e.ammo != null && e.ammo > 1 ? '<small>' + e.ammo + ' rds</small>' : '') + '</div>';
+        }
+        function gridHtml(list, side) { var n = Math.max(25, Math.ceil((list.length + 1) / 5) * 5), o = ''; for (var i = 0; i < n; i++) o += slotHtml(list[i], i, side); return '<div class="gr" data-z="' + side + '">' + o + '</div>'; }
+        function listW(list) { return list.reduce(function (t, e) { var d = I.def(e.id); return t + (d ? d.w || 0.5 : 0.5) * (d && d.type === 'weapon' ? 1 : (e.n || 1)); }, 0); }
+        function amountOf(e) { var a = Math.floor(+amt) || 0; return a <= 0 ? e.n : Math.min(a, e.n); }
+        function takeOther(e, n) {
+          if (e.drop) return I.pickup(e.drop);
+          var L = I.vehStore(other.car).items, idx = L.indexOf(e); if (idx < 0) idx = L.indexOf(L.find(function (x) { return x.id === e.id && x.ammo === e.ammo; }));
+          var t = cTake(L, idx, n); if (t && !I.give(t.id, t.n, t.ammo)) cAdd(L, t.id, t.n, t.ammo); I.saveVeh(other.car); return !!t;
+        }
+        function act(a, side, i) {
+          var me = I.player(), ot = otherList(), e = side === 'me' ? me[i] : ot[i]; if (!e) return toast('Pick an item first.', 'Inventory');
+          if (a === 'give') return toast('Giving items to another player is coming soon (online mode).', 'Inventory');
+          if (a === 'use') { if (side !== 'me') return toast('Take it into your inventory first.', 'Inventory'); I.use(e); }
+          else if (a === 'drop') {
+            if (side === 'me') { var t = I.take(e, amountOf(e)); if (t) I.drop(t); }
+            else if (other && other.kind === 'veh') { var L = I.vehStore(other.car).items, t1 = cTake(L, L.indexOf(e), amountOf(e)); if (t1) { I.drop(t1); I.saveVeh(other.car); } }
+            else return;
+          }
+          else if (a === 'move') {
+            if (side === 'me') {
+              var t2 = I.take(e, amountOf(e)); if (!t2) return;
+              if (other && other.kind === 'veh') { cAdd(I.vehStore(other.car).items, t2.id, t2.n, t2.ammo); I.saveVeh(other.car); } else I.drop(t2);
+            } else takeOther(e, amountOf(e));
+          }
+          selSide = null; selIdx = -1; render();
+        }
+        function zoneAt(x, y) { var t = document.elementFromPoint(x, y); while (t && t !== document.body) { if (t.dataset && t.dataset.z) return t.dataset.z; t = t.parentNode; } return null; }
+        function endDrag(ev) {
+          window.removeEventListener('pointermove', moveDrag, true); window.removeEventListener('pointerup', endDrag, true);
+          var d = drag; drag = null; if (!d) return;
+          if (d.ghost) d.ghost.remove();
+          if (!d.moved) { var now = Date.now(); if (lastTap && lastTap.side === d.side && lastTap.i === d.i && now - lastTap.t < 380) { lastTap = null; return act(d.side === 'me' ? 'use' : 'move', d.side, d.i); } lastTap = { side: d.side, i: d.i, t: now }; selSide = d.side; selIdx = d.i; return render(); }
+          var z = zoneAt(ev.clientX, ev.clientY); if (!z) return render();
+          if (z === 'use' || z === 'drop' || z === 'give') return act(z, d.side, d.i);
+          if ((z === 'me' || z === 'o') && z !== d.side) return act('move', d.side, d.i);
+          render();
+        }
+        function moveDrag(ev) {
+          if (!drag) return;
+          if (!drag.moved && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 6) { drag.moved = true; drag.ghost = drag.node.cloneNode(true); drag.ghost.className += ' ghost'; document.body.appendChild(drag.ghost); }
+          if (drag.ghost) { drag.ghost.style.left = (ev.clientX - 42) + 'px'; drag.ghost.style.top = (ev.clientY - 42) + 'px'; }
+        }
         function render() {
           if (!invBox) return;
-          var me = I.player(), ot = otherList(), wt = I.weight();
-          var title = other && other.kind === 'veh' ? (other.title || 'Vehicle storage') : 'Nearby on the ground';
-          invBox.innerHTML = '<div class="hd">Inventory<small>' + wt.toFixed(1) + ' / ' + I.maxWeight + ' kg' + (W() ? '' : ' · weapons need the v5.8 installer') + '</small><button class="x">✕</button></div><div class="cols"><div class="col"><h4>You</h4>' +
-            (me.length ? me.map(function (e, i) { return row(e, i, 'me'); }).join('') : '<p class="em">Nothing on you.</p>') + '</div><div class="col"><h4>' + esc(title) + '</h4>' +
-            (ot.length ? ot.map(function (e, i) { return row(e, i, 'o'); }).join('') : '<p class="em">' + (other && other.kind === 'veh' ? 'Empty.' : 'Nothing here. Dropped items land at your feet.') + '</p>') + '</div></div><div class="ft">I or Esc closes · Shift+click moves the whole stack</div>';
+          var me = I.player(), ot = otherList(), wt = I.weight(), veh0 = other && other.kind === 'veh';
+          var near = !veh0 && I.nearCar ? I.nearCar(4.2) : null, trunk = near && canTrunk(near);
+          var title = veh0 ? (other.title || 'Vehicle storage') : 'Ground';
+          var e = selIdx >= 0 ? (selSide === 'me' ? me[selIdx] : ot[selIdx]) : null, d = e ? I.def(e.id) || { name: e.id, type: 'misc' } : null;
+          var cap = veh0 ? 60 : 0, ow = listW(ot);
+          invBox.innerHTML =
+            '<div class="side me"><div class="tt"><b>' + esc((activeChar() || {}).name || 'Player') + '</b><span>' + wt.toFixed(1) + ' / ' + I.maxWeight + ' kg</span></div><div class="wb"><i style="width:' + Math.min(100, 100 * wt / I.maxWeight).toFixed(0) + '%"></i></div>' + gridHtml(me, 'me') + '</div>' +
+            '<div class="mid"><button class="x" title="Close">\u2715</button><input class="amt" type="number" min="0" placeholder="0" value="' + esc(amt) + '" title="Amount (0 = whole stack)"><small>Amount (0 = all)</small>' +
+            '<button class="ab use" data-z="use" data-b="use">USE</button><button class="ab give" data-z="give" data-b="give" title="Coming soon">GIVE<small>coming soon</small></button><button class="ab drop" data-z="drop" data-b="drop">DROP</button>' +
+            (selIdx >= 0 ? '<button class="ab mv" data-b="move">' + (selSide === 'me' ? (veh0 ? 'STORE \u2192' : 'PUT DOWN \u2192') : '\u2190 TAKE') + '</button>' : '') +
+            (d ? '<div class="info"><b>' + esc(d.name) + '</b><span>' + esc(d.type) + (e.n > 1 ? ' · ' + e.n + 'x' : '') + (d.w ? ' · ' + d.w + ' kg' : '') + '</span>' + (d.illegal ? '<i>Illegal</i>' : '') + '</div>' : '<div class="info em">Click an item to select it, or drag it.</div>') + '</div>' +
+            '<div class="side o"><div class="tt"><b>' + esc(title) + '</b><span>' + (veh0 ? ow.toFixed(1) + ' / ' + cap + ' kg' : 'Dropped items land at your feet') + '</span></div><div class="wb"><i style="width:' + (veh0 ? Math.min(100, 100 * ow / cap).toFixed(0) : 0) + '%"></i></div>' +
+            (trunk ? '<button class="tk" data-tk="1">Open the trunk of the car next to you</button>' : '') + (veh0 && other.switched ? '<button class="tk" data-gr="1">\u2190 Back to the ground</button>' : '') +
+            gridHtml(ot, 'o') + '</div><div class="ft">Drag items between sides, or onto USE, GIVE or DROP · double-click uses · I or Esc closes</div>';
           invBox.querySelector('.x').onclick = I.close;
-          invBox.querySelectorAll('button[data-a]').forEach(function (b) {
-            b.onclick = function (ev) {
-              var a = b.dataset.a, i = +b.dataset.i, all = ev.shiftKey, e;
-              if (a === 'use') { I.use(me[i]); }
-              else if (a === 'drop') { e = me[i]; var t = I.take(e, all ? e.n : 1); if (t) I.drop(t); }
-              else if (a === 'put') { e = me[i]; var t2 = I.take(e, all ? e.n : 1); if (t2) { cAdd(I.vehStore(other.car).items, t2.id, t2.n, t2.ammo); I.saveVeh(other.car); } }
-              else if (a === 'takeo') {
-                e = ot[i]; if (!e) return;
-                if (e.drop) I.pickup(e.drop);
-                else { var L = I.vehStore(other.car).items, idx = L.indexOf(L.find(function (x) { return x.id === e.id && x.ammo === e.ammo; })); var t3 = cTake(L, idx, all ? e.n : 1); if (t3 && !I.give(t3.id, t3.n, t3.ammo)) cAdd(L, t3.id, t3.n, t3.ammo); I.saveVeh(other.car); }
-              }
-              render();
-            };
+          var ai = invBox.querySelector('.amt'); ai.oninput = function () { amt = ai.value; }; ai.addEventListener('keydown', function (k) { k.stopPropagation(); });
+          invBox.querySelectorAll('[data-b]').forEach(function (bt) { bt.onclick = function () { if (selIdx < 0) return toast('Pick an item first.', 'Inventory'); act(bt.dataset.b, selSide, selIdx); }; });
+          var tk = invBox.querySelector('[data-tk]'); if (tk) tk.onclick = function () { other = { kind: 'veh', car: near, title: 'Trunk', switched: true }; selIdx = -1; render(); };
+          var gb = invBox.querySelector('[data-gr]'); if (gb) gb.onclick = function () { I.saveVeh(other.car); other = { kind: 'ground' }; selIdx = -1; render(); };
+          invBox.querySelectorAll('.sl[data-i]').forEach(function (s) {
+            s.onpointerdown = function (ev) { if (ev.button !== 0) return; ev.preventDefault(); drag = { side: s.dataset.s, i: +s.dataset.i, x: ev.clientX, y: ev.clientY, node: s, moved: false }; window.addEventListener('pointermove', moveDrag, true); window.addEventListener('pointerup', endDrag, true); };
           });
         }
         I.render = render;
@@ -2613,7 +2836,7 @@
           }
           function wire(from, to) {
             var T = T3(), sc = scene(); if (!T || !sc) return;
-            try { if (line && line.parent) line.parent.remove(line); var g = new T.BufferGeometry().setFromPoints([new T.Vector3(from.x, from.y, from.z), new T.Vector3(to.x, to.y, to.z)]); line = new T.Line(g, new T.LineBasicMaterial({ color: 0xe8f4ff })); sc.add(line); var L = line; setTimeout(function () { if (L.parent) L.parent.remove(L); }, 1400); } catch (e) {}
+            try { if (line && line.parent) line.parent.remove(line); var g = new T.BufferGeometry().setFromPoints([new T.Vector3(from.x, from.y, from.z), new T.Vector3(to.x, to.y, to.z)]); line = new T.Line(g, new T.LineBasicMaterial({ color: 0xe8f4ff })); sc.add(line); var L = line; setTimeout(function () { rrFree(L); }, 1400); } catch (e) {}
           }
           Tz.fire = function () {
             var now = performance.now(); if (now < Tz.ready) return;
@@ -2669,7 +2892,7 @@
         // keys: I inventory, Y taser
         window.addEventListener('keydown', function (e) {
           if (uiOpen || top != null || typing(e) || e.repeat) return;
-          if (e.code === 'KeyI') { e.preventDefault(); e.stopImmediatePropagation(); I.open(); }
+          if (e.code === 'KeyI' && !window.__RR_V73KEYS) { e.preventDefault(); e.stopImmediatePropagation(); I.open(); }
           else if (e.code === 'KeyY' && (I.taser.on || I.has('taser')) && !veh()) { e.preventDefault(); e.stopImmediatePropagation(); I.taser.toggle(); }
         }, true);
         I.tick = function () { I.tickDrops(); I.tickOwned(); I.taser.tick(); };
@@ -2678,7 +2901,7 @@
           if (!s || s === 'list') { print(I.player().map(function (e) { var d = I.def(e.id); return (d ? d.name : e.id) + (e.n > 1 ? ' x' + e.n : ''); }).join(', ') || 'Empty.'); return; }
           if (s === 'items') { print(Object.keys(defs).join(', ')); return; }
           if (s === 'open') { Term.close(); I.open(); return; }
-          if (s === 'give' && p[2]) { if (!Dev.on()) return print('inv give is a developer command: type dev on first.'); print(I.give(p[2], +p[3] || 1) ? 'Given ' + p[2] : 'Unknown item ' + p[2] + ' (inv items)'); return; }
+          if (s === 'give' && p[2]) { if (!Dev.on()) return print('inv give is a developer command: developer builds only.'); print(I.give(p[2], +p[3] || 1) ? 'Given ' + p[2] : 'Unknown item ' + p[2] + ' (inv items)'); return; }
           if (s === 'reload') { I.load(); print('Reloading assets/items/manifest.json'); return; }
           print('inv | inv open (or I) | inv items | inv give <id> [n] (dev) | inv reload');
         };
@@ -3308,12 +3531,12 @@
             STATIONS.forEach(function (st) {
               var dd = Math.hypot(me.x - st[1], me.y - st[2]), b = built[st[0]];
               if (dd < 260 && !b) { b = buildSt(st); if (b) built[st[0]] = b; }
-              else if (dd > 330 && b) { if (b.root.parent) b.root.parent.remove(b.root); delete built[st[0]]; }
+              else if (dd > 330 && b) { rrFree(b.root); delete built[st[0]]; }
               if (b) b.doors.forEach(function (d, i) { var want = isOpen(st, i) ? -2.9 : 0; d.position.x += (want - d.position.x) * 0.35; });
               if (b && b.ring) b.ring.rotation.z += 0.03;
             });
           }
-          J.rebuild = function () { Object.keys(built).forEach(function (k) { var b = built[k]; if (b.root.parent) b.root.parent.remove(b.root); delete built[k]; }); };
+          J.rebuild = function () { Object.keys(built).forEach(function (k) { var b = built[k]; rrFree(b.root); delete built[k]; }); };
 
           // ---------------- prompts ----------------
           J.deskNear = function (r) { var st = nearestSt(400); if (!st) return null; var L = layout(st), me = pos(); return hd(L.desk, me) < (r || 3) && Math.abs(me.z - (L.desk.z + 1)) < 3 ? st : null; };
@@ -3531,17 +3754,17 @@
             var dz = Math.abs(me0.z - pc.z), d = Math.hypot(me0.x - pc.x, me0.y - pc.y);
             if (dz > 12 || d > 30) {
               if (cage && cage.parent) { cage.parent.remove(cage); cage = null; }
-              if (slow && !J.reentering && now() - (J.reAt || 0) > 8000) { J.reentering = true; J.reAt = now(); log('jail: back to the cell'); enterArea(pc.x, pc.y, pc.z, pc.heading, pc.area, function (ok) { J.reentering = false; if (!ok) tp(pc.x, pc.y, pc.z + 0.1); }); }
+              if (slow && !J.reentering && now() - (J.reAt || 0) > 2500) { J.reentering = true; J.reAt = now(); log('jail: back to the cell'); enterArea(pc.x, pc.y, pc.z, pc.heading, pc.area, function (ok) { J.reentering = false; if (!ok) tp(pc.x, pc.y, pc.z + 0.1); }); }
               return;
             }
-            if (slow && !cage && jcfg().playerCell !== false && (jcfg().playerCell || {}).bars !== false) cage = buildCage(pc);
+            if (slow && !cage && (jcfg().playerCell || {}).bars === true) cage = buildCage(pc);
             var lim = Math.max(0.5, pc.radius - 0.15);
             if (d > lim) {
-              var k = Math.max(0, lim - 0.25) / (d || 1); tp(pc.x + (me0.x - pc.x) * k, pc.y + (me0.y - pc.y) * k, pc.z + 0.1);
+              var k = Math.max(0, lim - 0.08) / (d || 1), sp0 = sim(), fy = sp0 && sp0.player ? sp0.player.position.y : pc.z; try { sp0.placePlayerFeet(pc.x + (me0.x - pc.x) * k, fy, -(pc.y + (me0.y - pc.y) * k)); } catch (eJ) { tp(pc.x + (me0.x - pc.x) * k, pc.y + (me0.y - pc.y) * k, me0.z); }
               if (now() - lastWarn > 4000) { lastWarn = now(); toast('The cell door is locked.', 'Jail'); }
             }
           }
-          (function frame() { requestAnimationFrame(frame); try { var pj = jd().player; if (pj && pj.inside) holdInCell(pj, false); else if (cage) { if (cage.parent) cage.parent.remove(cage); cage = null; } } catch (e) {} })();
+          (function frame() { requestAnimationFrame(frame); try { var pj = jd().player; if (pj && pj.inside) holdInCell(pj, false); else if (cage) { rrFree(cage); cage = null; } } catch (e) {} })();
           J.tick = function () { tickMeshes(); tickOcc(); tickPlayer(); };
           J.inJail = function () { return !!jd().player; };
 
@@ -3844,11 +4067,15 @@
 
       W6.cmd = function (c, p) {
         if (c === 'coords') { print(p[1] === 'copy' ? (function () { var me = pos(); if (!me) return 'No position yet.'; var t = me.x.toFixed(2) + ', ' + me.y.toFixed(2) + ', ' + me.z.toFixed(2); try { navigator.clipboard.writeText(t); } catch (e) {} return 'Copied: ' + t; })() : Extra.toggleCoords(p[1] === 'on' ? true : p[1] === 'off' ? false : null)); return true; }
+        if (c === 'keys' || c === 'controls') { print((window.__RR_KEYS ? window.__RR_KEYS() : []).map(function (k) { return k.key + ': ' + k.what; }).join('\n')); return true; }
+        if (c === 'street' && U.v73) { print(U.v73.streetCmd(p)); return true; }
+        if (c === 'mem' && U.v73) { print(U.v73.mem()); return true; }
+        if (c === 'terrainpause') { store.rrNoTerrainPause = p[1] === 'on' ? false : true; save(); return print(p[1] === 'on' ? 'The game pauses again while terrain loads (old behaviour). Reload to apply.' : 'Terrain loads without pausing.'), true; }
         if (c === 'jail') { print(Cop.jail.cmd(p)); return true; }
         if (c === 'gang' || c === 'gangs' || c === 'territory') { var g63 = Gangs.cmd(c === 'territory' ? ['gang', 'where'] : p); if (g63) print(g63); return true; }
         if (c === 'fp' || c === 'firstperson') { print(FPV.cmd(p)); return true; }
         if (c === 'sun') { print(Sun.status()); return true; }
-        if (c === 'gunstore' || c === 'ammunation') { if (!Dev.on()) { print('Walk up to an Ammu-Nation door and press E (or type: dev on).'); return true; } Term.close(); Arms.openStore(p[1] === 'street' ? 'street' : 'legal'); return true; }
+        if (c === 'gunstore' || c === 'ammunation') { if (!Dev.on()) { print('Walk up to an Ammu-Nation door and press E .'); return true; } Term.close(); Arms.openStore(p[1] === 'street' ? 'street' : 'legal'); return true; }
         if (c === 'weapons' || c === 'weapon' || c === 'npcs' || c === 'npc') { print(Arms.cmd(p)); return true; }
         if (c === 'light' || c === 'flashlight') { Arms.toggleLight(); return true; }
         if (c === 'playermodel' || c === 'model') { print(PModel.status()); return true; }
@@ -3935,9 +4162,9 @@
         M.rebuild = function () { Object.keys(meshes).forEach(function (k) { var g = meshes[k]; if (g && g.parent) g.parent.remove(g); delete meshes[k]; }); };
         M.tick = function () {
           var me = pos(); if (!me) return; var L = M.all(), keys = {}, tt = (performance.now() - t0) / 1000;
-          L.forEach(function (m) { keys[m.key] = 1; var d = Math.hypot(me.x - m.x, me.y - m.y); if (d < m.show && !meshes[m.key]) { var g = build(m); if (g) meshes[m.key] = g; } else if (d > m.show + 50 && meshes[m.key]) { var g2 = meshes[m.key]; if (g2.parent) g2.parent.remove(g2); delete meshes[m.key]; }
+          L.forEach(function (m) { keys[m.key] = 1; var d = Math.hypot(me.x - m.x, me.y - m.y); if (d < m.show && !meshes[m.key]) { var g = build(m); if (g) meshes[m.key] = g; } else if (d > m.show + 50 && meshes[m.key]) { var g2 = meshes[m.key]; rrFree(g2); delete meshes[m.key]; }
             var g3 = meshes[m.key]; if (g3 && g3.userData.arrow) { g3.userData.arrow.position.y = m.height + 0.6 + Math.sin(tt * 2.4) * 0.12; g3.userData.arrow.rotation.y = tt; } });
-          Object.keys(meshes).forEach(function (k) { if (!keys[k]) { var g = meshes[k]; if (g.parent) g.parent.remove(g); delete meshes[k]; } });
+          Object.keys(meshes).forEach(function (k) { if (!keys[k]) { var g = meshes[k]; rrFree(g); delete meshes[k]; } });
           if (openM) { var dd = Math.hypot(me.x - openM.x, me.y - openM.y); if (dd > openM.r + 2) M.close(); }
         };
         function nearest() { var me = pos(), b = null, bd = 1e9; if (!me) return null; var inCar = !!veh(); M.all().forEach(function (m) { if (inCar && m.onFoot) return; var d = Math.hypot(me.x - m.x, me.y - m.y); if (d < m.r && Math.abs(me.z - 1 - m.z) < 3 && d < bd) { bd = d; b = m; } }); return b; }
@@ -4148,11 +4375,11 @@
           if (!on) window.__RR_FPAIM = null;
           ch.style.display = on ? 'block' : 'none'; ch.className = on && aiming && !veh() ? '' : 'dot';
           document.body.classList.toggle('rr-fpaim', on && aiming);
-          aimTag.style.display = AIM.held && top == null ? 'block' : 'none'; aimTag.textContent = autoFp && !AIM.manual ? 'AUTO AIM' : 'AIM LOCK (R)';
+          aimTag.style.display = AIM.held && top == null ? 'block' : 'none'; aimTag.textContent = autoFp && !AIM.manual ? 'AUTO AIM' : 'AIM';
         };
         // laptop aiming: R locks the aim on (same as holding the right mouse button); fire with a click or Ctrl
         window.addEventListener('keydown', function (e) {
-          if (e.code !== 'KeyR' || e.repeat || typing(e) || top != null || uiOpen) return;
+          if (window.__RR_V73KEYS || e.code !== 'KeyR' || e.repeat || typing(e) || top != null || uiOpen) return;
           if (veh()) return; AIM.manual = !AIM.manual; AIM.held = AIM.manual; e.preventDefault();
           toast(AIM.manual ? 'Aim locked. Click or press Ctrl to fire, R to lower the weapon.' : 'Aim released.', 'Aim');
         }, true);
@@ -4498,8 +4725,8 @@
           document.body.appendChild(root); root.querySelector('.x').onclick = A.close; ui = { name: 'gunstore', close: A.close }; openUI(ui);
           function draw() {
             root.querySelector('.rr62-bal').textContent = money(getMoney()); var g = root.querySelector('.rr62-grid'); g.innerHTML = '';
-            P.forEach(function (p) { var c = el('div', 'rr62-card prod'); c.innerHTML = '<h4>' + esc(p.name || (Inv.def(p.item) || {}).name || p.item) + '</h4><p>' + money(p.buy) + ' each · you carry ' + Inv.count(p.item) + '</p><div class="row"><button data-n="1">Buy 1</button><button data-n="5">Buy 5</button><button data-n="10">Buy 10</button></div>';
-              c.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var k = +b.dataset.n, cost = p.buy * k; if ((getMoney() || 0) < cost) return notify('Not enough cash: ' + money(cost)); if (!Inv.give(p.item, k, null, true)) return notify('You can\'t carry that much.'); addMoney(-cost); notify('Bought ' + k + ' ' + (p.name || p.item)); draw(); A.task(); }; });
+            P.forEach(function (p) { var c = el('div', 'rr62-card prod'); c.innerHTML = '<h4>' + esc(p.name || (Inv.def(p.item) || {}).name || p.item) + '</h4><p>' + money(p.buy) + ' each · you carry ' + Inv.count(p.item) + (window.__RR_STREET ? ' · stock ' + window.__RR_STREET.left(n, p) : '') + '</p><div class="row"><button data-n="1">Buy 1</button><button data-n="5">Buy 5</button><button data-n="10">Buy 10</button></div>';
+              c.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var k = Math.min(+b.dataset.n, window.__RR_STREET ? window.__RR_STREET.left(n, p) : 1e9); if (k <= 0) return notify('This supplier is out of ' + (p.name || p.item) + '. New stock every 10 minutes.'); var cost = p.buy * k; if ((getMoney() || 0) < cost) return notify('Not enough cash: ' + money(cost)); if (!Inv.give(p.item, k, null, true)) return notify('You can\'t carry that much.'); addMoney(-cost); if (window.__RR_STREET) window.__RR_STREET.took(n, p, k); notify('Bought ' + k + ' ' + (p.name || p.item)); draw(); A.task(); }; });
               g.appendChild(c); });
           }
           draw();
@@ -4509,7 +4736,7 @@
           var have = prods().filter(function (p) { return Inv.count(p.item) > 0; }); if (!have.length) return toast('"You got nothing for me? Hit up a supplier."', 'Buyer');
           var p = have[Math.floor(Math.random() * have.length)], k = Math.min(Inv.count(p.item), 1 + Math.floor(Math.random() * 4)), each = Math.round(p.sellMin + Math.random() * (p.sellMax - p.sellMin)), tot = each * k;
           var left = k; Inv.player().filter(function (x) { return x.id === p.item && x.bagIdx != null; }).reverse().forEach(function (e) { if (left <= 0) return; var t2 = Inv.take(e, left); if (t2) left -= t2.n; }); k -= left; if (k <= 0) return; tot = each * k;
-          addMoney(tot); cool[n.id] = t + S().cool; if (Work.duty === 'drugdealer') Work.earnedAdd(tot);
+          try { var sb7 = window.__RR_STREET && window.__RR_STREET.sale(n, p, k, tot); if (sb7 > 0) tot = sb7; } catch (e7) {} addMoney(tot); cool[n.id] = t + S().cool; if (Work.duty === 'drugdealer') Work.earnedAdd(tot);
           toast('Sold ' + k + ' x ' + (p.name || p.item) + ' for ' + money(tot) + '.', 'Buyer'); A.task();
           if (Math.random() < 0.08) { try { var Lw = window.__RR_LAW; if (Lw && Lw.setLevelNoDrop) Lw.setLevelNoDrop(Math.max(Lw.level || 0, 1)); } catch (er) {} toast('Somebody saw the deal and called it in.', 'Buyer'); }
         }
@@ -4970,7 +5197,7 @@
         return G;
       })();
 
-      W6.help = '\nv6.3: gang (gang menu, also the Gang app on the phone) | gang where | gang status | gang notify on|off | gang hq here <factionId> | gang admin (dev) | territories from custom/gangs.json\nv6.2: L flashlight / weapon light | gunstore [street] (dev) | weapons (custom/weapons.json status) | weapons removemods | npcs near (custom/npcs.json) | Drug Dealer job: Menu > Jobs\nV: camera views incl. first person (fp on|off|pitch <deg>|car on|off|autoaim on|off) | R: aim lock, click or Ctrl fires | Delete: drop the weapon you hold\ncoords on|off|copy (F9) | marker list|here (markers: custom/markers.json) | spawnpoint | here (spawn: custom/spawn.json) | playermodel (custom/player.json) | sun | gfx | traffic side | hud stock|custom | config reload | jail (book at the station desk, cells)\ncad (F6) | pullover (G in a patrol car) | E near a person: police menu or talk | cop | garages custom|stock | npctalk on|off\nwork | work join <police|sheriff|construction|burgershot|pizza|clothes|drugdealer> | work quit | work status\ndrift on|off | suspension on|off | lighting off|natural|vivid|cinematic\nshop (mechanic, opens when you drive into a mod shop or Pay n Spray) | dealer (LIBERTY dealership, E)';
+      W6.help = '\nv6.3: gang (gang menu, also the Gang app on the phone) | gang where | gang status | gang notify on|off | gang hq here <factionId> | gang admin (dev) | territories from custom/gangs.json\nv6.2: L flashlight / weapon light | gunstore [street] (dev) | weapons (custom/weapons.json status) | weapons removemods | npcs near (custom/npcs.json) | Drug Dealer job: Menu > Jobs\nV: camera views incl. first person (fp on|off|pitch <deg>|car on|off|autoaim on|off) | first person aims by itself with a gun out; left click fires | Delete: drop the weapon you hold\ncoords on|off|copy (F9) | marker list|here (markers: custom/markers.json) | spawnpoint | here (spawn: custom/spawn.json) | playermodel (custom/player.json) | sun | gfx | traffic side | hud stock|custom | config reload | jail (book at the station desk, cells)\ncad (F6) | pullover (G in a patrol car) | E near a person: police menu or talk | cop | garages custom|stock | npctalk on|off\nwork | work join <police|sheriff|construction|burgershot|pizza|clothes|drugdealer> | work quit | work status\ndrift on|off | suspension on|off | lighting off|natural|vivid|cinematic\nshop (mechanic, opens when you drive into a mod shop or Pay n Spray) | dealer (LIBERTY dealership, E)';
       W6.start = function () {
         styles(); css('rr7-css', Cop.css); css('rr8-css', Inv.css); css('rr9-css', Extra.css); css('rr10-css', FPV.css); css('rr62-css', Arms.css); try { Arms.start(); } catch (e62) { log('arms start: ' + e62.message); } css('rr63-css', Gangs.css); try { Gangs.start(); } catch (e63) { log('gangs start: ' + e63.message); } GameCfg.load(); Drive.start(); Grade.start(); Sun.start();
         setInterval(function () { try { if (ready()) Gangs.tick(); } catch (e63) { if (!W6.gerr) { W6.gerr = 1; log('gangs tick: ' + e63.message); } } try { if (ready()) Arms.tick(); } catch (e62) { if (!W6.aerr) { W6.aerr = 1; log('arms tick: ' + e62.message); } } try { FPV.tick(); } catch (e5) { if (!W6.ferr) { W6.ferr = 1; log('fp tick: ' + e5.message); } } try { Extra.tick(); } catch (e4) { if (!W6.xerr) { W6.xerr = 1; log('hud tick: ' + e4.message); } } try { if (ready() && top == null) Work.tick(); tickPrompt(); if (ready()) { autoShop(); Cop.tick(); try { Marks.tick(); } catch (e3) { if (!W6.merr) { W6.merr = 1; log('markers tick: ' + e3.message); } } try { Inv.tick(); } catch (e2) { if (!W6.ierr) { W6.ierr = 1; log('inventory tick: ' + e2.message); } } } } catch (e) { if (!W6.err) { W6.err = 1; log('v5.6 tick: ' + e.message); } } }, 250);
@@ -5019,10 +5246,10 @@
 
     function keys(e) {
       if (typing(e) || top === 'term') return;
-      if (e.code === 'F2') { e.preventDefault(); e.stopPropagation(); Menu.toggle(); return; }
+      if (e.code === 'F2') { if (!Dev.on()) return; e.preventDefault(); e.stopPropagation(); Menu.toggle(); return; }
       if (top) return;
-      if (e.code === 'F4' && !e.repeat) { e.preventDefault(); Adjust.toggle(); return; }
-      if (e.code === 'Digit0' && !e.repeat) { e.preventDefault(); Menu.open('veh'); return; }
+      if (e.code === 'F4' && !e.repeat && Dev.on()) { e.preventDefault(); Adjust.toggle(); return; }
+      if (e.code === 'Digit0' && !e.repeat && Dev.on()) { e.preventDefault(); Menu.open('veh'); return; }
       if (e.code === 'KeyJ' && !e.repeat) { Fuel.onJ(); }
       else if (e.code === 'KeyN' && !e.repeat && veh()) { Radio.next(e.shiftKey ? -1 : 1); }
     }
@@ -5051,7 +5278,7 @@
         '.rrv-term-x{position:absolute;top:8px;right:10px;color:#0f0;border:1px solid #0f0}'
       ].join('\n'));
       buildHud();
-      U.glb = Glb; Glb.load(); Glb.startPhysics(); try { V6.start(); } catch (e) { log('v5.6 start', e); } try { Perf.start(); } catch (e) { log('perf', e); }
+      U.glb = Glb; Glb.load(); Glb.startPhysics(); try { V6.start(); } catch (e) { log('v5.6 start', e); } try { V72.start(); css('rr72-css', "/* ---------- v7.2 developer panel ---------- */\n#rr72-dev{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:100050;width:min(900px,95vw);height:min(600px,88vh);display:flex;flex-direction:column;background:rgba(13,15,19,.97);border:1px solid rgba(255,255,255,.08);border-radius:14px;color:#e8ecf2;font:500 13px Inter,system-ui,sans-serif;box-shadow:0 30px 80px rgba(0,0,0,.7);overflow:hidden}\n#rr72-dev .hd{display:flex;align-items:center;gap:12px;padding:12px 16px;background:linear-gradient(90deg,rgba(235,87,87,.22),rgba(47,128,237,.12));border-bottom:1px solid rgba(255,255,255,.07)}\n#rr72-dev .hd b{letter-spacing:.12em;font-size:14px;color:#ff6b6b}#rr72-dev .hd span{flex:1;color:#8b93a1;font-size:12px}\n#rr72-dev .x{background:none;border:0;color:#fff;font-size:17px;cursor:pointer}\n#rr72-dev .bd{flex:1;display:flex;min-height:0}\n#rr72-dev nav{width:180px;padding:10px;display:flex;flex-direction:column;gap:4px;border-right:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.25)}\n#rr72-dev .tb{display:flex;align-items:center;gap:10px;padding:9px 10px;border:0;border-radius:8px;background:none;color:#aab2bf;font:600 13px Inter,system-ui,sans-serif;text-align:left;cursor:pointer}\n#rr72-dev .tb i{width:20px;text-align:center;font-style:normal;color:#2f80ed}#rr72-dev .tb:hover{background:rgba(255,255,255,.05);color:#fff}\n#rr72-dev .tb.on{background:#2f80ed;color:#fff}#rr72-dev .tb.on i{color:#fff}#rr72-dev .tb.lock{margin-top:auto;color:#ff8080}#rr72-dev .tb.lock i{color:#ff8080}\n#rr72-dev .pn{flex:1;overflow-y:auto;padding:12px 18px 18px}\n#rr72-dev h5{margin:14px 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#7d8696}\n#rr72-dev .g{display:flex;flex-wrap:wrap;gap:8px;align-items:center}\n#rr72-dev .b{padding:8px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:#1c2027;color:#fff;font:600 12px Inter,system-ui,sans-serif;cursor:pointer}\n#rr72-dev .b:hover{background:#2a3140}#rr72-dev .b.acc{background:#2f80ed;border-color:#2f80ed}\n#rr72-dev .b.tile{width:calc(33.3% - 8px);margin:4px;padding:16px 8px;font-size:13px}\n#rr72-dev .in{width:110px;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:#0b0d10;color:#fff;font:500 13px Inter,system-ui,sans-serif}#rr72-dev .in.wide{width:100%}\n#rr72-dev .r{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.03);margin-bottom:4px}\n#rr72-dev .r .t{flex:1}#rr72-dev .r small{display:block;color:#7d8696;font-size:11px;margin-top:2px}\n#rr72-dev .em{color:#7d8696;font-size:12px;margin:6px 0}\n\n/* ---------- v7.2 weapon wheel ---------- */\n#rr72-ww{position:fixed;left:50%;top:50%;width:0;height:0;z-index:9600;pointer-events:none;opacity:0;transition:opacity .15s}\n#rr72-ww.on{opacity:1}\n#rr72-ww .ring{position:absolute;left:-160px;top:-160px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(10,12,16,.25) 34%,rgba(10,12,16,.78) 35%,rgba(10,12,16,.78) 64%,rgba(10,12,16,0) 65%)}\n#rr72-ww .s{position:absolute;left:-36px;top:-36px;width:72px;height:72px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(30,34,42,.85);border:2px solid rgba(255,255,255,.1);color:#cfd6e2;font:600 9px Inter,system-ui,sans-serif;text-align:center}\n#rr72-ww .s i{font-style:normal;font-size:22px}#rr72-ww .s span{max-width:64px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}\n#rr72-ww .s.cu{border-color:rgba(242,153,74,.6)}#rr72-ww .s.on{background:#2f80ed;border-color:#fff;color:#fff;box-shadow:0 0 18px rgba(47,128,237,.8)}\n#rr72-ww .c{position:absolute;left:-70px;top:-34px;width:140px;text-align:center;color:#fff;font:700 14px Inter,system-ui,sans-serif}\n#rr72-ww .c small{display:block;color:#9aa4b2;font-size:11px;font-weight:500;margin-top:3px}#rr72-ww .c em{display:block;font-style:normal;color:#6f7a8a;font-size:10px;margin-top:6px}\n\n/* ---------- v7.2 dashboard + speedometer ---------- */\n#rr5-dash{display:none!important}\n#rr72-dash{position:fixed;right:22px;bottom:18px;width:230px;z-index:8000;color:#fff;font:600 12px Inter,system-ui,sans-serif;pointer-events:none;filter:drop-shadow(0 6px 18px rgba(0,0,0,.6))}\n#rr72-dash .g{width:230px;height:230px;display:block}\n#rr72-dash circle{fill:none;transform:rotate(140deg);transform-origin:100px 100px}\n#rr72-dash .tr{stroke:rgba(255,255,255,.1);stroke-width:9}#rr72-dash .sp{stroke-width:9;stroke-linecap:round;transition:stroke-dasharray .12s linear}\n#rr72-dash .tr2{stroke:rgba(255,255,255,.06);stroke-width:3}#rr72-dash .rp{stroke:#56ccf2;stroke-width:3;stroke-linecap:round;transition:stroke-dasharray .12s linear}#rr72-dash .rp.red{stroke:#ff5a5a}\n#rr72-dash .tk{stroke:rgba(255,255,255,.45);stroke-width:1.4}#rr72-dash .tl{fill:rgba(255,255,255,.55);font:600 7px Inter,system-ui,sans-serif;text-anchor:middle}\n#rr72-dash .mid{position:absolute;left:0;top:0;width:230px;height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center}\n#rr72-dash .v{font:800 50px/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;text-shadow:0 0 14px rgba(47,128,237,.6)}\n#rr72-dash .u{font-style:normal;color:#8fa0b5;font-size:11px;letter-spacing:.14em;margin-top:2px}\n#rr72-dash .gr{margin-top:8px;min-width:30px;padding:3px 8px;border-radius:7px;background:rgba(47,128,237,.25);border:1px solid rgba(47,128,237,.7);text-align:center;font-size:14px}\n#rr72-dash .lo{margin:-34px 10px 0;padding:10px 12px;border-radius:12px;background:rgba(10,12,16,.72);border:1px solid rgba(255,255,255,.07)}\n#rr72-dash .br{display:flex;align-items:center;gap:8px;margin-bottom:6px}#rr72-dash .br i{font-style:normal;width:16px;text-align:center}\n#rr72-dash .bar{flex:1;height:6px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}#rr72-dash .bar div{height:100%;background:#2f80ed;transition:width .3s}\n#rr72-dash .bar.warn div{background:#ff5a5a}#rr72-dash .br em{font-style:normal;width:34px;text-align:right;color:#aab4c2;font-size:11px}\n#rr72-dash .ics{display:flex;gap:5px;margin-top:4px}#rr72-dash .ic{flex:1;text-align:center;padding:3px 0;border-radius:5px;font-size:9px;letter-spacing:.06em;background:rgba(255,255,255,.05);color:rgba(255,255,255,.25)}\n#rr72-dash .ic.eng.on{color:#6fcf97;background:rgba(111,207,151,.15)}#rr72-dash .ic.low.on,#rr72-dash .ic.dmg.on{color:#ff6b6b;background:rgba(255,90,90,.18)}#rr72-dash .ic.rf.on{color:#f2c94c;background:rgba(242,201,76,.15)}\n#rr72-dash .nm{margin-top:6px;text-align:center;color:#8fa0b5;font-size:11px;min-height:13px}\n\n/* ---------- v7.2 inventory ---------- */\nhtml body #rr8-inv{width:min(1120px,97vw);max-height:none;height:auto;overflow:visible;padding:0!important;border-radius:0!important;background:none!important;border:0!important;box-shadow:none!important;display:grid;grid-template-columns:1fr 170px 1fr;gap:18px;align-items:start}\n#rr8-inv .side{background:rgba(12,14,18,.82);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:12px}\n#rr8-inv .tt{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}#rr8-inv .tt b{font-size:14px}#rr8-inv .tt span{color:#8b93a1;font-size:11px}\n#rr8-inv .wb{height:4px;border-radius:3px;background:rgba(255,255,255,.08);margin-bottom:10px;overflow:hidden}#rr8-inv .wb i{display:block;height:100%;background:#2f80ed}\n#rr8-inv .gr{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-height:min(56vh,470px);overflow-y:auto;scrollbar-width:thin}\n#rr8-inv .sl,.sl.ghost{position:relative;aspect-ratio:1;min-height:76px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:grab;user-select:none;touch-action:none;color:#fff;font:600 10px Inter,system-ui,sans-serif}\n#rr8-inv .sl.em{cursor:default}#rr8-inv .sl:not(.em):hover{background:rgba(255,255,255,.09)}\n#rr8-inv .sl.on{border-color:#2f80ed;box-shadow:inset 0 0 0 1px #2f80ed;background:rgba(47,128,237,.16)}#rr8-inv .sl.il .nm{color:#ff8a8a}\n#rr8-inv .sl u,.sl.ghost u{position:absolute;left:5px;top:3px;text-decoration:none;color:#7d8696;font-size:10px}\n#rr8-inv .sl em,.sl.ghost em{position:absolute;right:5px;top:3px;font-style:normal;color:#cfd6e2;font-size:10px}\n#rr8-inv .sl .ic,.sl.ghost .ic{font-size:26px;line-height:1.1;width:auto}\n#rr8-inv .sl .nm,.sl.ghost .nm{max-width:92%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:4px;flex:none}\n#rr8-inv .sl small,.sl.ghost small{color:#8b93a1;font-size:9px}\n.sl.ghost{position:fixed;z-index:100100;width:84px;height:84px;pointer-events:none;opacity:.9;background:rgba(47,128,237,.35);border-color:#2f80ed}\n#rr8-inv .mid{display:flex;flex-direction:column;gap:8px;align-items:stretch;padding-top:40px;position:relative}\n#rr8-inv .mid .x{position:absolute;top:0;right:0;background:rgba(12,14,18,.82);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;width:32px;height:32px;cursor:pointer}\n#rr8-inv .amt{padding:9px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(12,14,18,.9);color:#fff;text-align:center;font:700 14px Inter,system-ui,sans-serif}\n#rr8-inv .mid>small{color:#7d8696;font-size:10px;text-align:center;margin-top:-4px}\n#rr8-inv .ab{padding:11px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.08);background:rgba(12,14,18,.88);color:#fff;font:800 12px Inter,system-ui,sans-serif;letter-spacing:.1em;cursor:pointer}\n#rr8-inv .ab:hover{background:#2f80ed}#rr8-inv .ab.drop:hover{background:#c0392b}#rr8-inv .ab.give{opacity:.55}#rr8-inv .ab.give small{display:block;font-size:9px;letter-spacing:0;font-weight:500;color:#9aa4b2}\n#rr8-inv .ab.mv{background:rgba(47,128,237,.25);border-color:rgba(47,128,237,.6)}\n#rr8-inv .info{padding:10px;border-radius:8px;background:rgba(12,14,18,.82);font-size:12px}#rr8-inv .info b{display:block}#rr8-inv .info span{color:#8b93a1;font-size:11px}#rr8-inv .info i{display:block;color:#ff8a8a;font-style:normal;font-size:11px;margin-top:3px}#rr8-inv .info.em{color:#7d8696}\n#rr8-inv .tk{width:100%;margin-bottom:8px;padding:8px;border-radius:8px;border:1px dashed rgba(47,128,237,.6);background:rgba(47,128,237,.1);color:#cfe0ff;font:600 12px Inter,system-ui,sans-serif;cursor:pointer}\n#rr8-inv .ft{grid-column:1/-1;text-align:center;color:#8b93a1;font-size:11px;text-shadow:0 1px 3px #000}\n\n/* ---------- v7.2 phone: iPhone 18 Pro Max style ---------- */\nhtml body #rrv-phone{width:calc(min(680px,88vh) / 2.16);height:min(680px,88vh);right:4vw;font-family:-apple-system,\"SF Pro Text\",\"Inter\",system-ui,sans-serif!important}\nhtml body #rrv-phone .frame{position:relative;border-radius:58px;padding:10px;background:linear-gradient(140deg,#9aa0a8 0%,#4a4f57 18%,#2a2d32 50%,#5b6068 82%,#a5abb3 100%)!important;box-shadow:0 30px 70px rgba(0,0,0,.75),inset 0 0 0 1.5px rgba(255,255,255,.45),inset 0 0 0 6px #121316!important}\nhtml body #rrv-phone .frame .sk{position:absolute;width:4px;border-radius:2px;background:linear-gradient(90deg,#3c4047,#8b9098)}\nhtml body #rrv-phone .frame .sk.a{left:-3px;top:17%;height:5%}html body #rrv-phone .frame .sk.b{left:-3px;top:25%;height:9%}html body #rrv-phone .frame .sk.c{left:-3px;top:36%;height:9%}html body #rrv-phone .frame .sk.d{right:-3px;top:28%;height:14%}html body #rrv-phone .frame .sk.e{right:-3px;top:55%;height:8%}\nhtml body #rrv-phone .scr{border-radius:48px;background:radial-gradient(120% 70% at 15% 5%,#5b2a86 0%,rgba(91,42,134,0) 60%),radial-gradient(110% 70% at 95% 95%,#e0606e 0%,rgba(224,96,110,0) 55%),linear-gradient(165deg,#0f1b3d,#1e3a5f 55%,#1b1f3a)}\nhtml body #rrv-phone:not(.hv) .scr{background:#000}\nhtml body #rrv-phone .di{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:36%;height:31px;border-radius:20px;background:#000;z-index:6;box-shadow:0 0 0 1px rgba(255,255,255,.03)}\nhtml body #rrv-phone .di:after{content:\"\";position:absolute;right:12px;top:10px;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#2a3550,#05070c 70%)}\nhtml body #rrv-phone .sb{height:52px;padding:16px 28px 0;align-items:flex-start;font:600 15px -apple-system,\"SF Pro Text\",Inter,system-ui,sans-serif}\nhtml body #rrv-phone .sb .ri{display:flex;gap:6px;align-items:center}html body #rrv-phone .sb svg{display:block}\nhtml body #rrv-phone .ah{border-bottom:0;padding:2px 18px 10px;font:800 30px/1.1 -apple-system,\"SF Pro Display\",Inter,system-ui,sans-serif}\nhtml body #rrv-phone .ah .bk{display:block;font:500 16px -apple-system,Inter,system-ui,sans-serif;color:#0a84ff;cursor:pointer;margin-bottom:4px}\nhtml body #rrv-phone.hv .ah{display:none}\nhtml body #rrv-phone.hv .ct{display:flex;flex-direction:column}\nhtml body #rrv-phone .wg{margin:6px 18px 4px;padding:14px 16px;border-radius:24px;background:rgba(255,255,255,.16);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}\nhtml body #rrv-phone .wg b{display:block;font:300 44px/1 -apple-system,\"SF Pro Display\",Inter,system-ui,sans-serif}html body #rrv-phone .wg small{opacity:.8;font-size:12px}\nhtml body #rrv-phone .grid{grid-template-columns:repeat(4,1fr);gap:16px 2px;padding:14px 12px 8px}\nhtml body #rrv-phone .app{font-size:11px;text-shadow:0 1px 2px rgba(0,0,0,.5)}\nhtml body #rrv-phone .ic{width:56px;height:56px;border-radius:15px!important;font:400 28px/1 \"Apple Color Emoji\",\"Noto Color Emoji\",\"Segoe UI Emoji\",sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35)}\nhtml body #rrv-phone .app.sel .ic{box-shadow:0 0 0 3px rgba(255,255,255,.9)!important;transform:scale(1.06)}\nhtml body #rrv-phone .dock{margin:auto 12px 4px;padding:12px 8px;border-radius:32px;background:rgba(255,255,255,.18);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);display:flex;justify-content:space-around}\nhtml body #rrv-phone .dock .app span{display:none}\nhtml body #rrv-phone .li{margin:0 14px;padding:12px 14px;background:#1c1c1e;border-bottom:.5px solid #38383a!important;font-size:15px}\nhtml body #rrv-phone .li:first-of-type{border-radius:12px 12px 0 0}html body #rrv-phone .li:last-of-type{border-radius:0 0 12px 12px;border-bottom:0!important}\nhtml body #rrv-phone .li.sel{background:#2c2c2e!important;color:#fff!important}\nhtml body #rrv-phone .li small{color:#8e8e93;opacity:1}\nhtml body #rrv-phone .big b{color:#30d158}\nhtml body #rrv-phone .home{height:30px}html body #rrv-phone .home i{width:42%;height:5px;border-radius:3px;background:#fff;opacity:.85}\n/* bank app */\nhtml body #rrv-phone .bank{padding:4px 14px 14px}\nhtml body #rrv-phone .bank .card{padding:18px;border-radius:20px;background:linear-gradient(135deg,#0a84ff,#5e5ce6 60%,#bf5af2);box-shadow:0 8px 24px rgba(10,132,255,.35);margin-bottom:12px}\nhtml body #rrv-phone .bank .card small{opacity:.85;font-size:12px}html body #rrv-phone .bank .card .bl{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px}html body #rrv-phone .bank .card .bl b{font-size:24px}html body #rrv-phone .bank .card .bl span{opacity:.85;font-size:12px}\nhtml body #rrv-phone .bank input{width:100%;padding:12px;border-radius:12px;border:0;background:#1c1c1e;color:#fff;font:600 20px -apple-system,Inter,system-ui,sans-serif;text-align:center;outline:none}\nhtml body #rrv-phone .bank .ch{display:flex;gap:6px;margin:8px 0}html body #rrv-phone .bank .ch button{flex:1;padding:7px 0;border-radius:10px;border:0;background:#2c2c2e;color:#fff;font:600 12px -apple-system,Inter,system-ui,sans-serif;cursor:pointer}\nhtml body #rrv-phone .bank .ac{display:flex;gap:8px}html body #rrv-phone .bank .ac button{flex:1;padding:13px 0;border-radius:14px;border:0;font:700 15px -apple-system,Inter,system-ui,sans-serif;cursor:pointer;color:#fff}\nhtml body #rrv-phone .bank .ac .dp{background:#30d158}html body #rrv-phone .bank .ac .wd{background:#0a84ff}\nhtml body #rrv-phone .bank p{color:#8e8e93;font-size:12px;text-align:center;margin:10px 0 0}\n"); } catch (e) { log('v7.2 start', e); } try { V73.start(); } catch (e) { log('v7.3 start', e); } try { Perf.start(); } catch (e) { log('perf', e); }
       window.addEventListener('keydown', keys, true);
       var last = performance.now(), acc = 0;
       setInterval(function () {
@@ -5061,14 +5288,604 @@
         try { if (!paused) { Fuel.tick(dt); RP.tick(dt); Job.tick(); } Radio.tick(); tickHud(); } catch (e) { if ((acc++ % 50) === 0) log('v5 tick error: ' + e.message); }
       }, 100);
       setTimeout(function () { var sp = opt('ped', null); if (sp && sp !== 'cj' && ready()) ped(sp); }, 8000);
-      window.RRV5 = { adjust: Adjust, mech: Mech, perf: Perf, dev: Dev, spawn: spawn, ped: ped, tp: tp, giveMillion: giveMillion, fuel: Fuel, rp: RP, job: Job, radio: Radio, glb: Glb, menu: Menu };
+      window.RRV5 = DEV_BUILD ? { adjust: Adjust, mech: Mech, perf: Perf, dev: Dev, spawn: spawn, ped: ped, tp: tp, giveMillion: giveMillion, fuel: Fuel, rp: RP, job: Job, radio: Radio, glb: Glb, menu: Menu } : { fuel: Fuel, job: Job, radio: Radio };
     }
+    // =====================================================================
+    // v7.2: developer panel (/dev key), weapon wheel (Q / E), new dashboard + speedometer
+    // =====================================================================
+    var V72 = (function () {
+      var Z = {};
+      function h(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+      function L(cmd) { try { if (U._legacy) U._legacy(cmd); else toast('That window is not loaded.', 'DEV'); } catch (e) { toast('Could not open it: ' + e.message, 'DEV'); } }
+      function W() { return window.__RR_WEAPONS || null; }
+
+      // ---------------- developer panel ----------------
+      var dp = null, tab = 'money', vq = '', acts = [];
+      var TABS = [['money', 'Money', '$'], ['weapons', 'Weapons', '\u25ce'], ['tp', 'Teleport', '\u27a4'], ['fly', 'Fly & player', '\u2708'],
+        ['veh', 'Vehicles', '\u25a3'], ['glb', 'Custom GLB', '\u2605'], ['world', 'Day / night', '\u263c'], ['ui', 'Open any UI', '\u2630']];
+      function A(fn) { acts.push(fn); return acts.length - 1; }
+      function b(label, fn, cls) { return '<button class="b ' + (cls || '') + '" data-a="' + A(fn) + '">' + label + '</button>'; }
+      function row(title, sub, btns) { return '<div class="r"><div class="t"><b>' + h(title) + '</b>' + (sub ? '<small>' + h(sub) + '</small>' : '') + '</div><div class="bs">' + btns + '</div></div>'; }
+      function sec(t) { return '<h5>' + h(t) + '</h5>'; }
+      function num(id, ph, val) { return '<input class="in" id="' + id + '" type="number" placeholder="' + ph + '"' + (val != null ? ' value="' + val + '"' : '') + '>'; }
+      function val(id) { var x = dp && dp.querySelector('#' + id); return x ? x.value : ''; }
+      function bankAdd(n) { try { var d = RP.data(); d.bank = Math.max(0, Math.round((d.bank || 0) + n)); save(); toast('Bank +' + money(n), 'DEV'); } catch (e) { toast('Bank is not ready.', 'DEV'); } }
+      function cashAdd(n) { if (addMoney(n)) toast('Cash +' + money(n), 'DEV'); else toast('Money is not connected yet.', 'DEV'); }
+      function weaponDefs() { var I = U.inv, out = []; if (!I || !I.defs) return out; Object.keys(I.defs).forEach(function (k) { var d = I.defs[k]; if (d && d.type === 'weapon' && !/^w\d+$/.test(k)) out.push(d); }); return out.sort(function (a, c) { return (a.variant ? 1 : 0) - (c.variant ? 1 : 0) || a.name.localeCompare(c.name); }); }
+      function giveW(d) { var I = U.inv; if (!I) return toast('Inventory is not loaded.', 'DEV'); if (I.give(d.id, 1, d.ammo || 30, true)) toast(d.name + ' added to your inventory.', 'DEV'); }
+      function jet(on) {
+        var s = sim(); if (!s || !s.startJetPack) return toast('Fly mode is not available in this build.', 'DEV');
+        if (on && veh()) return toast('Get out of the vehicle first.', 'DEV');
+        try { if (s.abortJetPack) s.abortJetPack(); if (on) s.startJetPack(); toast(on ? 'Jetpack on. Space / Shift to go up and down.' : 'Jetpack removed.', 'DEV'); } catch (e) { toast('Fly failed: ' + e.message, 'DEV'); }
+      }
+      function setHour(hh) { var s = sim(); if (!s) return; s.timeMinutes = ((Math.round(hh * 60) % 1440) + 1440) % 1440; toast('Time set to ' + clockStr(s.timeMinutes), 'DEV'); if (dp && tab === 'world') render(); }
+      function clockStr(m) { var H = Math.floor(m / 60) % 24, M = Math.floor(m % 60); return (H % 12 || 12) + ':' + (M < 10 ? '0' : '') + M + (H < 12 ? ' AM' : ' PM'); }
+      function openThen(fn) { return function () { Z.devClose(); setTimeout(function () { try { fn(); } catch (e) { toast('Could not open it: ' + e.message, 'DEV'); } }, 80); }; }
+      function body() {
+        acts = []; var o = '';
+        if (tab === 'money') {
+          o += sec('Cash (you have ' + money(getMoney()) + ')');
+          o += '<div class="g">' + [1000, 10000, 100000, 1000000].map(function (n) { return b('+' + money(n), function () { cashAdd(n); render(); }); }).join('') + '</div>';
+          o += sec('Bank (' + money(RP.bank()) + ')');
+          o += '<div class="g">' + [1000, 10000, 100000, 1000000].map(function (n) { return b('+' + money(n), function () { bankAdd(n); render(); }); }).join('') + '</div>';
+          o += sec('Exact amount') + '<div class="g">' + num('dvm', 'Amount') + b('Add cash', function () { var n = Math.floor(+val('dvm')); if (n) { cashAdd(n); render(); } }) + b('Add to bank', function () { var n = Math.floor(+val('dvm')); if (n) { bankAdd(n); render(); } }) + '</div>';
+        }
+        else if (tab === 'weapons') {
+          var ws = weaponDefs();
+          o += sec('Weapons go into your inventory (Q / E to switch)') + '<div class="g">' + b('Give every weapon', function () { ws.forEach(function (d) { U.inv.give(d.id, 1, d.ammo || 30, true); }); toast('All ' + ws.length + ' weapons added.', 'DEV'); }, 'acc') + '</div>';
+          ws.forEach(function (d) { o += row(d.name, (d.variant ? 'Custom add-on · ' : 'San Andreas · ') + 'id ' + d.id + (d.illegal ? ' · illegal' : ''), b('Give', function () { giveW(d); })); });
+          if (!ws.length) o += '<p class="em">No weapon list loaded yet.</p>';
+        }
+        else if (tab === 'tp') {
+          var me = pos();
+          o += sec('Where you are') + '<p class="em">' + (me ? 'x ' + me.x.toFixed(1) + '  y ' + me.y.toFixed(1) + '  z ' + me.z.toFixed(1) : 'Not in the world yet') + '</p>';
+          o += '<div class="g">' + b('Up 50 m', function () { var p = pos(); if (p) tp(p.x, p.y, p.z + 50); }) + b('Forward 50 m', function () { var p = pos(); if (!p) return; var a = 0; try { a = sim().player.heading || 0; } catch (e) {} tp(p.x - Math.sin(a) * 50, p.y + Math.cos(a) * 50, p.z + 2); }) + '</div>';
+          o += sec('Coordinates') + '<div class="g">' + num('dvx', 'x') + num('dvy', 'y') + num('dvz', 'z') + b('Go', function () { var x = +val('dvx'), y = +val('dvy'), z = val('dvz') === '' ? 30 : +val('dvz'); if (isFinite(x) && isFinite(y)) { Z.devClose(); tp(x, y, z); } }, 'acc') + '</div>';
+          o += sec('Places');
+          PLACES.forEach(function (p) { o += row(p[0], p[1], b('Go', function () { Z.devClose(); tp(p[2], p[3], p[4]); })); });
+        }
+        else if (tab === 'fly') {
+          o += sec('Fly') + '<div class="g">' + b('Jetpack on (fly)', function () { jet(true); }, 'acc') + b('Jetpack off', function () { jet(false); }) + '</div>';
+          o += '<p class="em">Uses the game\'s own jetpack: Space goes up, Shift goes down, WASD steers.</p>';
+          o += sec('Player') + '<div class="g">' + b('Full health', function () { var p = player(); if (p) { p.health = 100; toast('Health full.', 'DEV'); } }) + b('Full armour', function () { var p = player(); if (p) { p.armour = 100; toast('Armour full.', 'DEV'); } }) +
+            b('Fill hunger + thirst', function () { try { var r = RP.data(); r.needs.hunger = 100; r.needs.thirst = 100; save(); toast('Needs filled.', 'DEV'); } catch (e) {} }) + b('Fix my vehicle', function () { var v = veh(); if (!v) return toast('Get in a vehicle first.', 'DEV'); try { if (v.health != null) v.health = 1000; if (v.car && v.car.health != null) v.car.health = 1000; toast('Vehicle fixed.', 'DEV'); } catch (e) {} }) + '</div>';
+        }
+        else if (tab === 'veh') {
+          o += sec('San Andreas vehicles') + '<div class="g"><input class="in wide" id="dvq" placeholder="Search (name or id)" value="' + h(vq) + '"></div>';
+          var q = vq.toLowerCase(), list = VEH_ALL.filter(function (v) { return !q || v[1].toLowerCase().indexOf(q) >= 0 || String(v[0]) === q || v[2] === q; }).slice(0, 80);
+          list.forEach(function (v) { o += row(v[1], v[2] + ' · ' + v[0], b('Spawn', function () { Z.devClose(); spawn(v[0]); })); });
+          if (!list.length) o += '<p class="em">No match.</p>';
+        }
+        else if (tab === 'glb') {
+          var gl = (Glb.list || []).filter(function (d) { return d.spawnable !== false; });
+          o += sec('Custom .glb vehicles (hard-coded in custom/vehicles.json)');
+          gl.forEach(function (d) { o += row(d.name, (d.category || 'custom') + (d.file ? ' · ' + d.file : ''), b('Spawn & drive', function () { Z.devClose(); Glb.spawn(d); }, 'acc')); });
+          if (!gl.length) o += '<p class="em">No custom vehicles yet. Put the .glb in the custom/ folder of the game repo and add it to custom/vehicles.json, then reinstall. It shows up here.</p>';
+          o += '<p class="em">If you are already in a car, Spawn puts the custom body on that car instead.</p>';
+        }
+        else if (tab === 'world') {
+          var s = sim(), m = s ? s.timeMinutes || 0 : 0;
+          o += sec('Game time: ' + clockStr(m)) + '<div class="g">' + b('Morning (7 AM)', function () { setHour(7); }) + b('Noon', function () { setHour(12); }) + b('Sunset (7 PM)', function () { setHour(19); }) + b('Midnight', function () { setHour(0); }) + '</div>';
+          o += sec('Pick an hour') + '<div class="g"><input class="in wide" id="dvh" type="range" min="0" max="23.5" step="0.5" value="' + (m / 60).toFixed(1) + '"></div>';
+        }
+        else if (tab === 'ui') {
+          o += sec('Works from anywhere');
+          [['Inventory', function () { U.inv && U.inv.open(); }], ['Phone', function () { Phone.open(); }], ['Map', function () { Pause.open('map'); }], ['Pause menu', function () { Pause.open(); }],
+            ['Dealership', function () { L('dealer'); }], ['Mod shop (in a car)', function () { L('shop'); }], ['Gun store', function () { L('gunstore'); }], ['Street gun dealer', function () { L('gunstore street'); }],
+            ['Police CAD / MDT', function () { L('cad'); }], ['Gang menu', function () { L('gang'); }], ['Gang admin', function () { L('gang admin'); }], ['Mechanic', function () { Mech.open(); }],
+            ['Dev spawner (F2)', function () { Menu.open(); }], ['Vehicle adjust (F4)', function () { Adjust.open(); }]
+          ].forEach(function (x) { o += b(x[0], openThen(x[1]), 'tile'); });
+        }
+        return o;
+      }
+      function render() {
+        if (!dp) return;
+        var nav = TABS.map(function (t) { return '<button class="tb' + (t[0] === tab ? ' on' : '') + '" data-t="' + t[0] + '"><i>' + t[2] + '</i>' + t[1] + '</button>'; }).join('');
+        dp.innerHTML = '<div class="hd"><b>DEVELOPER</b><span>Only you can see this. Locks again when the game closes.</span><button class="x" title="Close">\u2715</button></div><div class="bd"><nav>' + nav +
+          '<button class="tb lock" data-lock="1"><i>\u26bf</i>Lock dev tools</button></nav><div class="pn">' + body() + '</div></div>';
+        dp.querySelector('.x').onclick = Z.devClose;
+        dp.querySelectorAll('[data-t]').forEach(function (x) { x.onclick = function () { tab = x.dataset.t; render(); }; });
+        dp.querySelector('[data-lock]').onclick = function () { DEV_UNLOCKED = false; Z.devClose(); toast('Dev tools locked.', 'DEV'); };
+        dp.querySelectorAll('[data-a]').forEach(function (x) { x.onclick = function () { var f = acts[+x.dataset.a]; if (f) f(); }; });
+        var sq = dp.querySelector('#dvq'); if (sq) { sq.oninput = function () { vq = sq.value; var pos0 = sq.selectionStart; render(); var n = dp.querySelector('#dvq'); n.focus(); try { n.setSelectionRange(pos0, pos0); } catch (e) {} }; }
+        var hr = dp.querySelector('#dvh'); if (hr) hr.onchange = function () { setHour(+hr.value); };
+      }
+      Z.devOpen = function () {
+        if (!DEV_UNLOCKED) return;
+        if (dp) return render();
+        if (top && top !== 'dev') { try { if (top === 'phone') Phone.close(); } catch (e) {} }
+        dp = el('div'); dp.id = 'rr72-dev'; document.body.appendChild(dp); top = 'dev'; releasePointer();
+        ['keydown', 'keyup', 'keypress'].forEach(function (t) { dp.addEventListener(t, function (e) { if (e.key === 'Escape' && t === 'keydown') { Z.devClose(); } e.stopPropagation(); }); });
+        dp.addEventListener('wheel', function (e) { e.stopPropagation(); }, { passive: true });
+        render();
+      };
+      Z.devTab = function (t) { tab = t; render(); return dp ? dp.innerHTML : ''; };
+      Z.devClose = function () { if (!dp) return; dp.remove(); dp = null; if (top === 'dev') top = null; setTimeout(capturePointer, 60); };
+      window.addEventListener('keydown', function (e) { if (dp && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); Z.devClose(); } }, true);
+
+      // ---------------- weapon wheel: Q previous, E next ----------------
+      var ww = null, wwT = 0, wIdx = 0;
+      function weaponList() {
+        var I = U.inv, out = [{ label: 'Fists', icon: '\u270a', fists: true, gta: 0 }], seen = {}; if (!I) return out;
+        I.player().forEach(function (e) {
+          var d = I.def(e.id); if (!d || d.type !== 'weapon') return;
+          var k = e.id + ':' + (e.gtaHeld || d.gta); if (seen[k]) return; seen[k] = 1;
+          out.push({ label: d.name, icon: d.icon || '\u2022', e: e, gta: e.gtaHeld || d.gta, custom: !!d.variant, ammo: e.ammo });
+        });
+        return out;
+      }
+      function curIndex(list) {
+        var w = W(), sel = w && w.inv ? w.inv.selected || 0 : 0;
+        if (list[wIdx] && list[wIdx].gta === sel) return wIdx;
+        for (var i = 0; i < list.length; i++) if (list[i].gta === sel) return i;
+        return 0;
+      }
+      function equip(it) {
+        var w = W();
+        if (it.fists) { try { if (w) w.select(0); } catch (e) {} return; }
+        try { U.inv.use(it.e); } catch (e) {}
+        try { if (w && w.inv && w.inv.selected !== it.gta && w.inv.owned && w.inv.owned.has && w.inv.owned.has(it.gta) && !it.custom) w.select(it.gta); } catch (e) {}
+      }
+      function showWheel(list, i) {
+        if (!ww) { ww = el('div'); ww.id = 'rr72-ww'; document.body.appendChild(ww); }
+        var n = list.length, R = 118, out = '';
+        list.forEach(function (it, k) {
+          var a = (k / n) * Math.PI * 2 - Math.PI / 2, x = Math.cos(a) * R, y = Math.sin(a) * R;
+          out += '<div class="s' + (k === i ? ' on' : '') + (it.custom ? ' cu' : '') + '" style="transform:translate(' + x.toFixed(0) + 'px,' + y.toFixed(0) + 'px)"><i>' + h(it.icon) + '</i><span>' + h(it.label) + '</span></div>';
+        });
+        var c = list[i] || list[0];
+        ww.innerHTML = '<div class="ring"></div>' + out + '<div class="c"><b>' + h(c.label) + '</b><small>' + (c.fists ? 'Unarmed' : (c.custom ? 'Custom add-on' : '') + (c.ammo > 1 ? (c.custom ? ' · ' : '') + c.ammo + ' rds' : '')) + '</small><em>Q \u2190  \u2192 E</em></div>';
+        ww.classList.add('on'); clearTimeout(wwT); wwT = setTimeout(function () { ww.classList.remove('on'); }, 1500);
+      }
+      Z.cycle = function (dir) {
+        var list = weaponList(); if (list.length < 2) { toast('You have no weapons. Buy one at a gun store.', 'Weapons'); return false; }
+        var i = (curIndex(list) + dir + list.length) % list.length; wIdx = i; equip(list[i]); if (window.__RR_WICON) window.__RR_WICON(list[i]); else showWheel(list, i); return true;
+      };
+      Z.weaponList = weaponList;
+
+      // ---------------- dashboard + speedometer ----------------
+      var db = null, refs = {}, lastUnit = '', C1 = 2 * Math.PI * 80, C2 = 2 * Math.PI * 92, SW = 0.72; // 260 degree sweep
+      function buildDash(unit) {
+        db = el('div'); db.id = 'rr72-dash';
+        var max = unit === 'KM/H' ? 260 : 160, step = unit === 'KM/H' ? 20 : 20, ticks = '', a0 = 140;
+        for (var v = 0; v <= max; v += step) {
+          var a = (a0 + (v / max) * 260) * Math.PI / 180, x1 = 100 + Math.cos(a) * 70, y1 = 100 + Math.sin(a) * 70, x2 = 100 + Math.cos(a) * 62, y2 = 100 + Math.sin(a) * 62, tx = 100 + Math.cos(a) * 52, ty = 100 + Math.sin(a) * 52;
+          ticks += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" class="tk"/><text x="' + tx.toFixed(1) + '" y="' + (ty + 3).toFixed(1) + '" class="tl">' + v + '</text>';
+        }
+        db.innerHTML = '<svg viewBox="0 0 200 200" class="g"><defs><linearGradient id="rr72g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2f80ed"/><stop offset=".7" stop-color="#56ccf2"/><stop offset="1" stop-color="#ff5a5a"/></linearGradient></defs>' +
+          '<circle cx="100" cy="100" r="80" class="tr" stroke-dasharray="' + (C1 * SW).toFixed(1) + ' ' + C1.toFixed(1) + '"/>' +
+          '<circle cx="100" cy="100" r="80" class="sp" stroke="url(#rr72g)" stroke-dasharray="0 ' + C1.toFixed(1) + '"/>' +
+          '<circle cx="100" cy="100" r="92" class="tr2" stroke-dasharray="' + (C2 * SW).toFixed(1) + ' ' + C2.toFixed(1) + '"/>' +
+          '<circle cx="100" cy="100" r="92" class="rp" stroke-dasharray="0 ' + C2.toFixed(1) + '"/>' + ticks + '</svg>' +
+          '<div class="mid"><b class="v">0</b><i class="u">' + unit + '</i><span class="gr">N</span></div>' +
+          '<div class="lo"><div class="br"><i>\u26fd</i><div class="bar f"><div></div></div><em class="fp">100%</em></div><div class="br"><i>\ud83d\udd27</i><div class="bar e"><div></div></div><em class="ep">100%</em></div>' +
+          '<div class="ics"><span class="ic eng" title="Engine">ENG</span><span class="ic low" title="Low fuel">FUEL</span><span class="ic dmg" title="Damage">DMG</span><span class="ic rf" title="Refuelling">PUMP</span></div><div class="nm"></div></div>';
+        document.body.appendChild(db);
+        ['v', 'u', 'gr', 'fp', 'ep', 'nm'].forEach(function (k) { refs[k] = db.querySelector('.' + k); });
+        refs.sp = db.querySelector('.sp'); refs.rp = db.querySelector('.rp'); refs.f = db.querySelector('.bar.f div'); refs.e = db.querySelector('.bar.e div');
+        refs.eng = db.querySelector('.ic.eng'); refs.low = db.querySelector('.ic.low'); refs.dmg = db.querySelector('.ic.dmg'); refs.rf = db.querySelector('.ic.rf');
+        refs.max = max; lastUnit = unit;
+      }
+      Z.dash = function (d) {
+        if (!d) { if (db) db.style.display = 'none'; return; }
+        if (!db || lastUnit !== d.unit) { if (db) db.remove(); buildDash(d.unit); }
+        db.style.display = '';
+        var fr = Math.max(0, Math.min(1, d.spd / refs.max));
+        refs.sp.setAttribute('stroke-dasharray', (C1 * SW * fr).toFixed(1) + ' ' + C1.toFixed(1));
+        refs.rp.setAttribute('stroke-dasharray', (C2 * SW * Math.max(0, Math.min(1, d.rpm))).toFixed(1) + ' ' + C2.toFixed(1));
+        refs.rp.classList.toggle('red', d.rpm > 0.85);
+        refs.v.textContent = Math.round(d.spd); refs.gr.textContent = d.gear;
+        refs.f.style.width = Math.round(d.fuel * 100) + '%'; refs.fp.textContent = Math.round(d.fuel * 100) + '%';
+        refs.e.style.width = Math.round(d.eng * 100) + '%'; refs.ep.textContent = Math.round(d.eng * 100) + '%';
+        refs.f.parentNode.classList.toggle('warn', d.fuel < 0.15); refs.e.parentNode.classList.toggle('warn', d.eng < 0.4);
+        refs.eng.classList.toggle('on', d.engOn); refs.low.classList.toggle('on', d.fuel < 0.12); refs.dmg.classList.toggle('on', d.eng < 0.4); refs.rf.classList.toggle('on', !!d.filling);
+        refs.nm.textContent = d.name || '';
+      };
+
+      Z.start = function () {
+        U.rp = RP;
+        U.devPanel = { open: Z.devOpen, close: Z.devClose, tab: Z.devTab };
+        U.weapons = { cycle: Z.cycle, list: weaponList, equip: equip };
+        window.addEventListener('keydown', function (e) {
+          if (window.__RR_V73KEYS || (e.code !== 'KeyQ' && e.code !== 'KeyE') || e.repeat || e.ctrlKey || e.altKey || e.metaKey || typing(e) || top != null) return;
+          if (!ready() || !started() || veh()) return;
+          if (Z.cycle(e.code === 'KeyE' ? 1 : -1)) { e.preventDefault(); e.stopImmediatePropagation(); }
+        }, true);
+      };
+      return Z;
+    })();
+    // ======================================================================
+    // v7.3: simpler controls (Tab tap = inventory, Tab hold = weapon wheel, mouse wheel = weapons,
+    // Q = holster), small weapon icon instead of the wheel, Controls page in the pause menu,
+    // non-blocking terrain (safety ground), smoother mouse look, memory clean-up, jail fix,
+    // street economy (turf raids, reputation, supplier stock, evidence)
+    // ======================================================================
+    var V73 = (function () {
+      var Z = {};
+      function h(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+      function W() { return window.__RR_WEAPONS || null; }
+      function busy() { return top != null || !!U._ui; }
+      function now() { return Date.now(); }
+      window.__RR_V73KEYS = true;
+
+      // ---------------- the one keybind list (pause menu Controls tab, /keys) ----------------
+      var KEYS = [
+        ['On foot', [
+          ['W A S D', 'Move'], ['Mouse', 'Look around'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['C', 'Crouch'],
+          ['Left click', 'Shoot / punch'], ['Right click (hold)', 'Aim (third person). First person aims by itself when a gun is out'],
+          ['Mouse wheel', 'Next / previous weapon (small icon, bottom right)'], ['Q', 'Put weapon away / take it back out'],
+          ['Tab (tap)', 'Inventory'], ['Tab (hold)', 'Weapon wheel: move the mouse or scroll to pick, let go to equip'],
+          ['E', 'Interact: people, shops, doors, jobs'], ['F', 'Get in / out of a vehicle'], ['R', 'Action (answer phone, mission action)'],
+          ['V', 'Camera view (close, medium, far, first person)'], ['L', 'Flashlight / weapon light'], ['Y / N', 'Yes / No in conversations']
+        ]],
+        ['In a vehicle', [
+          ['W / S', 'Accelerate / brake and reverse'], ['A / D', 'Steer'], ['Space', 'Handbrake'], ['F', 'Get out'],
+          ['Left click', 'Drive-by / vehicle weapon / nitro'], ['H', 'Horn'], ['Q / E', 'Look left / right'], ['Middle mouse', 'Look behind'],
+          ['V', 'Camera view'], ['N', 'Next radio station'], ['G', 'Pull a car over (police, on duty)']
+        ]],
+        ['Menus and apps', [
+          ['Esc', 'Pause menu (Controls tab shows this list) / close the open window'], ['T or /', 'Chat (type /help)'], ['P', 'Phone'],
+          ['Hold Alt', 'Character wheel'], ['F6', 'Police terminal (on duty)'], ['F9', 'Coordinates on / off']
+        ]]
+      ];
+      Z.keys = KEYS;
+      window.__RR_KEYS = function () { var out = []; KEYS.forEach(function (g) { g[1].forEach(function (k) { out.push({ group: g[0], key: k[0], what: k[1] }); }); }); return out; };
+
+      // ---------------- small weapon icon (replaces the wheel on quick switches) ----------------
+      var wi = null, wiT = 0, lastSel = null, lastGun = 0;
+      function icon(it) {
+        if (!it) return;
+        if (!wi) { wi = el('div'); wi.id = 'rr73-wi'; document.body.appendChild(wi); }
+        wi.innerHTML = '<i>' + h(it.icon || '\u2022') + '</i><span><b>' + h(it.label || 'Fists') + '</b>' + (it.fists ? '' : (it.ammo > 1 ? '<small>' + it.ammo + ' rds</small>' : '')) + '</span>';
+        wi.classList.add('on'); clearTimeout(wiT); wiT = setTimeout(function () { if (wi) wi.classList.remove('on'); }, 1300);
+      }
+      window.__RR_WICON = icon;
+      function list() { try { return U.weapons && U.weapons.list ? U.weapons.list() : [{ label: 'Fists', icon: '\u270a', fists: true, gta: 0 }]; } catch (e) { return [{ label: 'Fists', icon: '\u270a', fists: true, gta: 0 }]; } }
+      function selNow() { var w = W(); return w && w.inv ? +w.inv.selected || 0 : 0; }
+      function itemFor(sel) { var L = list(); for (var i = 0; i < L.length; i++) if (L[i].gta === sel) return L[i]; return sel ? { label: 'Weapon', icon: '\u2022', gta: sel } : L[0]; }
+      function watchSel() { var s = selNow(); if (lastSel !== null && s !== lastSel && top == null) icon(itemFor(s)); if (s) lastGun = s; lastSel = s; }
+      function cycle(d) { if (U.weapons && U.weapons.cycle) return U.weapons.cycle(d); return false; }
+      function holster() {
+        var w = W(); if (!w) return;
+        var s = selNow();
+        if (s) { lastGun = s; try { w.select(0); } catch (e) {} icon(itemFor(0)); }
+        else if (lastGun) { var it = itemFor(lastGun); try { if (U.weapons.equip && it.e) U.weapons.equip(it); else w.select(lastGun); } catch (e) {} icon(it); }
+        else toast('No weapon to take out.', 'Weapons');
+      }
+
+      // ---------------- Tab: tap = inventory, hold = weapon wheel ----------------
+      var tabDown = 0, tabTimer = 0, wheelOn = false, wl = [], wsel = 0, mx = 0, my = 0, ww = null;
+      function drawWheel() {
+        if (!ww) { ww = el('div'); ww.id = 'rr73-ww'; document.body.appendChild(ww); }
+        var n = wl.length, R = 130, out = '';
+        wl.forEach(function (it, k) {
+          var a = (k / n) * Math.PI * 2 - Math.PI / 2, x = Math.cos(a) * R, y = Math.sin(a) * R;
+          out += '<div class="s' + (k === wsel ? ' on' : '') + '" style="transform:translate(' + x.toFixed(0) + 'px,' + y.toFixed(0) + 'px)"><i>' + h(it.icon) + '</i><span>' + h(it.label) + '</span></div>';
+        });
+        var c = wl[wsel] || wl[0];
+        ww.innerHTML = '<div class="ring"></div>' + out + '<div class="c"><b>' + h(c.label) + '</b><small>' + (c.fists ? 'Unarmed' : (c.ammo > 1 ? c.ammo + ' rds' : '')) + '</small><em>Move the mouse or scroll, let go of Tab</em></div>';
+        ww.classList.add('on');
+      }
+      function openWheel() {
+        wl = list(); if (wl.length < 2) { toast('You have no weapons. Buy one at a gun store.', 'Weapons'); return; }
+        var s = selNow(); wsel = 0; for (var i = 0; i < wl.length; i++) if (wl[i].gta === s) wsel = i;
+        mx = my = 0; wheelOn = true; top = 'wheel73'; drawWheel();
+      }
+      function closeWheel(equipIt) {
+        if (!wheelOn) return; wheelOn = false; if (top === 'wheel73') top = null;
+        if (ww) ww.classList.remove('on');
+        var it = wl[wsel]; if (!equipIt || !it) return;
+        try { if (it.fists) { var w = W(); if (w) w.select(0); } else if (U.weapons.equip) U.weapons.equip(it); } catch (e) {}
+        icon(it);
+      }
+      Z.wheel = { open: openWheel, close: closeWheel, on: function () { return wheelOn; } };
+      window.addEventListener('keydown', function (e) {
+        if (e.code !== 'Tab') return;
+        if (typing(e)) return;
+        if (busy() && !wheelOn) return; // an open window handles Tab itself (inventory closes on Tab)
+        if (!ready() || !started()) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (e.repeat || tabDown) return;
+        tabDown = performance.now();
+        clearTimeout(tabTimer);
+        tabTimer = setTimeout(function () { if (tabDown && !veh()) openWheel(); }, 230);
+      }, true);
+      window.addEventListener('keyup', function (e) {
+        if (e.code !== 'Tab' || !tabDown) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        var held = performance.now() - tabDown; tabDown = 0; clearTimeout(tabTimer);
+        if (wheelOn) { closeWheel(true); return; }
+        if (held < 230 && !busy()) { try { if (U.inv && U.inv.open) U.inv.open(); } catch (er) {} }
+      }, true);
+      window.addEventListener('blur', function () { tabDown = 0; clearTimeout(tabTimer); closeWheel(false); });
+      // while the wheel is open the mouse picks a slot and the camera stays still
+      window.addEventListener('mousemove', function (e) {
+        if (!wheelOn) return;
+        e.stopImmediatePropagation(); e.stopPropagation();
+        mx += e.movementX || 0; my += e.movementY || 0; var d = Math.hypot(mx, my);
+        if (d > 40) {
+          if (d > 160) { mx *= 160 / d; my *= 160 / d; }
+          var a = Math.atan2(my, mx) + Math.PI / 2; if (a < 0) a += Math.PI * 2;
+          var k = Math.round(a / (Math.PI * 2) * wl.length) % wl.length; if (k !== wsel) { wsel = k; drawWheel(); }
+        }
+      }, true);
+      window.addEventListener('mousedown', function (e) { if (wheelOn) { e.stopImmediatePropagation(); e.stopPropagation(); e.preventDefault(); } }, true);
+
+      // ---------------- mouse wheel switches weapons, Q holsters; E is only for interacting ----------------
+      window.addEventListener('wheel', function (e) {
+        if (!ready() || !started() || !e.deltaY) return;
+        if (wheelOn) { e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation(); wsel = (wsel + (e.deltaY > 0 ? 1 : -1) + wl.length) % wl.length; drawWheel(); return; }
+        if (busy() || veh()) return;
+        var cv = e.target; if (!cv || cv.tagName !== 'CANVAS') return;
+        e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
+        var t = performance.now(); if (t - (Z.wt || 0) < 120) return; Z.wt = t;
+        cycle(e.deltaY > 0 ? 1 : -1);
+      }, { capture: true, passive: false });
+      window.addEventListener('keydown', function (e) {
+        if (e.code !== 'KeyQ' || e.repeat || e.ctrlKey || e.altKey || e.metaKey || typing(e) || busy()) return;
+        if (!ready() || !started() || veh()) return;
+        e.preventDefault(); e.stopImmediatePropagation(); holster();
+      }, true);
+      // Ctrl does nothing in game any more (no punching or shooting on Ctrl)
+      function noCtrl(e) { if ((e.code === 'ControlLeft' || e.code === 'ControlRight') && !typing(e) && !busy()) { e.stopImmediatePropagation(); } }
+      window.addEventListener('keydown', noCtrl, true); window.addEventListener('keyup', noCtrl, true);
+
+      // ---------------- smoother mouse look ----------------
+      // Chrome on ChromeOS / Linux sometimes reports one huge mouse jump while the pointer is locked, which throws
+      // the camera back. Ask for raw (unaccelerated) movement and drop impossible jumps.
+      try {
+        var rpl = Element.prototype.requestPointerLock;
+        if (rpl && !rpl.__rr73) {
+          var wrapped = function () {
+            var self = this, a = arguments;
+            try {
+              var p = rpl.call(self, { unadjustedMovement: true });
+              if (p && p.catch) return p.catch(function () { return rpl.apply(self, a); });
+              return p;
+            } catch (e) { return rpl.apply(self, a); }
+          };
+          wrapped.__rr73 = true; Element.prototype.requestPointerLock = wrapped;
+        }
+      } catch (e) {}
+      var lastMove = 0;
+      window.addEventListener('mousemove', function (e) {
+        if (!document.pointerLockElement) return;
+        var dx = Math.abs(e.movementX || 0), dy = Math.abs(e.movementY || 0), t = e.timeStamp || performance.now(), gap = t - lastMove; lastMove = t;
+        // a real flick is spread over many events; a single jump of hundreds of pixels right after another event is the bug
+        if ((dx > 280 || dy > 220) && gap < 40) { e.stopImmediatePropagation(); e.stopPropagation(); }
+      }, true);
+
+      // ---------------- terrain: never pause, stand on a safety ground until the real one arrives ----------------
+      var safe = null, safeY = null, waitSince = 0, lastGroundY = null, lastGroundT = 0;
+      function R() { var g = G(); return (g && g.RAPIER) || null; }
+      function world() { var s = sim(); return s && s.world; }
+      function body() { var v = veh(); try { if (v && v.car && v.car.body && v.car.body.translation) return v.car.body; if (v && v.body && v.body.translation) return v.body; } catch (e) {} return null; }
+      function centre() { var b = body(); if (b) { var t = b.translation(); return { x: t.x, y: t.y, z: t.z, car: true }; } var p = player(); return p ? { x: p.position.x, y: p.position.y, z: p.position.z, car: false } : null; }
+      function addSafe(c) {
+        var Rp = R(), w = world(); if (!Rp || !w || !c) return false;
+        var top0 = lastGroundY != null && now() - lastGroundT < 4000 ? lastGroundY : (c.car ? c.y - 0.75 : c.y);
+        try {
+          var rb = w.createRigidBody(Rp.RigidBodyDesc.fixed().setTranslation(c.x, top0 - 0.5, c.z));
+          var col = w.createCollider(Rp.ColliderDesc.cuboid(220, 0.5, 220).setFriction(1.0), rb);
+          safe = { rb: rb, col: col, x: c.x, z: c.z }; safeY = top0; return true;
+        } catch (e) { log('v7.3 safety ground: ' + e.message); return false; }
+      }
+      function dropSafe() { if (!safe) return; try { world().removeRigidBody(safe.rb); } catch (e) {} safe = null; safeY = null; }
+      function moveSafe(c) { if (!safe || !c) return; if (Math.hypot(c.x - safe.x, c.z - safe.z) > 120) { try { safe.rb.setTranslation({ x: c.x, y: safeY - 0.5, z: c.z }, true); safe.x = c.x; safe.z = c.z; } catch (e) {} } }
+      Z.terrainTick = function () {
+        armNoPause(); var c = centre(); if (!c) return;
+        var waiting = !!window.__RR_TERRAIN_WAIT;
+        if (!waiting) {
+          var p = player(); if (p && p.grounded && !veh()) { lastGroundY = p.position.y; lastGroundT = now(); }
+          else if (c.car) { lastGroundY = c.y - 0.75; lastGroundT = now(); }
+          if (safe && now() - waitSince > 1500) dropSafe();
+          return;
+        }
+        if (!safe) { waitSince = now(); if (!addSafe(c)) { window.__RR_NOPAUSE = false; return; } }
+        waitSince = now(); moveSafe(c);
+      };
+      // the engine calls this the moment it would have paused for terrain (installer engine patch)
+      window.__RR_ONTERRAIN = function (on) { try { if (on && !safe) { waitSince = now(); if (!addSafe(centre())) window.__RR_NOPAUSE = false; } } catch (e) { window.__RR_NOPAUSE = false; } };
+      function armNoPause() { if (window.__RR_NOPAUSE === false && Z.noPauseOff) return; window.__RR_NOPAUSE = !!(R() && world() && opt('rrNoTerrainPause', true) !== false); }
+      // a world chunk that fails to download is asked for again quietly instead of failing the terrain window
+      try {
+        var of = window.fetch;
+        if (of && !of.__rr73) {
+          var nf = function (input, init) {
+            var u = typeof input === 'string' ? input : (input && input.url) || '';
+            if (u.indexOf('/play/world/') < 0) return of.apply(this, arguments);
+            var self = this, args = arguments, sig = init && init.signal, n = 0;
+            return new Promise(function (res, rej) {
+              (function go() {
+                of.apply(self, args).then(function (r) {
+                  if ((r.status >= 500 || r.status === 408 || r.status === 429) && n < 6 && !(sig && sig.aborted)) { n++; setTimeout(go, 250 * n); return; }
+                  res(r);
+                }, function (err) {
+                  if (sig && sig.aborted) return rej(err);
+                  if (n < 6) { n++; setTimeout(go, 250 * n); return; }
+                  rej(err);
+                });
+              })();
+            });
+          };
+          nf.__rr73 = true; window.fetch = nf;
+        }
+      } catch (e) {}
+
+      // ---------------- memory: free GPU objects the overlay removes, trim caches every minute ----------------
+      function trim() {
+        try { var T = X() && X().THREE; if (T && T.Cache) T.Cache.clear(); } catch (e) {}
+        try { var rr = X() && X().render, rd = rr && rr.renderer; if (rd && rd.renderLists && rd.renderLists.dispose && top == null) rd.renderLists.dispose(); } catch (e) {}
+      }
+      Z.mem = function () {
+        var m = performance.memory, rr = X() && X().render, rd = rr && rr.renderer, inf = rd && rd.info && rd.info.memory;
+        return (m ? 'JS heap ' + Math.round(m.usedJSHeapSize / 1048576) + ' MB of ' + Math.round(m.jsHeapSizeLimit / 1048576) + ' MB' : 'JS heap: not reported by this browser') +
+          (inf ? '\nGPU: ' + inf.geometries + ' geometries, ' + inf.textures + ' textures' : '');
+      };
+
+      // ---------------- street economy (v6.4 + v6.5 offline) ----------------
+      var SD = function () { var s = opt('rrStreet', null); if (!s || s.v !== 1) s = { v: 1, stock: {}, ev: [], heat: 0, repDay: null, raid: null, nextRaid: 0 }; return s; };
+      var sst = SD();
+      function ssave() { store.rrStreet = sst; save(); }
+      var STOCK_MAX = 40, RESTOCK_MIN = 10, RESTOCK_N = 8;
+      function skey(n, p) { return (n && n.id || 'sup') + ':' + (p.item || p.name); }
+      function restock(k) { var s = sst.stock[k]; if (!s) s = sst.stock[k] = { n: STOCK_MAX, t: now() }; var steps = Math.floor((now() - s.t) / (RESTOCK_MIN * 60000)); if (steps > 0) { s.n = Math.min(STOCK_MAX, s.n + steps * RESTOCK_N); s.t += steps * RESTOCK_MIN * 60000; } return s; }
+      function gang() { try { return U.gangs && U.gangs.mine ? U.gangs.mine() : null; } catch (e) { return null; } }
+      function turfHere() { var me = pos(); if (!me || !U.gangs || !U.gangs.at) return null; var t = U.gangs.at(me.x, me.y); return t ? { t: t, s: U.gangs.tstate(t) } : null; }
+      var Street = {
+        left: function (n, p) { return restock(skey(n, p)).n; },
+        took: function (n, p, k) { var s = restock(skey(n, p)); s.n = Math.max(0, s.n - k); ssave(); },
+        sale: function (n, p, k, tot) {
+          var o = gang(), here = turfHere(), mult = 1, why = '';
+          if (here && o && here.s.owner === o.id) { mult = 1.15; why = 'your turf'; }
+          else if (here && here.s.owner) { mult = 0.85; why = 'rival turf'; sst.heat = Math.min(100, sst.heat + 4); }
+          if (o) {
+            var d = new Date().toISOString().slice(0, 10); if (!sst.repDay || sst.repDay.d !== d) sst.repDay = { d: d, n: 0 };
+            var add = Math.min(k, 30 - sst.repDay.n); if (add > 0) { o.rep = (o.rep || 0) + add; sst.repDay.n += add; try { U.gangs.db.save(); } catch (e) {} }
+          }
+          sst.heat = Math.min(100, sst.heat + k);
+          if (Math.random() < 0.05 + sst.heat / 400) { sst.ev.unshift({ t: now(), what: k + ' x ' + (p.name || p.item) + ' sold', where: here ? here.t.name : 'San Andreas' }); if (sst.ev.length > 30) sst.ev.length = 30; toast('Someone filmed that deal. The police have new evidence on you.', 'Street'); }
+          ssave(); var out = Math.round(tot * mult);
+          if (why) setTimeout(function () { toast((mult > 1 ? '+15% on ' : '-15% on ') + why + '.', 'Street'); }, 600);
+          return out;
+        },
+        evidence: function () { return sst.ev.slice(); },
+        heat: function () { return sst.heat; }
+      };
+      window.__RR_STREET = Street;
+      Z.street = Street;
+      // turf raids: a rival tries to take one of your territories; be there for 60 s to hold it
+      function streetTick() {
+        sst.heat = Math.max(0, sst.heat - 0.05); // cools down about 3 points a minute (tick is 1 s)
+        var o = gang(); if (!o || !U.gangs || !U.gangs.owned) return;
+        var mine = U.gangs.owned(o.id); if (!mine.length) { sst.raid = null; return; }
+        var t = now();
+        if (!sst.raid) {
+          if (!sst.nextRaid) sst.nextRaid = t + (15 + Math.random() * 15) * 60000;
+          if (t < sst.nextRaid) return;
+          var tr = mine[Math.floor(Math.random() * mine.length)];
+          sst.raid = { id: tr.id, name: tr.name, until: t + 5 * 60000, held: 0 }; sst.nextRaid = 0;
+          var st0 = U.gangs.state(); st0.terr[tr.id] = Object.assign({}, st0.terr[tr.id] || {}, { owner: o.id, status: 'contested' }); try { U.gangs.rebuild(); U.gangs.db.save(); } catch (e) {}
+          toast('A rival crew is moving on ' + tr.name + '. Get there within 5 minutes and hold it for 60 seconds.', 'Turf war'); ssave(); return;
+        }
+        var r = sst.raid, here = turfHere(), st = U.gangs.state();
+        if (here && here.t.id === r.id) { r.held += 1; if (r.held % 15 === 0 && r.held < 60) toast('Holding ' + r.name + ': ' + (60 - r.held) + ' s left.', 'Turf war'); }
+        if (r.held >= 60) {
+          st.terr[r.id] = Object.assign({}, st.terr[r.id] || {}, { owner: o.id, status: 'player' }); o.rep = (o.rep || 0) + 15; sst.raid = null;
+          try { U.gangs.rebuild(); U.gangs.db.save(); } catch (e) {} toast('You held ' + r.name + '. +15 reputation.', 'Turf war'); ssave(); return;
+        }
+        if (t > r.until) {
+          st.terr[r.id] = Object.assign({}, st.terr[r.id] || {}, { prev: o.id, owner: null, status: 'unclaimed' }); o.rep = Math.max(0, (o.rep || 0) - 20); sst.raid = null;
+          try { U.gangs.rebuild(); U.gangs.db.save(); } catch (e) {} toast('You lost ' + r.name + '. -20 reputation. Claim it back from the gang menu.', 'Turf war'); ssave();
+        }
+      }
+      Z.streetCmd = function (p) {
+        var a = p[1];
+        if (a === 'evidence') { var E = sst.ev; return E.length ? E.map(function (x) { return new Date(x.t).toLocaleString() + ' · ' + x.where + ' · ' + x.what; }).join('\n') : 'No evidence on you.'; }
+        var o = gang();
+        return 'Street heat ' + Math.round(sst.heat) + '/100 · evidence on file: ' + sst.ev.length + (o ? ' · gang reputation ' + (o.rep || 0) : ' · not in a gang') +
+          (sst.raid ? '\nTurf war at ' + sst.raid.name + ': ' + Math.max(0, Math.ceil((sst.raid.until - now()) / 60000)) + ' min left, held ' + sst.raid.held + '/60 s' : '') +
+          '\nstreet evidence | sales on your turf pay 15% more, on rival turf 15% less | suppliers restock ' + RESTOCK_N + ' every ' + RESTOCK_MIN + ' min';
+      };
+
+      Z.start = function () {
+        U.v73 = Z;
+        css('rr73-css', [
+          '#rr73-wi{position:fixed;right:28px;bottom:210px;z-index:9600;display:flex;align-items:center;gap:10px;padding:8px 14px 8px 10px;border-radius:12px;background:rgba(12,16,24,.72);border:1px solid rgba(86,204,242,.35);color:#fff;font:600 13px Inter,system-ui,sans-serif;opacity:0;transform:translateY(6px);transition:opacity .15s,transform .15s;pointer-events:none}',
+          '#rr73-wi.on{opacity:1;transform:none}#rr73-wi i{font-style:normal;font-size:24px}#rr73-wi small{display:block;color:#9aa4b2;font-size:11px;font-weight:500}',
+          '#rr73-ww{position:fixed;left:50%;top:50%;width:0;height:0;z-index:9600;pointer-events:none;opacity:0;transition:opacity .12s}#rr73-ww.on{opacity:1}',
+          '#rr73-ww .ring{position:absolute;left:-180px;top:-180px;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(10,12,16,.3) 32%,rgba(10,12,16,.82) 33%,rgba(10,12,16,.82) 66%,rgba(10,12,16,0) 67%)}',
+          '#rr73-ww .s{position:absolute;left:-38px;top:-38px;width:76px;height:76px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(30,34,42,.9);border:2px solid rgba(255,255,255,.12);color:#cfd6e2;font:600 9px Inter,system-ui,sans-serif;text-align:center}',
+          '#rr73-ww .s i{font-style:normal;font-size:24px}#rr73-ww .s span{max-width:66px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
+          '#rr73-ww .s.on{background:#2f80ed;border-color:#fff;color:#fff;box-shadow:0 0 18px rgba(47,128,237,.8)}',
+          '#rr73-ww .c{position:absolute;left:-80px;top:-34px;width:160px;text-align:center;color:#fff;font:700 15px Inter,system-ui,sans-serif}#rr73-ww .c small{display:block;color:#9aa4b2;font-size:11px;font-weight:500;margin-top:3px}#rr73-ww .c em{display:block;font-style:normal;color:#6f7a8a;font-size:10px;margin-top:6px}',
+          '#rrv-pause .keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;margin-top:10px}#rrv-pause .keys kbd{justify-self:start}'
+        ].join('\n'));
+        setInterval(function () { try { if (ready()) watchSel(); } catch (e) {} try { if (ready() && started()) Z.terrainTick(); } catch (e) { if (!Z.terr) { Z.terr = 1; log('v7.3 terrain: ' + e.message); } } }, 100);
+        setInterval(function () { try { if (ready() && started()) streetTick(); } catch (e) { if (!Z.serr) { Z.serr = 1; log('v7.3 street: ' + e.message); } } }, 1000);
+        setInterval(trim, 60000);
+      };
+      return Z;
+    })();
     return { start: start, spawn: spawn, ped: ped, tp: tp, pos: pos, money: getMoney, ready: ready, giveMillion: giveMillion, cmd: cmd, help: HELP5 + V6.help, menu: Menu };
   })();
 
   // =====================================================================
   // BOOT
   // =====================================================================
+  // v7.0 theme: one dark look for every window, kept last in <head> so it wins
+  function themeV7() {
+    var s = document.getElementById('rr70-theme');
+    if (s) { document.head.appendChild(s); return; }
+    css('rr70-theme', [
+      ':root{--rr-bg:#0f1115;--rr-panel:#15181e;--rr-card:#1c2027;--rr-card2:#232831;--rr-line:rgba(255,255,255,.07);--rr-text:#e9ecf1;--rr-mute:#8c93a0;--rr-acc:#2f80ed;--rr-acc2:rgba(47,128,237,.16);--rr-ok:#3ecf6e;--rr-bad:#e5484d;--rr-font:"Inter","Roboto","Segoe UI",system-ui,Arial,sans-serif}',
+      '#rrc-chat{position:fixed;left:22px;top:52px;width:min(520px,44vw);z-index:99993;font:500 14px/1.4 var(--rr-font);color:var(--rr-text);pointer-events:none}',
+      '#rrc-chat .msgs{max-height:34vh;overflow-y:auto;display:flex;flex-direction:column;gap:3px;padding-right:4px;scrollbar-width:none;opacity:0;transition:opacity .5s}',
+      '#rrc-chat .msgs::-webkit-scrollbar{display:none}',
+      '#rrc-chat.live .msgs,#rrc-chat.on .msgs{opacity:1}',
+      '#rrc-chat.on .msgs{pointer-events:auto}',
+      '#rrc-chat .m{align-self:flex-start;max-width:100%;padding:6px 11px;border-radius:9px;background:rgba(15,17,21,.72);text-shadow:0 1px 2px rgba(0,0,0,.6);word-wrap:break-word;white-space:pre-wrap}',
+      '#rrc-chat .m b{display:inline-block;margin-right:8px;padding:1px 7px;border-radius:6px;font:700 11px/1.6 var(--rr-font);letter-spacing:.04em;background:var(--rr-acc2);color:#7fb2ff}',
+      '#rrc-chat .m.say b{background:rgba(255,255,255,.1);color:#fff}',
+      '#rrc-chat .m.info b{background:var(--rr-acc);color:#fff}',
+      '#rrc-chat .m.err b{background:rgba(229,72,77,.2);color:#ff8a8d}',
+      '#rrc-chat .m.ooc b{background:rgba(255,255,255,.08);color:#aab}',
+      '#rrc-chat .m.me{color:#d6a5ff}#rrc-chat .m.do{color:#ffd27a}',
+      '#rrc-chat .m.sys{color:#c9ced8}',
+      '#rrc-chat .m.help{background:rgba(15,17,21,.6)}#rrc-chat .m.help b{background:transparent;color:#7fb2ff;padding:0;font-size:13px;letter-spacing:0}',
+      '#rrc-chat .bar{display:none;margin-top:8px;background:rgba(15,17,21,.9);border:1px solid var(--rr-line);border-left:3px solid var(--rr-acc);border-radius:10px;padding:2px 4px;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,.45)}',
+      '#rrc-chat.on .bar{display:block}',
+      '#rrc-chat input{width:100%;box-sizing:border-box;background:transparent;border:0;outline:0;color:#fff;font:500 14px var(--rr-font);padding:9px 8px}',
+      '#rrc-chat input::placeholder{color:var(--rr-mute)}',
+      '#rrc-chat .sug{display:none;margin-top:6px;background:rgba(15,17,21,.94);border:1px solid var(--rr-line);border-radius:10px;padding:4px;pointer-events:auto}',
+      '#rrc-chat .sug .s{padding:6px 9px;border-radius:7px}#rrc-chat .sug .s:first-child{background:var(--rr-acc2)}',
+      '#rrc-chat .sug b{color:#fff}#rrc-chat .sug i{color:var(--rr-mute);font-style:normal}#rrc-chat .sug small{display:block;color:var(--rr-mute);font-size:12px}',
+      '#rrv-term{display:none!important}',
+      '#rrv-pause,#rrv-phone,#rrv-feed,#rrv-fps,#rr5-menu,#rr5-dash,#rr6-deal,#rr6-mech,#rr6-order,#rr6-prompt,#rr6-task,#rr62-store,#rr7-cad,#rr7-dlg,#rr7-form,#rr7-menu,#rr7-prompt,#rr8-inv,#rr9-book{font-family:var(--rr-font)!important}',
+      '#rrv-pause{background:linear-gradient(180deg,rgba(9,11,15,.9),rgba(9,11,15,.96))!important}',
+      '#rrv-pause .ttl{font:800 38px var(--rr-font)!important;letter-spacing:-.5px!important;text-shadow:none!important}',
+      '#rrv-pause .info .cash{color:var(--rr-ok)!important}',
+      '#rrv-pause .tabs{gap:6px!important;background:var(--rr-panel);padding:6px;border-radius:12px;border:1px solid var(--rr-line)}',
+      '#rrv-pause .tab{background:transparent!important;border-top:0!important;border-radius:8px;font-size:13px!important;color:var(--rr-mute)}',
+      '#rrv-pause .tab:hover{background:var(--rr-card)!important;color:#fff}',
+      '#rrv-pause .tab.on{background:var(--rr-acc)!important;color:#fff!important}',
+      '#rrv-pause .body{gap:10px!important}',
+      '#rrv-pause .list,#rrv-pause .pane{background:var(--rr-panel)!important;border:1px solid var(--rr-line);border-radius:14px;padding:6px}',
+      '#rrv-pause .pane{padding:22px 26px!important}',
+      '#rrv-pause .row{background:transparent!important;border-bottom:0!important;border-radius:8px;margin:2px 0;font-size:14px!important}',
+      '#rrv-pause .row:hover{background:var(--rr-card)!important}',
+      '#rrv-pause .row.on{background:var(--rr-acc)!important;color:#fff!important}',
+      '#rrv-pause .pane h2{font-size:22px!important;text-transform:none!important}',
+      '#rrv-pause .pane p{color:#b8bec9}',
+      '#rrv-pause .bar{border-radius:5px;overflow:hidden}#rrv-pause .bar i{background:var(--rr-acc)!important}',
+      '#rrv-pause .help kbd{background:var(--rr-card2)!important;color:#fff!important;border:1px solid var(--rr-line)}',
+      '#rrv-feed .n{background:rgba(21,24,30,.94)!important;border-left:3px solid var(--rr-acc)!important;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.35)}',
+      '#rrv-feed b{color:#7fb2ff}',
+      '#rrv-fps{border-radius:6px;background:rgba(15,17,21,.75)!important}',
+      '#rrv-phone .frame{background:linear-gradient(145deg,#2a2e35,#0d0f12)!important}',
+      '#rrv-phone .scr{--wall:linear-gradient(165deg,#18202d,#0d1015)}',
+      '#rrv-phone .ic{border-radius:16px!important}',
+      '#rrv-phone .li{border-bottom:1px solid var(--rr-line)!important}',
+      '#rrv-phone .li.sel{background:var(--rr-acc)!important;color:#fff!important}',
+      '#rrv-phone .app.sel .ic{box-shadow:0 0 0 3px var(--rr-acc)!important}',
+      '#rr5-dash{background:rgba(15,17,21,.82)!important;border:1px solid var(--rr-line);border-left:3px solid var(--rr-acc)!important;border-radius:14px!important}',
+      '#rr8-inv{background:var(--rr-bg)!important;border:1px solid var(--rr-line)!important;border-radius:16px!important;box-shadow:0 20px 60px rgba(0,0,0,.6)!important;padding:18px!important}',
+      '#rr8-inv .hd small{color:var(--rr-acc)!important}',
+      '#rr8-inv .it{background:var(--rr-card)!important;border:1px solid var(--rr-line);border-radius:10px!important;padding:9px 10px!important}',
+      '#rr8-inv .it:hover{border-color:rgba(47,128,237,.5)}',
+      '#rr8-inv .bt button{background:var(--rr-card2)!important;border:1px solid var(--rr-line)!important;border-radius:7px!important}',
+      '#rr8-inv .bt button:hover{background:var(--rr-acc)!important}',
+      '#rr62-store{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(6,7,9,.78)!important}',
+      '#rr7-menu,#rr7-cad,#rr7-dlg,#rr7-form,#rr6-mech,#rr6-order{background:var(--rr-bg)!important;border:1px solid var(--rr-line)!important;border-radius:16px!important}',
+      '#rr7-menu button{background:var(--rr-card)!important;border-radius:9px!important}',
+      '#rr7-menu button:hover{background:var(--rr-acc)!important}',
+      '#rr7-menu .gp{color:#7fb2ff!important}',
+      '#rr6-prompt,#rr7-prompt{background:rgba(15,17,21,.92)!important;border:1px solid var(--rr-line)!important;border-radius:10px!important}',
+      '.rr63-b{border-radius:9px!important}',
+      '.rr63-li,.rr63-rank,.rr63-stats div{background:var(--rr-card)!important;border-radius:10px!important}',
+      '@media (max-width:700px){#rrc-chat{width:92vw;left:4vw;top:10px}#rrc-chat .msgs{max-height:26vh}}'
+    ].join('\n'));
+  }
   function boot() {
     styles();
     try { V5.start(); } catch (e) { console.warn("[RR v5] start failed", e); }
@@ -5076,6 +5893,8 @@
     var e = opt('exposure', null);
     if (e != null) { var iv = setInterval(function () { if (renderer()) { window.applyGFX('exposure', e); clearInterval(iv); } }, 1000); setTimeout(function () { clearInterval(iv); }, 60000); }
     U.message = Phone.message;
+    setTimeout(themeV7, 0); setTimeout(themeV7, 6000); setTimeout(themeV7, 20000);
+    Term.system('Welcome to Realism Roleplay. Press T to chat, type /help for commands.');
     console.log('[RR Ultimate] v' + U.version + ' ready (RRUI: ' + !!RR() + ', __WG_API: ' + !!window.__WG_API + ', __RR_PERF: ' + !!window.__RR_PERF + ')');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
