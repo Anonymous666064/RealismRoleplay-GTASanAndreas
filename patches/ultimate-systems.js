@@ -16,7 +16,7 @@
 (function () {
   'use strict';
   if (window.__RR_ULTIMATE) return;
-  var U = (window.__RR_ULTIMATE = { version: '7.3' });
+  var U = (window.__RR_ULTIMATE = { version: '7.4' });
   // v7.0: developer tools (F2 spawner, F4 adjust, dev commands, admin menus) exist only when this is true.
   // Keep it false in every build you give to players.
   var DEV_BUILD = false;
@@ -664,6 +664,11 @@
         characters().forEach(function (c) {
           out.push({ label: c.name, value: c.id === cur.id ? 'ACTIVE' : '', char: c, act: function () { switchCharacter(c.id); render(); } });
         });
+        (window.__RR_ALLPEDS ? window.__RR_ALLPEDS() : []).forEach(function (p) {
+          out.push({ label: p.label, value: 'PLAY', title: p.label, desc: 'Play as this ped (game model ' + p.name + '). Your money, bank and progress stay with your current character.',
+            act: function () { if (window.__RR_PLAYAS) Promise.resolve(window.__RR_PLAYAS(p.name)).then(function () { render(); }); } });
+        });
+        if (!window.__RR_ALLPEDS || !window.__RR_ALLPEDS().length) out.push({ label: 'More peds load once the world has started', value: '', title: 'Peds', desc: 'The full ped list appears here a few seconds after the game loads.' });
       } else if (id === 'veh') {
         ownedCars().forEach(function (x) {
           out.push({ label: x.name || String(x.id), value: 'OWNED', title: x.name || 'Vehicle', desc: 'Your vehicle. Press Enter to have your mechanic bring it (one every 60 seconds).',
@@ -697,6 +702,12 @@
           'Upper limit for sharpness. Lower it if your device runs hot.', function (v) { return Math.round(v * 100) + '%'; }));
         out.push(option('View distance', [400, 600, 900, 1500, 2500, 4000], function () { return opt('far', 1500); }, function (v) { Perf.setFar(v); },
           'How far the camera draws. Shorter is much faster in the city.', function (v) { return v + 'm'; }));
+        out.push(option('Memory saver', [false, true], function () { return opt('rrMemSaver', false); }, function (v) { store.rrMemSaver = !!v; save(); },
+          'Keeps a smaller part of the map loaded while you are on foot. Turn it on if the game uses too much memory.', function (v) { return v ? 'On' : 'Off'; }));
+        out.push(option('Driving assists', ['realistic', 'sport', 'off'], function () { return opt('rrDrive', 'realistic'); }, function (v) { store.rrDrive = v; save(); },
+          'Speed-sensitive steering, stability at speed, downforce and engine braking. Sport is sharper, Off is the plain game.', function (v) { return v.charAt(0).toUpperCase() + v.slice(1); }));
+        out.push(option('Suspension feel', ['soft', 'normal', 'stiff'], function () { return opt('rrSuspFeel', 'normal'); }, function (v) { if (U.v74) U.v74.susp(v); },
+          'How much the body leans, dives and bounces over bumps.', function (v) { return v.charAt(0).toUpperCase() + v.slice(1); }));
         out.push(option('Brightness', [0.6, 0.8, 1, 1.2, 1.4, 1.6], function () { return opt('exposure', 1); }, function (v) { window.applyGFX('exposure', v); },
           'Tone mapping exposure.', function (v) { return Math.round(v * 100) + '%'; }));
         out.push(toggle('Show FPS counter', 'fps', false, function (v) { Perf.showFps(v); }, 'Small counter in the top-right corner.'));
@@ -2143,6 +2154,7 @@
         if (m.windows) tint(v, m.windows);
         if (looked && v === veh() && looked.get(v) !== JSON.stringify(m.parts || {})) { looked.set(v, JSON.stringify(m.parts || {})); fitMods(v, m); }
         Glow.want(v, m.glow || null);
+        if (window.__RR_LAMPS) window.__RR_LAMPS.want(v, m.hlc || null, m.tlc || null);
       }
       // underglow: a soft coloured light pool under the car (drawn unlit, so it shows day and night)
       var Glow = (function () {
@@ -2248,10 +2260,10 @@
               var hsS = st.fwd ? st.lastF : hs, aL = st.lastHs == null ? 0 : (hsS - st.lastHs) / dt; st.lastHs = hsS;
               st.aLong += (Math.max(-15, Math.min(15, aL)) - st.aLong) * Math.min(1, dt * 8);
               var aV = st.lastVy == null ? 0 : (l.y - st.lastVy) / dt; st.lastVy = l.y;
-              var tRoll = Math.max(-0.11, Math.min(0.11, hs * w.y * 0.0095 * stiff));
-              var tPitch = Math.max(-0.07, Math.min(0.07, -st.aLong * 0.006 * stiff));
-              var tHeave = Math.max(-0.08, Math.min(0.06, -aV * 0.0035 * stiff));
-              var k = 95 / stiff, cdamp = 2 * Math.sqrt(k) * 0.5;
+              var SF = window.__RR_SUSPF || 1.6; var tRoll = Math.max(-0.16, Math.min(0.16, hs * w.y * 0.0095 * SF * stiff));
+              var tPitch = Math.max(-0.1, Math.min(0.1, -st.aLong * 0.006 * SF * stiff));
+              var tHeave = Math.max(-0.11, Math.min(0.08, -aV * 0.0035 * SF * stiff));
+              var k = 95 / stiff, cdamp = 2 * Math.sqrt(k) * (window.__RR_SUSPZ || 0.36);
               st.rv += (k * (tRoll - st.roll) - cdamp * st.rv) * dt; st.roll += st.rv * dt;
               st.pv += (k * (tPitch - st.pitch) - cdamp * st.pv) * dt; st.pitch += st.pv * dt;
               st.hv += (k * 1.3 * (tHeave - st.heave) - cdamp * st.hv) * dt; st.heave += st.hv * dt;
@@ -2383,11 +2395,11 @@
         ['Secondary Paint', '&#127912;', [['Black', 1000, '#000000', 0], ['White', 1000, '#f5f5f5', 1], ['Sky Blue', 1000, '#2a77a1', 2], ['Wine Red', 1000, '#840410', 3], ['Taxi Yellow', 2500, '#d78e10', 6], ['Police Blue', 2500, '#4c75b7', 7], ['Silver', 2500, '#bdbec6', 8], ['Gunmetal', 2500, '#5e7072', 9], ['Slate', 2500, '#656a79', 11], ['Pearl White', 2500, '#d6dad6', 14], ['Forest Green', 2500, '#335f3f', 16], ['Candy Red', 2500, '#730e1a', 17], ['Burgundy', 2500, '#7b0a2a', 18], ['Navy', 2500, '#3b4e78', 20], ['Graphite', 2500, '#38393a', 25], ['Charcoal', 2500, '#242d33', 36], ['Jet Black', 4000, '#131318', 40], ['Racing Green', 4000, '#2a4235', 44], ['Lime', 4000, '#2f5a2f', 51], ['Steel Blue', 4000, '#577aa3', 52], ['Midnight Blue', 4000, '#22265c', 53], ['Gold', 4000, '#9c8d71', 57], ['Deep Purple', 4000, '#5b3961', 75], ['Electric Blue', 4000, '#1d6ea8', 79], ['Toxic Green', 4000, '#285e2e', 86], ['Cyan', 4000, '#2fa7c8', 93], ['Hot Pink', 4000, '#e2348b', 126], ['Sunset Orange', 4000, '#d2611f', 127]], 'paint2'],
         ['Underglow', '&#10022;', [['None', 0, null], ['Red', 6000, '#ff2030'], ['Blue', 6000, '#1e6bff'], ['Ice Blue', 6000, '#7fe7ff'], ['Green', 6000, '#2bff5a'], ['Purple', 6000, '#a23bff'], ['Pink', 6000, '#ff3bb0'], ['Orange', 6000, '#ff8a1e'], ['White', 6000, '#ffffff']], 'glow'],
         ['Windows', '&#9635;', [['None', 0], ['Light Tint', 1500], ['Dark Tint', 2500], ['Limo Tint', 4000]], 'windows'],
-        ['Spoilers', '&#9649;', null, 'part:spl'], ['Hood', '&#9648;', null, 'part:bnt'], ['Roof', '&#9650;', null, 'part:rf'], ['Front Bumper', '&#9648;', null, 'part:fbmp'], ['Rear Bumper', '&#9649;', null, 'part:rbmp'], ['Side Skirts', '&#9644;', null, 'part:wg'], ['Exhaust', '&#9673;', null, 'part:exh'], ['Wheels', '&#9678;', null, 'part:wheel'], ['Lamps', '&#9788;', null, 'part:lgt'], ['Nitro', '&#9889;', null, 'part:nto'], ['Hydraulics', '&#8597;', null, 'part:hydr'], ['Stereo', '&#9835;', null, 'part:stereo']
+        ['Spoilers', '&#9649;', null, 'part:spl'], ['Hood', '&#9648;', null, 'part:bnt'], ['Roof', '&#9650;', null, 'part:rf'], ['Front Bumper', '&#9648;', null, 'part:fbmp'], ['Rear Bumper', '&#9649;', null, 'part:rbmp'], ['Side Skirts', '&#9644;', null, 'part:wg'], ['Exhaust', '&#9673;', null, 'part:exh'], ['Wheels', '&#9678;', null, 'part:wheel'], ['Lamps', '&#9788;', null, 'part:lgt'], ['Nitro', '&#9889;', null, 'part:nto'], ['Hydraulics', '&#8597;', null, 'part:hydr'], ['Stereo', '&#9835;', null, 'part:stereo'], ['Headlight Colour', '&#9788;', [['Stock', 0, null], ['Xenon White', 1500, '#e8f1ff'], ['Ice Blue', 2000, '#8fd8ff'], ['Blue', 2000, '#2f6bff'], ['Yellow', 2000, '#ffd23a'], ['Green', 2500, '#3dff6a'], ['Purple', 2500, '#a14bff'], ['Pink', 2500, '#ff4fb8'], ['Red', 2500, '#ff2a2a']], 'hlc'], ['Tail Light Colour', '&#9673;', [['Stock', 0, null], ['Bright Red', 1200, '#ff1a1a'], ['Smoked', 2000, '#5a1010'], ['Orange', 2000, '#ff7a1a'], ['White', 2500, '#ffffff'], ['Blue', 2500, '#2f6bff'], ['Green', 2500, '#3dff6a'], ['Purple', 2500, '#a14bff']], 'tlc']
       ];
       var Shop = (function () {
         var S = {}, root = null, cur = 'Engine', sel = {}, v = null, o = null;
-        function curLevel(c) { var m = tuneOf(v), k = c[3]; if (k === 'paint' || k === 'paint2') { var pi = m[k + 'Idx'], i = c[2].map(function (x) { return pi != null ? x[3] : x[2]; }).indexOf(pi != null ? pi : m[k]); return i; } if (k === 'glow') { var gi = c[2].map(function (x) { return x[2]; }).indexOf(m.glow || null); return gi < 0 ? 0 : gi; } if (k.indexOf('part:') === 0) return partLevel(c); if (k === 'turbo') return m.turbo ? 1 : 0; if (k === 'repair') return -1; return m[k] || 0; }
+        function curLevel(c) { var m = tuneOf(v), k = c[3]; if (k === 'paint' || k === 'paint2') { var pi = m[k + 'Idx'], i = c[2].map(function (x) { return pi != null ? x[3] : x[2]; }).indexOf(pi != null ? pi : m[k]); return i; } if (k === 'glow' || k === 'hlc' || k === 'tlc') { var gi = c[2].map(function (x) { return x[2]; }).indexOf(m[k] || null); return gi < 0 ? 0 : gi; } if (k.indexOf('part:') === 0) return partLevel(c); if (k === 'turbo') return m.turbo ? 1 : 0; if (k === 'repair') return -1; return m[k] || 0; }
         function notify(t) { var n = root && root.querySelector('.notification'); if (!n) return toast(t); n.textContent = t; n.classList.add('show'); clearTimeout(n._t); n._t = setTimeout(function () { n.classList.remove('show'); }, 2200); }
         function cat(name) { for (var i = 0; i < CATS.length; i++) if (CATS[i][0] === name) return CATS[i]; return null; }
         var PRICE = { spl: 2500, bnt: 2000, rf: 1500, fbmp: 3000, rbmp: 3000, wg: 2000, exh: 1800, wheel: 4500, lgt: 900, nto: 9000, hydr: 7500, stereo: 1200 };
@@ -2407,7 +2419,7 @@
           if (!c[2]) { cards.innerHTML = '<div class="mod-card soonc"><div class="card-image">' + c[1] + '</div><div class="card-name">' + (MODS() ? 'This vehicle has no ' + esc(c[0].toLowerCase()) + ' parts' : 'Body parts need the v6.1 installer') + '</div><div class="card-price">Not available</div></div>'; }
           else c[2].forEach(function (it, i) { var installed = curLevel(c) === i, s = sel[cur] === i, d = el('div', 'mod-card' + (s ? ' selected' : ''));
             d.innerHTML = (installed ? '<span class="card-tag inst">INSTALLED</span>' : s ? '<span class="card-tag">SELECTED</span>' : '') + '<div class="card-image">' + (it[2] ? '<i class="sw" style="background:' + it[2] + '"></i>' : c[1]) + '</div><div class="card-name">' + esc(it[0]) + '</div><div class="card-price">' + money(it[1]) + '</div>';
-            d.onclick = function () { if (installed && c[3] !== 'repair') { delete sel[cur]; notify('Already installed'); } else if (sel[cur] === i) delete sel[cur]; else sel[cur] = i; if ((c[3] === 'paint' || c[3] === 'paint2') && sel[cur] != null) { var pm = JSON.parse(JSON.stringify(tuneOf(v))); pm[c[3] + 'Idx'] = it[3]; if (!nativePaint(v, pm) && c[3] === 'paint') paint(v, it[2]); } else if (c[3] === 'paint' || c[3] === 'paint2') applyLooks(v); if (c[3] === 'glow') Glow.want(v, sel[cur] != null ? it[2] : (tuneOf(v).glow || null)); if (c[3] === 'windows') tint(v, sel[cur] != null ? sel[cur] : (tuneOf(v).windows || 0)); render(); };
+            d.onclick = function () { if (installed && c[3] !== 'repair') { delete sel[cur]; notify('Already installed'); } else if (sel[cur] === i) delete sel[cur]; else sel[cur] = i; if ((c[3] === 'paint' || c[3] === 'paint2') && sel[cur] != null) { var pm = JSON.parse(JSON.stringify(tuneOf(v))); pm[c[3] + 'Idx'] = it[3]; if (!nativePaint(v, pm) && c[3] === 'paint') paint(v, it[2]); } else if (c[3] === 'paint' || c[3] === 'paint2') applyLooks(v); if (c[3] === 'glow') Glow.want(v, sel[cur] != null ? it[2] : (tuneOf(v).glow || null)); if ((c[3] === 'hlc' || c[3] === 'tlc') && window.__RR_LAMPS) window.__RR_LAMPS.preview(v, c[3], sel[cur] != null ? it[2] : (tuneOf(v)[c[3]] || null)); if (c[3] === 'windows') tint(v, sel[cur] != null ? sel[cur] : (tuneOf(v).windows || 0)); render(); };
             cards.appendChild(d); });
           var oi = root.querySelector('#rr6-order'), tot = 0, keys = Object.keys(sel); oi.innerHTML = '';
           keys.forEach(function (k) { var it = cat(k)[2][sel[k]]; tot += it[1]; var r = el('div', 'order-item'); r.innerHTML = '<span>' + esc(k) + ': ' + esc(it[0]) + '</span><span>' + money(it[1]) + '</span>'; oi.appendChild(r); });
@@ -2419,7 +2431,7 @@
           var tot = keys.reduce(function (a, k) { return a + cat(k)[2][sel[k]][1]; }, 0);
           if ((getMoney() || 0) < tot) return notify('Not enough cash: ' + money(tot));
           addMoney(-tot); var m = tuneOf(v);
-          keys.forEach(function (k) { var c = cat(k), i = sel[k]; if (c[3] === 'repair') { var nat0 = null; try { nat0 = window.__RR_RESPRAY && window.__RR_RESPRAY(); } catch (e) {} if (!nat0) repair(v) || notify('Repair is not connected in this build'); if (i === 1) { try { var L = window.__RR_LAW; if (L && L.clear) L.clear(); } catch (e) {} } } else if (c[3] === 'paint' || c[3] === 'paint2') { m[c[3]] = c[2][i][2]; m[c[3] + 'Idx'] = c[2][i][3]; } else if (c[3] === 'glow') m.glow = c[2][i][2] || null; else if (String(c[3]).indexOf('part:') === 0) { m.parts = m.parts || {}; var old = m.parts[c[3]], nid = c[2][i][3]; if (nid >= 1000) m.parts[c[3]] = nid; else { delete m.parts[c[3]]; try { if (old && MODS()) MODS().remove(old); } catch (e) {} } } else if (c[3] === 'turbo') m.turbo = i === 1; else m[c[3]] = i; });
+          keys.forEach(function (k) { var c = cat(k), i = sel[k]; if (c[3] === 'repair') { var nat0 = null; try { nat0 = window.__RR_RESPRAY && window.__RR_RESPRAY(); } catch (e) {} if (!nat0) repair(v) || notify('Repair is not connected in this build'); if (i === 1) { try { var L = window.__RR_LAW; if (L && L.clear) L.clear(); } catch (e) {} } } else if (c[3] === 'paint' || c[3] === 'paint2') { m[c[3]] = c[2][i][2]; m[c[3] + 'Idx'] = c[2][i][3]; } else if (c[3] === 'glow') m.glow = c[2][i][2] || null; else if (c[3] === 'hlc' || c[3] === 'tlc') m[c[3]] = c[2][i][2] || null; else if (String(c[3]).indexOf('part:') === 0) { m.parts = m.parts || {}; var old = m.parts[c[3]], nid = c[2][i][3]; if (nid >= 1000) m.parts[c[3]] = nid; else { delete m.parts[c[3]]; try { if (old && MODS()) MODS().remove(old); } catch (e) {} } } else if (c[3] === 'turbo') m.turbo = i === 1; else m[c[3]] = i; });
           saveTune(v, m); if (looked) looked.delete(v); applyLooks(v); sel = {}; render(); notify('Purchase complete: -' + money(tot));
         };
         S.close = function () { if (!root) return; sel = {}; try { applyLooks(v); } catch (e) {} root.remove(); root = null; closeUI(o, 'mechanicShopClosed'); };
@@ -3490,7 +3502,7 @@
           function arr3(a, fb) { return Array.isArray(a) && a.length >= 3 ? { x: +a[0], y: +a[1], z: +a[2], yaw: +(a[3] || 0) } : fb; }
           // layout for one station: in-game edits (jail here ...) win over custom/game.json, which wins over the default
           function layout(st) {
-            var x = st[1], y = st[2], z = st[3] - 1, def = { desk: { x: x, y: y, z: z }, exit: { x: x, y: y - 9, z: z }, cells: [0, 1, 2].map(function (i) { return { x: x + 6 + i * 3.6, y: y + 5, z: z, yaw: 0 }; }) };
+            var x = st[1], y = st[2], z = st[3] - 1, IC = jcfg().interiorCells, def = { desk: { x: x, y: y, z: z }, exit: { x: x, y: y - 9, z: z }, cells: (Array.isArray(IC) && IC.length ? IC.map(function (c) { return arr3(c, null); }).filter(Boolean) : null) || [77.6, 82.37, 86.9].map(function (cy) { return { x: 263.61, y: cy, z: 1000.06, yaw: 270, area: 6 }; }) };
             var f = (jcfg().stations || {})[st[0]] || {}, o = (opt('rrJailCfg', {}) || {})[st[0]] || {};
             var L = { desk: arr3(f.desk, def.desk), exit: arr3(f.exit, def.exit), cells: Array.isArray(f.cells) && f.cells.length ? f.cells.map(function (c) { return arr3(c, null); }).filter(Boolean) : def.cells };
             if (o.desk) L.desk = o.desk; if (o.exit) L.exit = o.exit; if (Array.isArray(o.cells) && o.cells.length) L.cells = o.cells.filter(Boolean);
@@ -3514,6 +3526,7 @@
             var T = THREE(), sc = scene(); if (!T || !sc) return null;
             var L = layout(st), root = new T.Group(), mat = new T.MeshStandardMaterial({ color: 0x3a3f45, metalness: 0.75, roughness: 0.35 }), bar = new T.BoxGeometry(0.05, 2.6, 0.05), rail = new T.BoxGeometry(3.0, 0.07, 0.07), doors = [];
             L.cells.forEach(function (c, i) {
+              if (c.z > 500 && jcfg().cellBars !== true) { doors[i] = null; return; }
               var g = new T.Group(), t = three(c); g.position.set(t.x, t.y, t.z); g.rotation.y = c.yaw * Math.PI / 180;
               function side(px, pz, rotY) { var s = new T.Group(); for (var k = 0; k <= 10; k++) { var m = new T.Mesh(bar, mat); m.position.set(-1.5 + k * 0.3, 1.3, 0); s.add(m); } [0.06, 1.3, 2.6].forEach(function (h) { var r = new T.Mesh(rail, mat); r.position.set(0, h, 0); s.add(r); }); s.position.set(px, 0, pz); s.rotation.y = rotY; return s; }
               g.add(side(0, -1.5, 0)); g.add(side(-1.5, 0, Math.PI / 2)); g.add(side(1.5, 0, Math.PI / 2));
@@ -3532,7 +3545,7 @@
               var dd = Math.hypot(me.x - st[1], me.y - st[2]), b = built[st[0]];
               if (dd < 260 && !b) { b = buildSt(st); if (b) built[st[0]] = b; }
               else if (dd > 330 && b) { rrFree(b.root); delete built[st[0]]; }
-              if (b) b.doors.forEach(function (d, i) { var want = isOpen(st, i) ? -2.9 : 0; d.position.x += (want - d.position.x) * 0.35; });
+              if (b) b.doors.forEach(function (d, i) { if (!d) return; var want = isOpen(st, i) ? -2.9 : 0; d.position.x += (want - d.position.x) * 0.35; });
               if (b && b.ring) b.ring.rotation.z += 0.03;
             });
           }
@@ -3546,6 +3559,10 @@
             var st = nearestSt(400); if (!st) return null; var L = layout(st);
             if (onDuty() && subj && (subj.state === 'restrained' || subj.state === 'detained') && subj.ped && hd(L.desk, me) < 3 && hd(pedPos(subj.ped), me) < 6)
               return { t: 'E: book ' + subj.rec.name + ' at the booking desk', k: 'KeyE', go: function () { J.process(subj); } };
+            if (onDuty() && subj && subj.state === 'processed' && subj.ped && hd(L.desk, me) < 4 && hd(pedPos(subj.ped), me) < 8) {
+              var fi = -1; for (var q = 0; q < L.cells.length; q++) if (!occAt(st, q) && !playerIn(st, q)) { fi = q; break; }
+              if (fi >= 0 && L.cells[fi].z > 500) return { t: 'E: take ' + subj.rec.name + ' inside to cell ' + (fi + 1), k: 'KeyE', go: (function (n) { return function () { J.toCell(subj, st, n); }; })(fi) };
+            }
             for (var i = 0; i < L.cells.length; i++) {
               var c = L.cells[i], dp = front(c, 1.5), d = hd(dp, me); if (d > 2.6 || Math.abs(me.z - (c.z + 1)) > 3) continue;
               var oc = occAt(st, i), open = isOpen(st, i);
@@ -3643,10 +3660,10 @@
           // ---------------- cells ----------------
           J.toCell = function (s, st, i) {
             var c = layout(st).cells[i]; if (!c || !s || !s.ped) return;
-            walkTo(s, { x: c.x, y: c.y, z: c.z + 1 }, false); s.follow = false;
+            var far = hd(c, pedPos(s.ped)) > 40 || c.z > 500; if (!far) walkTo(s, { x: c.x, y: c.y, z: c.z + 1 }, false); s.follow = false;
             var ped = s.ped, rec = { id: 'J' + now() + Math.floor(Math.random() * 99), st: st[0], cell: i, name: s.rec.name, pid: s.rec.id, model: s.riderModel || s.model || 'MALE01', until: now() + npcMs(), arrest: s.arrestId || null, placed: now() };
             jd().occ.push(rec); jsave(); pedOf[rec.id] = ped;
-            setTimeout(function () { try { R2().peds.warpToCoord(ped, three({ x: c.x, y: c.y, z: c.z }, 1)); } catch (e) {} try { R2().peds.giveOrder(ped, { kind: 'standStill', seconds: 99999 }); } catch (e) {} }, 2600);
+            setTimeout(function () { try { R2().peds.warpToCoord(ped, three({ x: c.x, y: c.y, z: c.z }, 1)); } catch (e) {} try { R2().peds.giveOrder(ped, { kind: 'standStill', seconds: 99999 }); } catch (e) {} }, far ? 1200 : 2600);
             s.state = 'jailed'; s.log.push(stamp() + ' placed in cell ' + (i + 1) + ' at ' + st[0]); if (s.call) { s.call.status = 'Closed'; s.call.closed = now(); }
             audit(s.rec.name + ': cell ' + (i + 1) + ', ' + st[0] + ' (' + Math.round(npcMs() / 60000) + ' min)'); commit();
             if (subj === s) subj = null; tag();
@@ -3677,7 +3694,7 @@
             jd().occ.slice().forEach(function (o) {
               if (now() >= o.until) return releaseOcc(o);
               var st = stByName(o.st); if (!st) return; var c = layout(st).cells[o.cell]; if (!c) return;
-              var dd = hd(c, me), ped = pedOf[o.id];
+              var dd = hd(c, me) + (Math.abs(me.z - c.z) > 40 ? 1000 : 0), ped = pedOf[o.id];
               if (ped && P && P.people && P.people.indexOf(ped) < 0) { delete pedOf[o.id]; ped = null; }
               if (!ped && dd < 120) spawnOcc(o, c);
               else if (ped && dd > 200) { try { P.removeScripted(ped); } catch (e) {} delete pedOf[o.id]; }
@@ -4070,6 +4087,9 @@
         if (c === 'keys' || c === 'controls') { print((window.__RR_KEYS ? window.__RR_KEYS() : []).map(function (k) { return k.key + ': ' + k.what; }).join('\n')); return true; }
         if (c === 'street' && U.v73) { print(U.v73.streetCmd(p)); return true; }
         if (c === 'mem' && U.v73) { print(U.v73.mem()); return true; }
+        if (c === 'drive' && U.v74) { print(U.v74.drive(p[1])); return true; }
+        if (c === 'susp' && p[1] && U.v74 && p[1] !== 'on' && p[1] !== 'off') { print(U.v74.susp(p[1])); return true; }
+        if (c === 'memsaver' && U.v74) { print(U.v74.memSaver(p[1] !== 'off')); return true; }
         if (c === 'terrainpause') { store.rrNoTerrainPause = p[1] === 'on' ? false : true; save(); return print(p[1] === 'on' ? 'The game pauses again while terrain loads (old behaviour). Reload to apply.' : 'Terrain loads without pausing.'), true; }
         if (c === 'jail') { print(Cop.jail.cmd(p)); return true; }
         if (c === 'gang' || c === 'gangs' || c === 'territory') { var g63 = Gangs.cmd(c === 'territory' ? ['gang', 'where'] : p); if (g63) print(g63); return true; }
@@ -4595,7 +4615,7 @@
         A.items = function () {
           var I = Inv, V = vars();
           Object.keys(V).forEach(function (k) { var v = V[k]; I.defs[k] = { id: k, name: v.name || k, type: 'weapon', gta: +v.base || 22, ammo: (+v.magazine || 15) * 3, w: (+v.base === 30 || +v.base === 31) ? 3.2 : 1.0, stack: 1, variant: true, illegal: k === 'draco_sw', icon: '🔫' }; });
-          var X = [['glock_switch', 'Glock switch', 'mod', { w: 0.05, illegal: true, icon: '⚙', fits: [22], mod: 'switch' }], ['binary_trigger', 'Binary trigger', 'mod', { w: 0.1, icon: '⚙', fits: [22, 24, 28, 29, 30, 31, 32], mod: 'binary' }],
+          var X = [['glock_switch', 'Glock switch (auto sear)', 'mod', { w: 0.05, illegal: true, icon: '⚙', fits: [22, 30], only: '^(glock|draco)', mod: 'switch' }], ['binary_trigger', 'Binary trigger', 'mod', { w: 0.1, icon: '⚙', fits: [22, 24, 28, 29, 30, 31, 32], mod: 'binary' }],
             ['att_laser', 'Laser sight', 'attach', { w: 0.1, icon: '🔴', fits: [22, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34], mod: 'laser' }], ['att_light', 'Weapon light', 'attach', { w: 0.1, icon: '🔦', fits: [22, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34], mod: 'light' }]];
           X.forEach(function (x) { var d = { id: x[0], name: x[1], type: x[2], w: 0.5, stack: 20 }; for (var k in x[3]) d[k] = x[3][k]; I.defs[x[0]] = d; });
           if (I.defs.nightstick) I.defs.nightstick.name = 'Baton (nightstick)';
@@ -4603,7 +4623,7 @@
         };
         function held() { var w = WP(); return w && w.inv ? w.inv.selected : 0; }
         function install(d, quiet) {
-          var g = held(); if (!g || d.fits.indexOf(g) < 0) { if (!quiet) toast('Hold a gun it fits (' + d.name + ': ' + (d.mod === 'switch' ? 'Glocks / 9mm pistols' : 'pistols, SMGs and rifles') + ') and use it again.', 'Weapons'); return false; }
+          var g = held(); if (!g || d.fits.indexOf(g) < 0 || (d.only && !new RegExp(d.only, 'i').test(String(keyOf(g))))) { if (!quiet) toast('Hold a gun it fits (' + d.name + ': ' + (d.mod === 'switch' ? 'any Glock or a Draco. It does not fit a Tec-9 or a MAC-11' : 'pistols, SMGs and rifles') + ') and use it again.', 'Weapons'); return false; }
           var key = keyOf(g); if (modsOf(key)[d.mod]) { if (!quiet) toast('That gun already has a ' + d.name.toLowerCase() + '.', 'Weapons'); return false; }
           setMod(key, d.mod, true); toast(d.name + ' fitted to your ' + (EFF[g] && EFF[g].name || Inv.def(key) && Inv.def(key).name || 'gun') + (d.mod === 'light' ? '. L turns it on and off.' : '.'), 'Weapons'); return true;
         }
@@ -4655,7 +4675,7 @@
         var GUNS = [
           ['glock17', 'Handguns', 1100], ['glock19', 'Handguns', 1000], ['glock43', 'Handguns', 850], ['glock_tan', 'Handguns', 1300], ['pistol', 'Handguns', 700], ['revolver', 'Handguns', 1400], ['deagle', 'Handguns', 1600],
           ['ar15', 'Rifles', 2400], ['ak47', 'Rifles', 2800], ['draco', 'Rifles', 2600], ['rifle', 'Rifles', 1800], ['shotgun', 'Shotguns', 1200], ['mp5', 'SMGs', 2000],
-          ['taser', 'Less lethal', 600], ['taser_cart', 'Less lethal', 25], ['nightstick', 'Less lethal', 200], ['cuffs', 'Gear', 150], ['flashlight', 'Gear', 60], ['att_laser', 'Attachments', 450], ['att_light', 'Attachments', 350]];
+          ['taser', 'Less lethal', 600], ['taser_cart', 'Less lethal', 25], ['nightstick', 'Less lethal', 200], ['cuffs', 'Gear', 150], ['flashlight', 'Gear', 60], ['att_laser', 'Attachments', 450], ['att_light', 'Attachments', 350], ['glock_switch', 'Attachments', 3500], ['draco_sw', 'Rifles', 6500]];
         var STREET = [['glock_switch', 'Mods', 3500], ['binary_trigger', 'Mods', 1800], ['draco_sw', 'Street guns', 6500], ['uzi', 'Street guns', 2200], ['tec9', 'Street guns', 1800], ['sawnoff', 'Street guns', 1500], ['glock19', 'Street guns', 1400], ['att_laser', 'Mods', 600]];
         var AMMO = { 22: 2, 23: 25, 24: 4, 25: 5, 26: 5, 27: 5, 28: 2, 29: 2, 30: 3, 31: 3, 32: 2, 33: 6, 34: 10 };
         function info(id) {
@@ -4691,7 +4711,7 @@
           var I3 = info(it[0]), d = I3.d, bars = '';
           function bar(n, v, mx, t) { return '<div class="st"><span>' + n + '</span><b>' + t + '</b><i><u style="width:' + Math.max(4, Math.min(100, v / mx * 100)) + '%"></u></i></div>'; }
           if (d.type === 'weapon' && I3.g >= 22) bars = bar('Fire rate', I3.rpm, 1200, I3.rpm ? I3.rpm + ' rpm' : '-') + bar('Magazine', I3.mag, 60, I3.mag || '-') + bar('Reload', 4 - Math.min(4, I3.rel || 2), 4, (I3.rel || 0).toFixed(1) + ' s') + bar('Range', I3.range, 300, Math.round(I3.range) + ' m') + '<div class="mode">Trigger: <b>' + esc(I3.mode) + '</b></div>';
-          var desc = { glock_switch: 'Makes a Glock / 9mm pistol fully automatic. Fits the gun in your hands.', binary_trigger: 'Fires once on the pull and once on the release. Fits pistols, SMGs and rifles.', att_laser: 'Red laser dot where your gun points. Fits the gun in your hands.', att_light: 'Light on your gun for the dark. L turns it on and off.', flashlight: 'Handheld light. Press L (or use it from your inventory) to switch it on at night.', cuffs: 'Restrain a suspect.', taser_cart: 'Cartridges for the taser.', nightstick: 'Police baton.' }[it[0]] || (d.type === 'weapon' ? 'Uses the ' + ((Inv.def(byG(I3.g)) || {}).name || 'base') + ' model in game. One gun per weapon slot, like the original.' : '');
+          var desc = { glock_switch: 'Makes any Glock or a Draco fully automatic. Hold the gun and use the switch to fit it. Does not fit a Tec-9 or a MAC-11. Illegal.', binary_trigger: 'Fires once on the pull and once on the release. Fits pistols, SMGs and rifles.', att_laser: 'Red laser dot where your gun points. Fits the gun in your hands.', att_light: 'Light on your gun for the dark. L turns it on and off.', flashlight: 'Handheld light. Press L (or use it from your inventory) to switch it on at night.', cuffs: 'Restrain a suspect.', taser_cart: 'Cartridges for the taser.', nightstick: 'Police baton.' }[it[0]] || (d.type === 'weapon' ? 'Uses the ' + ((Inv.def(byG(I3.g)) || {}).name || 'base') + ' model in game. One gun per weapon slot, like the original.' : '');
           side.innerHTML = '<div class="rr62-big">' + ico(it[1]) + '</div><h2>' + esc(d.name) + '</h2><div class="cat">' + esc(it[1]).toUpperCase() + (d.illegal ? ' · ILLEGAL' : '') + '</div><p class="desc">' + esc(desc) + '</p>' + bars +
             '<div class="buyrow"><div><small>PRICE</small><b>' + money(it[2]) + '</b></div><button class="rr62-buy">BUY</button></div>';
           side.querySelector('.rr62-buy').onclick = function () { buy(it); };
@@ -5278,7 +5298,7 @@
         '.rrv-term-x{position:absolute;top:8px;right:10px;color:#0f0;border:1px solid #0f0}'
       ].join('\n'));
       buildHud();
-      U.glb = Glb; Glb.load(); Glb.startPhysics(); try { V6.start(); } catch (e) { log('v5.6 start', e); } try { V72.start(); css('rr72-css', "/* ---------- v7.2 developer panel ---------- */\n#rr72-dev{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:100050;width:min(900px,95vw);height:min(600px,88vh);display:flex;flex-direction:column;background:rgba(13,15,19,.97);border:1px solid rgba(255,255,255,.08);border-radius:14px;color:#e8ecf2;font:500 13px Inter,system-ui,sans-serif;box-shadow:0 30px 80px rgba(0,0,0,.7);overflow:hidden}\n#rr72-dev .hd{display:flex;align-items:center;gap:12px;padding:12px 16px;background:linear-gradient(90deg,rgba(235,87,87,.22),rgba(47,128,237,.12));border-bottom:1px solid rgba(255,255,255,.07)}\n#rr72-dev .hd b{letter-spacing:.12em;font-size:14px;color:#ff6b6b}#rr72-dev .hd span{flex:1;color:#8b93a1;font-size:12px}\n#rr72-dev .x{background:none;border:0;color:#fff;font-size:17px;cursor:pointer}\n#rr72-dev .bd{flex:1;display:flex;min-height:0}\n#rr72-dev nav{width:180px;padding:10px;display:flex;flex-direction:column;gap:4px;border-right:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.25)}\n#rr72-dev .tb{display:flex;align-items:center;gap:10px;padding:9px 10px;border:0;border-radius:8px;background:none;color:#aab2bf;font:600 13px Inter,system-ui,sans-serif;text-align:left;cursor:pointer}\n#rr72-dev .tb i{width:20px;text-align:center;font-style:normal;color:#2f80ed}#rr72-dev .tb:hover{background:rgba(255,255,255,.05);color:#fff}\n#rr72-dev .tb.on{background:#2f80ed;color:#fff}#rr72-dev .tb.on i{color:#fff}#rr72-dev .tb.lock{margin-top:auto;color:#ff8080}#rr72-dev .tb.lock i{color:#ff8080}\n#rr72-dev .pn{flex:1;overflow-y:auto;padding:12px 18px 18px}\n#rr72-dev h5{margin:14px 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#7d8696}\n#rr72-dev .g{display:flex;flex-wrap:wrap;gap:8px;align-items:center}\n#rr72-dev .b{padding:8px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:#1c2027;color:#fff;font:600 12px Inter,system-ui,sans-serif;cursor:pointer}\n#rr72-dev .b:hover{background:#2a3140}#rr72-dev .b.acc{background:#2f80ed;border-color:#2f80ed}\n#rr72-dev .b.tile{width:calc(33.3% - 8px);margin:4px;padding:16px 8px;font-size:13px}\n#rr72-dev .in{width:110px;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:#0b0d10;color:#fff;font:500 13px Inter,system-ui,sans-serif}#rr72-dev .in.wide{width:100%}\n#rr72-dev .r{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.03);margin-bottom:4px}\n#rr72-dev .r .t{flex:1}#rr72-dev .r small{display:block;color:#7d8696;font-size:11px;margin-top:2px}\n#rr72-dev .em{color:#7d8696;font-size:12px;margin:6px 0}\n\n/* ---------- v7.2 weapon wheel ---------- */\n#rr72-ww{position:fixed;left:50%;top:50%;width:0;height:0;z-index:9600;pointer-events:none;opacity:0;transition:opacity .15s}\n#rr72-ww.on{opacity:1}\n#rr72-ww .ring{position:absolute;left:-160px;top:-160px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(10,12,16,.25) 34%,rgba(10,12,16,.78) 35%,rgba(10,12,16,.78) 64%,rgba(10,12,16,0) 65%)}\n#rr72-ww .s{position:absolute;left:-36px;top:-36px;width:72px;height:72px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(30,34,42,.85);border:2px solid rgba(255,255,255,.1);color:#cfd6e2;font:600 9px Inter,system-ui,sans-serif;text-align:center}\n#rr72-ww .s i{font-style:normal;font-size:22px}#rr72-ww .s span{max-width:64px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}\n#rr72-ww .s.cu{border-color:rgba(242,153,74,.6)}#rr72-ww .s.on{background:#2f80ed;border-color:#fff;color:#fff;box-shadow:0 0 18px rgba(47,128,237,.8)}\n#rr72-ww .c{position:absolute;left:-70px;top:-34px;width:140px;text-align:center;color:#fff;font:700 14px Inter,system-ui,sans-serif}\n#rr72-ww .c small{display:block;color:#9aa4b2;font-size:11px;font-weight:500;margin-top:3px}#rr72-ww .c em{display:block;font-style:normal;color:#6f7a8a;font-size:10px;margin-top:6px}\n\n/* ---------- v7.2 dashboard + speedometer ---------- */\n#rr5-dash{display:none!important}\n#rr72-dash{position:fixed;right:22px;bottom:18px;width:230px;z-index:8000;color:#fff;font:600 12px Inter,system-ui,sans-serif;pointer-events:none;filter:drop-shadow(0 6px 18px rgba(0,0,0,.6))}\n#rr72-dash .g{width:230px;height:230px;display:block}\n#rr72-dash circle{fill:none;transform:rotate(140deg);transform-origin:100px 100px}\n#rr72-dash .tr{stroke:rgba(255,255,255,.1);stroke-width:9}#rr72-dash .sp{stroke-width:9;stroke-linecap:round;transition:stroke-dasharray .12s linear}\n#rr72-dash .tr2{stroke:rgba(255,255,255,.06);stroke-width:3}#rr72-dash .rp{stroke:#56ccf2;stroke-width:3;stroke-linecap:round;transition:stroke-dasharray .12s linear}#rr72-dash .rp.red{stroke:#ff5a5a}\n#rr72-dash .tk{stroke:rgba(255,255,255,.45);stroke-width:1.4}#rr72-dash .tl{fill:rgba(255,255,255,.55);font:600 7px Inter,system-ui,sans-serif;text-anchor:middle}\n#rr72-dash .mid{position:absolute;left:0;top:0;width:230px;height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center}\n#rr72-dash .v{font:800 50px/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;text-shadow:0 0 14px rgba(47,128,237,.6)}\n#rr72-dash .u{font-style:normal;color:#8fa0b5;font-size:11px;letter-spacing:.14em;margin-top:2px}\n#rr72-dash .gr{margin-top:8px;min-width:30px;padding:3px 8px;border-radius:7px;background:rgba(47,128,237,.25);border:1px solid rgba(47,128,237,.7);text-align:center;font-size:14px}\n#rr72-dash .lo{margin:-34px 10px 0;padding:10px 12px;border-radius:12px;background:rgba(10,12,16,.72);border:1px solid rgba(255,255,255,.07)}\n#rr72-dash .br{display:flex;align-items:center;gap:8px;margin-bottom:6px}#rr72-dash .br i{font-style:normal;width:16px;text-align:center}\n#rr72-dash .bar{flex:1;height:6px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}#rr72-dash .bar div{height:100%;background:#2f80ed;transition:width .3s}\n#rr72-dash .bar.warn div{background:#ff5a5a}#rr72-dash .br em{font-style:normal;width:34px;text-align:right;color:#aab4c2;font-size:11px}\n#rr72-dash .ics{display:flex;gap:5px;margin-top:4px}#rr72-dash .ic{flex:1;text-align:center;padding:3px 0;border-radius:5px;font-size:9px;letter-spacing:.06em;background:rgba(255,255,255,.05);color:rgba(255,255,255,.25)}\n#rr72-dash .ic.eng.on{color:#6fcf97;background:rgba(111,207,151,.15)}#rr72-dash .ic.low.on,#rr72-dash .ic.dmg.on{color:#ff6b6b;background:rgba(255,90,90,.18)}#rr72-dash .ic.rf.on{color:#f2c94c;background:rgba(242,201,76,.15)}\n#rr72-dash .nm{margin-top:6px;text-align:center;color:#8fa0b5;font-size:11px;min-height:13px}\n\n/* ---------- v7.2 inventory ---------- */\nhtml body #rr8-inv{width:min(1120px,97vw);max-height:none;height:auto;overflow:visible;padding:0!important;border-radius:0!important;background:none!important;border:0!important;box-shadow:none!important;display:grid;grid-template-columns:1fr 170px 1fr;gap:18px;align-items:start}\n#rr8-inv .side{background:rgba(12,14,18,.82);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:12px}\n#rr8-inv .tt{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}#rr8-inv .tt b{font-size:14px}#rr8-inv .tt span{color:#8b93a1;font-size:11px}\n#rr8-inv .wb{height:4px;border-radius:3px;background:rgba(255,255,255,.08);margin-bottom:10px;overflow:hidden}#rr8-inv .wb i{display:block;height:100%;background:#2f80ed}\n#rr8-inv .gr{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-height:min(56vh,470px);overflow-y:auto;scrollbar-width:thin}\n#rr8-inv .sl,.sl.ghost{position:relative;aspect-ratio:1;min-height:76px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:grab;user-select:none;touch-action:none;color:#fff;font:600 10px Inter,system-ui,sans-serif}\n#rr8-inv .sl.em{cursor:default}#rr8-inv .sl:not(.em):hover{background:rgba(255,255,255,.09)}\n#rr8-inv .sl.on{border-color:#2f80ed;box-shadow:inset 0 0 0 1px #2f80ed;background:rgba(47,128,237,.16)}#rr8-inv .sl.il .nm{color:#ff8a8a}\n#rr8-inv .sl u,.sl.ghost u{position:absolute;left:5px;top:3px;text-decoration:none;color:#7d8696;font-size:10px}\n#rr8-inv .sl em,.sl.ghost em{position:absolute;right:5px;top:3px;font-style:normal;color:#cfd6e2;font-size:10px}\n#rr8-inv .sl .ic,.sl.ghost .ic{font-size:26px;line-height:1.1;width:auto}\n#rr8-inv .sl .nm,.sl.ghost .nm{max-width:92%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:4px;flex:none}\n#rr8-inv .sl small,.sl.ghost small{color:#8b93a1;font-size:9px}\n.sl.ghost{position:fixed;z-index:100100;width:84px;height:84px;pointer-events:none;opacity:.9;background:rgba(47,128,237,.35);border-color:#2f80ed}\n#rr8-inv .mid{display:flex;flex-direction:column;gap:8px;align-items:stretch;padding-top:40px;position:relative}\n#rr8-inv .mid .x{position:absolute;top:0;right:0;background:rgba(12,14,18,.82);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;width:32px;height:32px;cursor:pointer}\n#rr8-inv .amt{padding:9px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(12,14,18,.9);color:#fff;text-align:center;font:700 14px Inter,system-ui,sans-serif}\n#rr8-inv .mid>small{color:#7d8696;font-size:10px;text-align:center;margin-top:-4px}\n#rr8-inv .ab{padding:11px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.08);background:rgba(12,14,18,.88);color:#fff;font:800 12px Inter,system-ui,sans-serif;letter-spacing:.1em;cursor:pointer}\n#rr8-inv .ab:hover{background:#2f80ed}#rr8-inv .ab.drop:hover{background:#c0392b}#rr8-inv .ab.give{opacity:.55}#rr8-inv .ab.give small{display:block;font-size:9px;letter-spacing:0;font-weight:500;color:#9aa4b2}\n#rr8-inv .ab.mv{background:rgba(47,128,237,.25);border-color:rgba(47,128,237,.6)}\n#rr8-inv .info{padding:10px;border-radius:8px;background:rgba(12,14,18,.82);font-size:12px}#rr8-inv .info b{display:block}#rr8-inv .info span{color:#8b93a1;font-size:11px}#rr8-inv .info i{display:block;color:#ff8a8a;font-style:normal;font-size:11px;margin-top:3px}#rr8-inv .info.em{color:#7d8696}\n#rr8-inv .tk{width:100%;margin-bottom:8px;padding:8px;border-radius:8px;border:1px dashed rgba(47,128,237,.6);background:rgba(47,128,237,.1);color:#cfe0ff;font:600 12px Inter,system-ui,sans-serif;cursor:pointer}\n#rr8-inv .ft{grid-column:1/-1;text-align:center;color:#8b93a1;font-size:11px;text-shadow:0 1px 3px #000}\n\n/* ---------- v7.2 phone: iPhone 18 Pro Max style ---------- */\nhtml body #rrv-phone{width:calc(min(680px,88vh) / 2.16);height:min(680px,88vh);right:4vw;font-family:-apple-system,\"SF Pro Text\",\"Inter\",system-ui,sans-serif!important}\nhtml body #rrv-phone .frame{position:relative;border-radius:58px;padding:10px;background:linear-gradient(140deg,#9aa0a8 0%,#4a4f57 18%,#2a2d32 50%,#5b6068 82%,#a5abb3 100%)!important;box-shadow:0 30px 70px rgba(0,0,0,.75),inset 0 0 0 1.5px rgba(255,255,255,.45),inset 0 0 0 6px #121316!important}\nhtml body #rrv-phone .frame .sk{position:absolute;width:4px;border-radius:2px;background:linear-gradient(90deg,#3c4047,#8b9098)}\nhtml body #rrv-phone .frame .sk.a{left:-3px;top:17%;height:5%}html body #rrv-phone .frame .sk.b{left:-3px;top:25%;height:9%}html body #rrv-phone .frame .sk.c{left:-3px;top:36%;height:9%}html body #rrv-phone .frame .sk.d{right:-3px;top:28%;height:14%}html body #rrv-phone .frame .sk.e{right:-3px;top:55%;height:8%}\nhtml body #rrv-phone .scr{border-radius:48px;background:radial-gradient(120% 70% at 15% 5%,#5b2a86 0%,rgba(91,42,134,0) 60%),radial-gradient(110% 70% at 95% 95%,#e0606e 0%,rgba(224,96,110,0) 55%),linear-gradient(165deg,#0f1b3d,#1e3a5f 55%,#1b1f3a)}\nhtml body #rrv-phone:not(.hv) .scr{background:#000}\nhtml body #rrv-phone .di{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:36%;height:31px;border-radius:20px;background:#000;z-index:6;box-shadow:0 0 0 1px rgba(255,255,255,.03)}\nhtml body #rrv-phone .di:after{content:\"\";position:absolute;right:12px;top:10px;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#2a3550,#05070c 70%)}\nhtml body #rrv-phone .sb{height:52px;padding:16px 28px 0;align-items:flex-start;font:600 15px -apple-system,\"SF Pro Text\",Inter,system-ui,sans-serif}\nhtml body #rrv-phone .sb .ri{display:flex;gap:6px;align-items:center}html body #rrv-phone .sb svg{display:block}\nhtml body #rrv-phone .ah{border-bottom:0;padding:2px 18px 10px;font:800 30px/1.1 -apple-system,\"SF Pro Display\",Inter,system-ui,sans-serif}\nhtml body #rrv-phone .ah .bk{display:block;font:500 16px -apple-system,Inter,system-ui,sans-serif;color:#0a84ff;cursor:pointer;margin-bottom:4px}\nhtml body #rrv-phone.hv .ah{display:none}\nhtml body #rrv-phone.hv .ct{display:flex;flex-direction:column}\nhtml body #rrv-phone .wg{margin:6px 18px 4px;padding:14px 16px;border-radius:24px;background:rgba(255,255,255,.16);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}\nhtml body #rrv-phone .wg b{display:block;font:300 44px/1 -apple-system,\"SF Pro Display\",Inter,system-ui,sans-serif}html body #rrv-phone .wg small{opacity:.8;font-size:12px}\nhtml body #rrv-phone .grid{grid-template-columns:repeat(4,1fr);gap:16px 2px;padding:14px 12px 8px}\nhtml body #rrv-phone .app{font-size:11px;text-shadow:0 1px 2px rgba(0,0,0,.5)}\nhtml body #rrv-phone .ic{width:56px;height:56px;border-radius:15px!important;font:400 28px/1 \"Apple Color Emoji\",\"Noto Color Emoji\",\"Segoe UI Emoji\",sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35)}\nhtml body #rrv-phone .app.sel .ic{box-shadow:0 0 0 3px rgba(255,255,255,.9)!important;transform:scale(1.06)}\nhtml body #rrv-phone .dock{margin:auto 12px 4px;padding:12px 8px;border-radius:32px;background:rgba(255,255,255,.18);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);display:flex;justify-content:space-around}\nhtml body #rrv-phone .dock .app span{display:none}\nhtml body #rrv-phone .li{margin:0 14px;padding:12px 14px;background:#1c1c1e;border-bottom:.5px solid #38383a!important;font-size:15px}\nhtml body #rrv-phone .li:first-of-type{border-radius:12px 12px 0 0}html body #rrv-phone .li:last-of-type{border-radius:0 0 12px 12px;border-bottom:0!important}\nhtml body #rrv-phone .li.sel{background:#2c2c2e!important;color:#fff!important}\nhtml body #rrv-phone .li small{color:#8e8e93;opacity:1}\nhtml body #rrv-phone .big b{color:#30d158}\nhtml body #rrv-phone .home{height:30px}html body #rrv-phone .home i{width:42%;height:5px;border-radius:3px;background:#fff;opacity:.85}\n/* bank app */\nhtml body #rrv-phone .bank{padding:4px 14px 14px}\nhtml body #rrv-phone .bank .card{padding:18px;border-radius:20px;background:linear-gradient(135deg,#0a84ff,#5e5ce6 60%,#bf5af2);box-shadow:0 8px 24px rgba(10,132,255,.35);margin-bottom:12px}\nhtml body #rrv-phone .bank .card small{opacity:.85;font-size:12px}html body #rrv-phone .bank .card .bl{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px}html body #rrv-phone .bank .card .bl b{font-size:24px}html body #rrv-phone .bank .card .bl span{opacity:.85;font-size:12px}\nhtml body #rrv-phone .bank input{width:100%;padding:12px;border-radius:12px;border:0;background:#1c1c1e;color:#fff;font:600 20px -apple-system,Inter,system-ui,sans-serif;text-align:center;outline:none}\nhtml body #rrv-phone .bank .ch{display:flex;gap:6px;margin:8px 0}html body #rrv-phone .bank .ch button{flex:1;padding:7px 0;border-radius:10px;border:0;background:#2c2c2e;color:#fff;font:600 12px -apple-system,Inter,system-ui,sans-serif;cursor:pointer}\nhtml body #rrv-phone .bank .ac{display:flex;gap:8px}html body #rrv-phone .bank .ac button{flex:1;padding:13px 0;border-radius:14px;border:0;font:700 15px -apple-system,Inter,system-ui,sans-serif;cursor:pointer;color:#fff}\nhtml body #rrv-phone .bank .ac .dp{background:#30d158}html body #rrv-phone .bank .ac .wd{background:#0a84ff}\nhtml body #rrv-phone .bank p{color:#8e8e93;font-size:12px;text-align:center;margin:10px 0 0}\n"); } catch (e) { log('v7.2 start', e); } try { V73.start(); } catch (e) { log('v7.3 start', e); } try { Perf.start(); } catch (e) { log('perf', e); }
+      U.glb = Glb; Glb.load(); Glb.startPhysics(); try { V6.start(); } catch (e) { log('v5.6 start', e); } try { V72.start(); css('rr72-css', "/* ---------- v7.2 developer panel ---------- */\n#rr72-dev{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:100050;width:min(900px,95vw);height:min(600px,88vh);display:flex;flex-direction:column;background:rgba(13,15,19,.97);border:1px solid rgba(255,255,255,.08);border-radius:14px;color:#e8ecf2;font:500 13px Inter,system-ui,sans-serif;box-shadow:0 30px 80px rgba(0,0,0,.7);overflow:hidden}\n#rr72-dev .hd{display:flex;align-items:center;gap:12px;padding:12px 16px;background:linear-gradient(90deg,rgba(235,87,87,.22),rgba(47,128,237,.12));border-bottom:1px solid rgba(255,255,255,.07)}\n#rr72-dev .hd b{letter-spacing:.12em;font-size:14px;color:#ff6b6b}#rr72-dev .hd span{flex:1;color:#8b93a1;font-size:12px}\n#rr72-dev .x{background:none;border:0;color:#fff;font-size:17px;cursor:pointer}\n#rr72-dev .bd{flex:1;display:flex;min-height:0}\n#rr72-dev nav{width:180px;padding:10px;display:flex;flex-direction:column;gap:4px;border-right:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.25)}\n#rr72-dev .tb{display:flex;align-items:center;gap:10px;padding:9px 10px;border:0;border-radius:8px;background:none;color:#aab2bf;font:600 13px Inter,system-ui,sans-serif;text-align:left;cursor:pointer}\n#rr72-dev .tb i{width:20px;text-align:center;font-style:normal;color:#2f80ed}#rr72-dev .tb:hover{background:rgba(255,255,255,.05);color:#fff}\n#rr72-dev .tb.on{background:#2f80ed;color:#fff}#rr72-dev .tb.on i{color:#fff}#rr72-dev .tb.lock{margin-top:auto;color:#ff8080}#rr72-dev .tb.lock i{color:#ff8080}\n#rr72-dev .pn{flex:1;overflow-y:auto;padding:12px 18px 18px}\n#rr72-dev h5{margin:14px 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#7d8696}\n#rr72-dev .g{display:flex;flex-wrap:wrap;gap:8px;align-items:center}\n#rr72-dev .b{padding:8px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:#1c2027;color:#fff;font:600 12px Inter,system-ui,sans-serif;cursor:pointer}\n#rr72-dev .b:hover{background:#2a3140}#rr72-dev .b.acc{background:#2f80ed;border-color:#2f80ed}\n#rr72-dev .b.tile{width:calc(33.3% - 8px);margin:4px;padding:16px 8px;font-size:13px}\n#rr72-dev .in{width:110px;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:#0b0d10;color:#fff;font:500 13px Inter,system-ui,sans-serif}#rr72-dev .in.wide{width:100%}\n#rr72-dev .r{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.03);margin-bottom:4px}\n#rr72-dev .r .t{flex:1}#rr72-dev .r small{display:block;color:#7d8696;font-size:11px;margin-top:2px}\n#rr72-dev .em{color:#7d8696;font-size:12px;margin:6px 0}\n\n/* ---------- v7.2 weapon wheel ---------- */\n#rr72-ww{position:fixed;left:50%;top:50%;width:0;height:0;z-index:9600;pointer-events:none;opacity:0;transition:opacity .15s}\n#rr72-ww.on{opacity:1}\n#rr72-ww .ring{position:absolute;left:-160px;top:-160px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(10,12,16,.25) 34%,rgba(10,12,16,.78) 35%,rgba(10,12,16,.78) 64%,rgba(10,12,16,0) 65%)}\n#rr72-ww .s{position:absolute;left:-36px;top:-36px;width:72px;height:72px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(30,34,42,.85);border:2px solid rgba(255,255,255,.1);color:#cfd6e2;font:600 9px Inter,system-ui,sans-serif;text-align:center}\n#rr72-ww .s i{font-style:normal;font-size:22px}#rr72-ww .s span{max-width:64px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}\n#rr72-ww .s.cu{border-color:rgba(242,153,74,.6)}#rr72-ww .s.on{background:#2f80ed;border-color:#fff;color:#fff;box-shadow:0 0 18px rgba(47,128,237,.8)}\n#rr72-ww .c{position:absolute;left:-70px;top:-34px;width:140px;text-align:center;color:#fff;font:700 14px Inter,system-ui,sans-serif}\n#rr72-ww .c small{display:block;color:#9aa4b2;font-size:11px;font-weight:500;margin-top:3px}#rr72-ww .c em{display:block;font-style:normal;color:#6f7a8a;font-size:10px;margin-top:6px}\n\n/* ---------- v7.2 dashboard + speedometer ---------- */\n#rr5-dash{display:none!important}\n#rr72-dash{position:fixed;right:22px;bottom:18px;width:230px;z-index:8000;color:#fff;font:600 12px Inter,system-ui,sans-serif;pointer-events:none;filter:drop-shadow(0 6px 18px rgba(0,0,0,.6))}\n#rr72-dash .g{width:230px;height:230px;display:block}\n#rr72-dash circle{fill:none;transform:rotate(140deg);transform-origin:100px 100px}\n#rr72-dash .tr{stroke:rgba(255,255,255,.1);stroke-width:9}#rr72-dash .sp{stroke-width:9;stroke-linecap:round;transition:stroke-dasharray .12s linear}\n#rr72-dash .tr2{stroke:rgba(255,255,255,.06);stroke-width:3}#rr72-dash .rp{stroke:#56ccf2;stroke-width:3;stroke-linecap:round;transition:stroke-dasharray .12s linear}#rr72-dash .rp.red{stroke:#ff5a5a}\n#rr72-dash .tk{stroke:rgba(255,255,255,.45);stroke-width:1.4}#rr72-dash .tl{fill:rgba(255,255,255,.55);font:600 7px Inter,system-ui,sans-serif;text-anchor:middle}\n#rr72-dash .mid{position:absolute;left:0;top:0;width:230px;height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center}\n#rr72-dash .v{font:800 50px/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;text-shadow:0 0 14px rgba(47,128,237,.6)}\n#rr72-dash .u{font-style:normal;color:#8fa0b5;font-size:11px;letter-spacing:.14em;margin-top:2px}\n#rr72-dash .gr{margin-top:8px;min-width:30px;padding:3px 8px;border-radius:7px;background:rgba(47,128,237,.25);border:1px solid rgba(47,128,237,.7);text-align:center;font-size:14px}\n#rr72-dash .lo{margin:-34px 10px 0;padding:10px 12px;border-radius:12px;background:rgba(10,12,16,.72);border:1px solid rgba(255,255,255,.07)}\n#rr72-dash .br{display:flex;align-items:center;gap:8px;margin-bottom:6px}#rr72-dash .br i{font-style:normal;width:16px;text-align:center}\n#rr72-dash .bar{flex:1;height:6px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}#rr72-dash .bar div{height:100%;background:#2f80ed;transition:width .3s}\n#rr72-dash .bar.warn div{background:#ff5a5a}#rr72-dash .br em{font-style:normal;width:34px;text-align:right;color:#aab4c2;font-size:11px}\n#rr72-dash .ics{display:flex;gap:5px;margin-top:4px}#rr72-dash .ic{flex:1;text-align:center;padding:3px 0;border-radius:5px;font-size:9px;letter-spacing:.06em;background:rgba(255,255,255,.05);color:rgba(255,255,255,.25)}\n#rr72-dash .ic.eng.on{color:#6fcf97;background:rgba(111,207,151,.15)}#rr72-dash .ic.low.on,#rr72-dash .ic.dmg.on{color:#ff6b6b;background:rgba(255,90,90,.18)}#rr72-dash .ic.rf.on{color:#f2c94c;background:rgba(242,201,76,.15)}\n#rr72-dash .nm{margin-top:6px;text-align:center;color:#8fa0b5;font-size:11px;min-height:13px}\n\n/* ---------- v7.2 inventory ---------- */\nhtml body #rr8-inv{width:min(1120px,97vw);max-height:none;height:auto;overflow:visible;padding:0!important;border-radius:0!important;background:none!important;border:0!important;box-shadow:none!important;display:grid;grid-template-columns:1fr 170px 1fr;gap:18px;align-items:start}\n#rr8-inv .side{background:rgba(12,14,18,.82);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:12px}\n#rr8-inv .tt{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}#rr8-inv .tt b{font-size:14px}#rr8-inv .tt span{color:#8b93a1;font-size:11px}\n#rr8-inv .wb{height:4px;border-radius:3px;background:rgba(255,255,255,.08);margin-bottom:10px;overflow:hidden}#rr8-inv .wb i{display:block;height:100%;background:#2f80ed}\n#rr8-inv .gr{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-height:min(56vh,470px);overflow-y:auto;scrollbar-width:thin}\n#rr8-inv .sl,.sl.ghost{position:relative;aspect-ratio:1;min-height:76px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:grab;user-select:none;touch-action:none;color:#fff;font:600 10px Inter,system-ui,sans-serif}\n#rr8-inv .sl.em{cursor:default}#rr8-inv .sl:not(.em):hover{background:rgba(255,255,255,.09)}\n#rr8-inv .sl.on{border-color:#2f80ed;box-shadow:inset 0 0 0 1px #2f80ed;background:rgba(47,128,237,.16)}#rr8-inv .sl.il .nm{color:#ff8a8a}\n#rr8-inv .sl u,.sl.ghost u{position:absolute;left:5px;top:3px;text-decoration:none;color:#7d8696;font-size:10px}\n#rr8-inv .sl em,.sl.ghost em{position:absolute;right:5px;top:3px;font-style:normal;color:#cfd6e2;font-size:10px}\n#rr8-inv .sl .ic,.sl.ghost .ic{font-size:26px;line-height:1.1;width:auto}\n#rr8-inv .sl .nm,.sl.ghost .nm{max-width:92%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:4px;flex:none}\n#rr8-inv .sl small,.sl.ghost small{color:#8b93a1;font-size:9px}\n.sl.ghost{position:fixed;z-index:100100;width:84px;height:84px;pointer-events:none;opacity:.9;background:rgba(47,128,237,.35);border-color:#2f80ed}\n#rr8-inv .mid{display:flex;flex-direction:column;gap:8px;align-items:stretch;padding-top:40px;position:relative}\n#rr8-inv .mid .x{position:absolute;top:0;right:0;background:rgba(12,14,18,.82);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;width:32px;height:32px;cursor:pointer}\n#rr8-inv .amt{padding:9px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(12,14,18,.9);color:#fff;text-align:center;font:700 14px Inter,system-ui,sans-serif}\n#rr8-inv .mid>small{color:#7d8696;font-size:10px;text-align:center;margin-top:-4px}\n#rr8-inv .ab{padding:11px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.08);background:rgba(12,14,18,.88);color:#fff;font:800 12px Inter,system-ui,sans-serif;letter-spacing:.1em;cursor:pointer}\n#rr8-inv .ab:hover{background:#2f80ed}#rr8-inv .ab.drop:hover{background:#c0392b}#rr8-inv .ab.give{opacity:.55}#rr8-inv .ab.give small{display:block;font-size:9px;letter-spacing:0;font-weight:500;color:#9aa4b2}\n#rr8-inv .ab.mv{background:rgba(47,128,237,.25);border-color:rgba(47,128,237,.6)}\n#rr8-inv .info{padding:10px;border-radius:8px;background:rgba(12,14,18,.82);font-size:12px}#rr8-inv .info b{display:block}#rr8-inv .info span{color:#8b93a1;font-size:11px}#rr8-inv .info i{display:block;color:#ff8a8a;font-style:normal;font-size:11px;margin-top:3px}#rr8-inv .info.em{color:#7d8696}\n#rr8-inv .tk{width:100%;margin-bottom:8px;padding:8px;border-radius:8px;border:1px dashed rgba(47,128,237,.6);background:rgba(47,128,237,.1);color:#cfe0ff;font:600 12px Inter,system-ui,sans-serif;cursor:pointer}\n#rr8-inv .ft{grid-column:1/-1;text-align:center;color:#8b93a1;font-size:11px;text-shadow:0 1px 3px #000}\n\n/* ---------- v7.2 phone: iPhone 18 Pro Max style ---------- */\nhtml body #rrv-phone{width:calc(min(680px,88vh) / 2.16);height:min(680px,88vh);right:4vw;font-family:-apple-system,\"SF Pro Text\",\"Inter\",system-ui,sans-serif!important}\nhtml body #rrv-phone .frame{position:relative;border-radius:58px;padding:10px;background:linear-gradient(140deg,#9aa0a8 0%,#4a4f57 18%,#2a2d32 50%,#5b6068 82%,#a5abb3 100%)!important;box-shadow:0 30px 70px rgba(0,0,0,.75),inset 0 0 0 1.5px rgba(255,255,255,.45),inset 0 0 0 6px #121316!important}\nhtml body #rrv-phone .frame .sk{position:absolute;width:4px;border-radius:2px;background:linear-gradient(90deg,#3c4047,#8b9098)}\nhtml body #rrv-phone .frame .sk.a{left:-3px;top:17%;height:5%}html body #rrv-phone .frame .sk.b{left:-3px;top:25%;height:9%}html body #rrv-phone .frame .sk.c{left:-3px;top:36%;height:9%}html body #rrv-phone .frame .sk.d{right:-3px;top:28%;height:14%}html body #rrv-phone .frame .sk.e{right:-3px;top:55%;height:8%}\nhtml body #rrv-phone .scr{border-radius:48px;background:radial-gradient(120% 70% at 15% 5%,#5b2a86 0%,rgba(91,42,134,0) 60%),radial-gradient(110% 70% at 95% 95%,#e0606e 0%,rgba(224,96,110,0) 55%),linear-gradient(165deg,#0f1b3d,#1e3a5f 55%,#1b1f3a)}\nhtml body #rrv-phone:not(.hv) .scr{background:#000}\nhtml body #rrv-phone .di{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:36%;height:31px;border-radius:20px;background:#000;z-index:6;box-shadow:0 0 0 1px rgba(255,255,255,.03)}\nhtml body #rrv-phone .di:after{content:\"\";position:absolute;right:12px;top:10px;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#2a3550,#05070c 70%)}\nhtml body #rrv-phone .sb{height:52px;padding:16px 28px 0;align-items:flex-start;font:600 15px -apple-system,\"SF Pro Text\",Inter,system-ui,sans-serif}\nhtml body #rrv-phone .sb .ri{display:flex;gap:6px;align-items:center}html body #rrv-phone .sb svg{display:block}\nhtml body #rrv-phone .ah{border-bottom:0;padding:2px 18px 10px;font:800 30px/1.1 -apple-system,\"SF Pro Display\",Inter,system-ui,sans-serif}\nhtml body #rrv-phone .ah .bk{display:block;font:500 16px -apple-system,Inter,system-ui,sans-serif;color:#0a84ff;cursor:pointer;margin-bottom:4px}\nhtml body #rrv-phone.hv .ah{display:none}\nhtml body #rrv-phone.hv .ct{display:flex;flex-direction:column}\nhtml body #rrv-phone .wg{margin:6px 18px 4px;padding:14px 16px;border-radius:24px;background:rgba(255,255,255,.16);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}\nhtml body #rrv-phone .wg b{display:block;font:300 44px/1 -apple-system,\"SF Pro Display\",Inter,system-ui,sans-serif}html body #rrv-phone .wg small{opacity:.8;font-size:12px}\nhtml body #rrv-phone .grid{grid-template-columns:repeat(4,1fr);gap:16px 2px;padding:14px 12px 8px}\nhtml body #rrv-phone .app{font-size:11px;text-shadow:0 1px 2px rgba(0,0,0,.5)}\nhtml body #rrv-phone .ic{width:56px;height:56px;border-radius:15px!important;font:400 28px/1 \"Apple Color Emoji\",\"Noto Color Emoji\",\"Segoe UI Emoji\",sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35)}\nhtml body #rrv-phone .app.sel .ic{box-shadow:0 0 0 3px rgba(255,255,255,.9)!important;transform:scale(1.06)}\nhtml body #rrv-phone .dock{margin:auto 12px 4px;padding:12px 8px;border-radius:32px;background:rgba(255,255,255,.18);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);display:flex;justify-content:space-around}\nhtml body #rrv-phone .dock .app span{display:none}\nhtml body #rrv-phone .li{margin:0 14px;padding:12px 14px;background:#1c1c1e;border-bottom:.5px solid #38383a!important;font-size:15px}\nhtml body #rrv-phone .li:first-of-type{border-radius:12px 12px 0 0}html body #rrv-phone .li:last-of-type{border-radius:0 0 12px 12px;border-bottom:0!important}\nhtml body #rrv-phone .li.sel{background:#2c2c2e!important;color:#fff!important}\nhtml body #rrv-phone .li small{color:#8e8e93;opacity:1}\nhtml body #rrv-phone .big b{color:#30d158}\nhtml body #rrv-phone .home{height:30px}html body #rrv-phone .home i{width:42%;height:5px;border-radius:3px;background:#fff;opacity:.85}\n/* bank app */\nhtml body #rrv-phone .bank{padding:4px 14px 14px}\nhtml body #rrv-phone .bank .card{padding:18px;border-radius:20px;background:linear-gradient(135deg,#0a84ff,#5e5ce6 60%,#bf5af2);box-shadow:0 8px 24px rgba(10,132,255,.35);margin-bottom:12px}\nhtml body #rrv-phone .bank .card small{opacity:.85;font-size:12px}html body #rrv-phone .bank .card .bl{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px}html body #rrv-phone .bank .card .bl b{font-size:24px}html body #rrv-phone .bank .card .bl span{opacity:.85;font-size:12px}\nhtml body #rrv-phone .bank input{width:100%;padding:12px;border-radius:12px;border:0;background:#1c1c1e;color:#fff;font:600 20px -apple-system,Inter,system-ui,sans-serif;text-align:center;outline:none}\nhtml body #rrv-phone .bank .ch{display:flex;gap:6px;margin:8px 0}html body #rrv-phone .bank .ch button{flex:1;padding:7px 0;border-radius:10px;border:0;background:#2c2c2e;color:#fff;font:600 12px -apple-system,Inter,system-ui,sans-serif;cursor:pointer}\nhtml body #rrv-phone .bank .ac{display:flex;gap:8px}html body #rrv-phone .bank .ac button{flex:1;padding:13px 0;border-radius:14px;border:0;font:700 15px -apple-system,Inter,system-ui,sans-serif;cursor:pointer;color:#fff}\nhtml body #rrv-phone .bank .ac .dp{background:#30d158}html body #rrv-phone .bank .ac .wd{background:#0a84ff}\nhtml body #rrv-phone .bank p{color:#8e8e93;font-size:12px;text-align:center;margin:10px 0 0}\n"); } catch (e) { log('v7.2 start', e); } try { V73.start(); } catch (e) { log('v7.3 start', e); } try { V74.start(); } catch (e) { log('v7.4 start', e); } try { Perf.start(); } catch (e) { log('perf', e); }
       window.addEventListener('keydown', keys, true);
       var last = performance.now(), acc = 0;
       setInterval(function () {
@@ -5807,6 +5827,183 @@
       };
       return Z;
     })();
+    // ======================================================================
+    // v7.4: no more spawning under the ground (hospital respawn, falling through the map),
+    // terrain loads further ahead when driving fast, every ped playable, headlight and
+    // tail light colours, advanced driving assists (stability, downforce, engine braking)
+    // ======================================================================
+    var V74 = (function () {
+      var Z = {};
+      function now() { return Date.now(); }
+      function Rp() { var g = G(); return (g && g.RAPIER) || null; }
+      function world() { var s = sim(); return s && s.world; }
+      function ray(x, y, z, dir, len) {
+        var R = Rp(), w = world(); if (!R || !w) return null;
+        try { var h = w.castRay(new R.Ray({ x: x, y: y, z: z }, { x: 0, y: dir, z: 0 }), len, false, R.QueryFilterFlags.ONLY_FIXED); return h ? y + dir * h.timeOfImpact : null; } catch (e) { return null; }
+      }
+      function inInterior() { var s = sim(); try { var a = window.__RR_AREA; if (a && a.current != null) return +a.current() !== 0; } catch (e) {} return !!(s && s.area); }
+      function carBody() { var v = veh(); return v ? bodyOf(v) : null; }
+
+      // ---------------- 1. under-ground rescue (hospital respawn, cars dropping through the world) ----------------
+      var wasDead = false, aliveAt = 0, lastFix = 0, held = 0;
+      function under(x, y, z) {
+        // under the map = nothing solid below us, but solid ground right above us
+        var below = ray(x, y + 0.3, z, -1, 400); if (below != null) return null;
+        var above = ray(x, y, z, 1, 60); if (above == null) return null;
+        var top = ray(x, above + 40, z, -1, 45); // the walkable top of that surface
+        return top != null && top >= y - 0.5 ? top : above;
+      }
+      function rescue() {
+        var s = sim(), p = player(); if (!s || !p || !p.position) return;
+        if (now() - lastFix < 1500) return;
+        var dead = !(p.health > 0) || (s.deathRemaining || 0) > 0;
+        if (wasDead && !dead) aliveAt = now(); wasDead = dead; if (dead) return;
+        var b = carBody();
+        if (b && b.translation) {
+          var t = b.translation(), g = under(t.x, t.y, t.z);
+          if (g != null) { lastFix = now(); try { b.setTranslation({ x: t.x, y: g + 1.6, z: t.z }, true); var l = b.linvel(); b.setLinvel({ x: l.x * 0.3, y: 0, z: l.z * 0.3 }, true); } catch (e) {} log('v7.4: car lifted back onto the ground'); }
+          return;
+        }
+        var q = p.position, fresh = now() - aliveAt < 10000, gnd = under(q.x, q.y, q.z);
+        if (gnd == null && fresh) {
+          // just respawned: standing on nothing with a floor right above (the hospital car park, steps...)
+          var below2 = ray(q.x, q.y + 0.2, q.z, -1, 3), above2 = below2 == null ? ray(q.x, q.y, q.z, 1, 40) : null;
+          if (above2 != null) { var top2 = ray(q.x, above2 + 30, q.z, -1, 35); gnd = top2 != null ? top2 : above2; }
+        }
+        if (gnd == null) return;
+        lastFix = now();
+        try { if (s.placePlayerFeet) s.placePlayerFeet(q.x, gnd + 0.15, q.z); else G().placePlayer(q.x, gnd + 0.15, q.z); } catch (e) { try { G().placePlayer(q.x, gnd + 0.15, q.z); } catch (e2) {} }
+        log('v7.4: player lifted from under the ground' + (fresh ? ' after respawn' : ''));
+      }
+
+      // ---------------- 2. terrain: bigger area and longer look-ahead while driving fast ----------------
+      var speedAvg = 0;
+      function terrain() {
+        var v = veh(), sp = v ? speedOf(v) : 0; speedAvg += (sp - speedAvg) * 0.25;
+        var fast = speedAvg > 38 ? 2 : speedAvg > 20 ? 1 : 0, saver = opt('rrMemSaver', false) === true;
+        window.__RR_TRAD = fast === 2 ? 320 : fast === 1 ? 250 : (saver ? 150 : 180);
+        window.__RR_TLOD = fast ? 1000 : (saver ? 700 : 900);
+        window.__RR_TLEAD = fast ? 8 : 5;
+        // a hole in front of the car: hold it on a safety floor until the ground arrives
+        var b = carBody(), F = window.__RR_FOLLOW;
+        if (b && b.translation && F && F.covers && sp > 8) {
+          var t = b.translation();
+          if (ray(t.x, t.y + 1, t.z, -1, 400) == null) { var cov = true; try { cov = F.covers({ x: t.x, y: t.y, z: t.z }); } catch (e) {} if (!cov && window.__RR_ONTERRAIN) { try { window.__RR_ONTERRAIN(true); } catch (e) {} } }
+        }
+      }
+
+      // ---------------- 3. every ped in the game, playable ----------------
+      var PRETTY = { cj: 'Carl "CJ" Johnson', sweet: 'Sweet', smoke: 'Big Smoke', ryder: 'Ryder', tenpen: 'Officer Tenpenny', pulaski: 'Officer Pulaski', hern: 'Officer Hernandez', cesar: 'Cesar Vialpando', kendl: 'Kendl Johnson', wuzimu: 'Woozie', truth: 'The Truth', maccer: 'Maccer', torino: 'Mike Toreno', jethro: 'Jethro', dwayne: 'Dwayne', zero: 'Zero', paul: 'Kent Paul', rose: 'Rosenberg', emmet: 'Emmet', ogloc: 'OG Loc', madogg: 'Madd Dogg', bbthin: 'B Dup', bbthin2: 'B Dup', bmypol1: 'Big Bear', janitor: 'Janitor', catalina: 'Catalina', claude: 'Claude' };
+      var pedCache = null;
+      Z.allPeds = function () {
+        if (pedCache && pedCache.length) return pedCache;
+        var c = catalog(), out = [], seen = {}; if (!c || !c.pedModelName) return [];
+        for (var id = 0; id <= 400; id++) {
+          var nm = null; try { nm = c.pedModelName(id); } catch (e) {} if (!nm) continue; nm = String(nm).toLowerCase();
+          if (seen[nm]) continue; if (c.hasModel) { var ok = true; try { ok = !!c.hasModel(nm); } catch (e) { ok = true; } if (!ok) continue; }
+          seen[nm] = 1; out.push({ id: id, name: nm, label: (PRETTY[nm] || nm.toUpperCase()) + '  #' + id });
+        }
+        pedCache = out; return out;
+      };
+      window.__RR_ALLPEDS = Z.allPeds;
+      window.__RR_PLAYAS = function (q) { return ped(q); };
+
+      // ---------------- 4. headlight and tail light colours ----------------
+      var Lamps = (function () {
+        var L = {}, map = (typeof WeakMap !== 'undefined') ? new WeakMap() : null, tex = null;
+        function T() { return window.__RR && window.__RR.THREE; }
+        function glow() { if (tex) return tex; var cv = document.createElement('canvas'); cv.width = cv.height = 64; var x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); tex = new (T().CanvasTexture)(cv); return tex; }
+        function root(v) { return v && v.car && v.car.root || v && v.root || null; }
+        function find(r, re) { var hit = null; try { r.traverse(function (o) { if (!hit && re.test(o.name || '')) hit = o; }); } catch (e) {} return hit; }
+        function spots(r, front) {
+          // the model's own lamp dummies when it has them (SA cars do), else the corners of the body
+          var d = find(r, front ? /^headlights?$/i : /^taillights?$/i);
+          if (d && d.parent) { var p = d.position; return { parent: d.parent, pts: [[Math.abs(p.x), p.y, p.z], [-Math.abs(p.x), p.y, p.z]] }; }
+          var X = T(), box = new X.Box3(), inv = new X.Matrix4(); r.updateWorldMatrix(true, true); inv.copy(r.matrixWorld).invert();
+          r.traverse(function (o) { if (!o.isMesh || !o.geometry) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); var bb = o.geometry.boundingBox.clone().applyMatrix4(new X.Matrix4().multiplyMatrices(inv, o.matrixWorld)); box.union(bb); });
+          if (box.isEmpty()) return null;
+          var s = box.getSize(new X.Vector3()), fy = s.y >= s.x && s.y >= s.z, ax = fy ? 'y' : (s.x >= s.z ? 'x' : 'z');
+          var lat = ax === 'x' ? 'y' : 'x', up = ax === 'z' ? 'y' : (fy ? 'z' : 'y');
+          function pt(sideSign) { var v = new X.Vector3(); v[ax] = front ? box.max[ax] - 0.05 : box.min[ax] + 0.05; v[lat] = (box.min[lat] + box.max[lat]) / 2 + sideSign * s[lat] * 0.36; v[up] = box.min[up] + s[up] * 0.42; return [v.x, v.y, v.z]; }
+          return { parent: r, pts: [pt(1), pt(-1)] };
+        }
+        function clear(e) { (e.objs || []).forEach(function (o) { try { if (o.parent) o.parent.remove(o); if (o.material) o.material.dispose(); } catch (x) {} }); e.objs = []; }
+        function build(v, e) {
+          var X = T(), r = root(v); if (!X || !r) return false; clear(e);
+          [[e.h, true, 0.75], [e.t, false, 0.55]].forEach(function (k) {
+            if (!k[0]) return; var sp = spots(r, k[1]); if (!sp) return;
+            sp.pts.forEach(function (p) { var m = new X.Sprite(new X.SpriteMaterial({ map: glow(), color: k[0], transparent: true, depthWrite: false, blending: X.AdditiveBlending })); m.position.set(p[0], p[1], p[2]); m.scale.set(k[2], k[2], k[2]); m.renderOrder = 3; sp.parent.add(m); e.objs.push(m); });
+          });
+          e.root = r; return true;
+        }
+        L.want = function (v, h, t) {
+          if (!v || !map || !T()) return; var e = map.get(v);
+          if (!h && !t) { if (e) { clear(e); map.delete(v); } return; }
+          if (!e) { e = { objs: [] }; map.set(v, e); }
+          if (e.h === h && e.t === t && e.root === root(v) && e.objs.length) return;
+          e.h = h; e.t = t; try { build(v, e); } catch (x) { log('v7.4 lamps: ' + x.message); }
+        };
+        L.preview = function (v, k, hex) { var e = map && map.get(v) || {}; L.want(v, k === 'hlc' ? hex : e.h || null, k === 'tlc' ? hex : e.t || null); };
+        return L;
+      })();
+      window.__RR_LAMPS = Lamps;
+
+      // ---------------- 5. advanced driving: speed-sensitive steering, stability, downforce, engine braking ----------------
+      var KD = {}, lastT = 0, lastV = null;
+      window.addEventListener('keydown', function (e) { KD[e.code] = true; }, true);
+      window.addEventListener('keyup', function (e) { KD[e.code] = false; }, true);
+      window.addEventListener('blur', function () { KD = {}; });
+      function isCarV(v) { var n = (v && v.constructor && v.constructor.name) || ''; return !(/bike|boat|plane|heli|train|aircraft/i.test(n) || v.isBike || v.bike || v.boat || v.plane || v.heli); }
+      function driveFrame(t) {
+        requestAnimationFrame(driveFrame);
+        var dt = Math.min(0.05, Math.max(0.001, ((t - lastT) / 1000) || 0.016)); lastT = t;
+        var mode = opt('rrDrive', 'realistic'); if (mode === 'off') return;
+        try {
+          var v = veh(); if (!v || !isCarV(v) || top != null) { lastV = null; return; }
+          var b = bodyOf(v); if (!b || !b.linvel || !b.setLinvel) return;
+          var l = b.linvel(), w = b.angvel ? b.angvel() : null, hs = Math.hypot(l.x, l.z);
+          var thr = KD.KeyW || KD.ArrowUp, brk = KD.KeyS || KD.ArrowDown, hb = KD.Space, steer = KD.KeyA || KD.KeyD || KD.ArrowLeft || KD.ArrowRight;
+          var tr = b.translation ? b.translation() : null, onGround = tr ? ray(tr.x, tr.y + 0.5, tr.z, -1, 2.6) != null : true;
+          var sport = mode === 'sport', nl = { x: l.x, y: l.y, z: l.z }, ch = false;
+          if (onGround && hs > 4) {
+            // engine braking and rolling resistance when you lift off
+            if (!thr && !brk && !hb) { var dec = (0.9 + hs * 0.012) * dt, k = Math.max(0, hs - dec) / hs; nl.x *= k; nl.z *= k; ch = true; }
+            // downforce: the car sits down on the road at speed instead of floating over crests
+            if (hs > 22 && l.y > -6) { nl.y -= (sport ? 4.5 : 3) * Math.min(2, (hs / 45) * (hs / 45)) * dt; ch = true; }
+          }
+          // stability: at speed a tap of the steering no longer spins the car (handbrake and drifts are left alone)
+          if (w && b.setAngvel && onGround && !hb && hs > 16) {
+            var maxYaw = (sport ? 2.6 : 2.1) * 16 / hs + (steer ? 0.35 : 0.1);
+            if (Math.abs(w.y) > maxYaw) { var ny = w.y + (Math.sign(w.y) * maxYaw - w.y) * Math.min(1, dt * (steer ? 3 : 6)); b.setAngvel({ x: w.x, y: ny, z: w.z }, true); }
+            // roll-over resistance: a hard corner leans the car, it no longer flips it on flat ground
+            var rollMax = 1.4; if (Math.abs(w.x) > rollMax || Math.abs(w.z) > rollMax) b.setAngvel({ x: w.x * 0.85, y: b.angvel().y, z: w.z * 0.85 }, true);
+          }
+          if (ch) b.setLinvel(nl, true);
+          lastV = l;
+        } catch (e) { if (!Z.derr) { Z.derr = 1; log('v7.4 drive: ' + e.message); } }
+      }
+      Z.drive = function (m) {
+        m = String(m || '').toLowerCase();
+        if (['off', 'realistic', 'sport'].indexOf(m) < 0) return 'Driving assists: ' + opt('rrDrive', 'realistic') + '. Use /drive realistic, /drive sport or /drive off. Suspension feel: /susp soft, /susp normal or /susp stiff.';
+        store.rrDrive = m; save(); return 'Driving assists set to ' + m + '.';
+      };
+      Z.susp = function (m) {
+        var P = { soft: [2.0, 0.28], normal: [1.6, 0.36], stiff: [1.1, 0.5] }; m = String(m || '').toLowerCase();
+        if (!P[m]) return 'Suspension feel: ' + opt('rrSuspFeel', 'normal') + '. Use /susp soft, /susp normal or /susp stiff.';
+        store.rrSuspFeel = m; save(); window.__RR_SUSPF = P[m][0]; window.__RR_SUSPZ = P[m][1]; return 'Suspension feel set to ' + m + '.';
+      };
+      Z.memSaver = function (on) { store.rrMemSaver = !!on; save(); return 'Memory saver ' + (on ? 'on: a smaller area of the map is kept loaded when you are on foot.' : 'off.'); };
+
+      Z._rescue = rescue; Z._terrain = terrain;
+      Z.start = function () {
+        Z.susp(opt('rrSuspFeel', 'normal'));
+        setInterval(function () { try { if (ready() && started()) { rescue(); terrain(); } } catch (e) { if (!Z.err) { Z.err = 1; log('v7.4: ' + e.message); } } }, 150);
+        requestAnimationFrame(driveFrame);
+        setTimeout(function () { try { Z.allPeds(); } catch (e) {} }, 15000);
+      };
+      return Z;
+    })();
+    U.v74 = V74;
     return { start: start, spawn: spawn, ped: ped, tp: tp, pos: pos, money: getMoney, ready: ready, giveMillion: giveMillion, cmd: cmd, help: HELP5 + V6.help, menu: Menu };
   })();
 
