@@ -66,17 +66,17 @@
   function css() {
     if (document.getElementById('rro-css')) return;
     var st = document.createElement('style'); st.id = 'rro-css';
-    st.textContent = '#rro{position:fixed;inset:0;z-index:2147483000;background:rgba(5,8,12,.86);display:flex;align-items:center;justify-content:center;font:14px system-ui,sans-serif;color:#eee}' +
+    st.textContent = '#rro{position:fixed;inset:0;z-index:2147483640;background:rgba(5,8,12,.86);display:flex;align-items:center;justify-content:center;font:14px system-ui,sans-serif;color:#eee}' +
       '#rro .w{width:min(760px,94vw);max-height:90vh;overflow:auto;background:#12171e;border:1px solid #2b3440;border-radius:10px;padding:18px 20px}' +
       '#rro h2{margin:0 0 4px;font-size:22px}#rro .sub{color:#9aa7b4;margin-bottom:12px}' +
       '#rro table{width:100%;border-collapse:collapse;margin:8px 0}#rro td,#rro th{padding:8px 6px;border-bottom:1px solid #232b35;text-align:left}' +
       '#rro button{background:#2f7d4f;color:#fff;border:0;border-radius:6px;padding:7px 12px;cursor:pointer;font:inherit}#rro button.g{background:#38424f}#rro button.r{background:#8a2f2f}' +
       '#rro input,#rro select{background:#0b0f14;color:#eee;border:1px solid #2f3946;border-radius:6px;padding:7px 9px;font:inherit}' +
       '#rro .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}#rro .err{color:#ff8f8f;min-height:18px}#rro .box{border-top:1px solid #2b3440;margin-top:12px;padding-top:10px}' +
-      '#rro-banner{position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:2147482000;background:rgba(10,14,20,.92);border:1px solid #e0b03a;color:#fff;padding:12px 20px;border-radius:8px;font:15px system-ui;max-width:80vw;text-align:center;display:none}' +
+      '#rro-banner{position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:2147483600;background:rgba(10,14,20,.92);border:1px solid #e0b03a;color:#fff;padding:12px 20px;border-radius:8px;font:15px system-ui;max-width:80vw;text-align:center;display:none}' +
       '#rro-banner.on{display:block}#rro-banner b{display:block;color:#e0b03a;font-size:17px;margin-bottom:4px}' +
       '.rro-tag{position:fixed;z-index:2147481000;pointer-events:none;font:bold 12px system-ui;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;transform:translate(-50%,-100%);white-space:nowrap}' +
-      '#rro-btn{margin-top:8px}';
+      '';
     document.head.appendChild(st);
   }
   function close() { if (ui) { ui.remove(); ui = null; } }
@@ -141,7 +141,7 @@
     err('Joining...');
     withName().then(function () { return rpc('rr_join', { p_server: id, p_code: code || null }); }).then(function (info) {
       srv = info; me.name = info.player_name; close();
-      if (!started()) { var p = document.getElementById('play'); if (p && !p.hidden) p.click(); showBanner('Online', 'Start or load your game: you join ' + info.name + ' as soon as you are in the world.', 8000); }
+      if (!started()) { var ca = document.getElementById('campaign-actions'), p = document.getElementById('play'); if (ca && ca.hidden && p && !p.hidden && !p.disabled) p.click(); addTitleButton(); showBanner('Joined ' + info.name, 'Now pick New Game or Load Game. You appear on the server as soon as you are in the world.', 9000); }
       waitAndConnect();
     }).catch(function (e) { err(e.message); });
   }
@@ -409,12 +409,22 @@
 
   // ---------- "Play Online" on the title screen ----------
   function addTitleButton() {
-    var play = document.getElementById('play'), have = document.getElementById('rro-btn');
-    if (have && play) have.hidden = play.hidden || live;
-    if (!play || have) return;
-    var b = play.cloneNode(false); b.id = 'rro-btn'; b.hidden = false; b.removeAttribute('aria-controls'); b.removeAttribute('aria-expanded');
-    b.hidden = play.hidden; b.textContent = 'Play Online'; b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); open(); };
-    play.parentNode.insertBefore(b, play.nextSibling);
+    // "Play Online" sits in the Start Game menu, next to New Game and Load Game
+    var box = document.getElementById('campaign-actions'), ref = document.getElementById('campaign-new'), b = document.getElementById('rro-btn');
+    if (!box) return;
+    if (!b) {
+      b = document.createElement('button'); b.id = 'rro-btn'; b.type = 'button';
+      if (ref && ref.className) b.className = ref.className;
+      b.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        try { if (srv) { if (confirm('Leave ' + srv.name + ' and play single player?')) leave('You left the server.'); } else open(); }
+        catch (x) { log('open', x); alert('Online mode error: ' + (x && x.message || x)); }
+      });
+      box.insertBefore(b, ref || box.firstChild);
+    }
+    b.disabled = false; b.hidden = false;
+    var t = srv ? 'Online: ' + srv.name + ' (leave)' : 'Play Online';
+    if (b.textContent !== t) b.textContent = t;
   }
   setInterval(addTitleButton, 1000);
   window.addEventListener('pagehide', function () { if (srv) leave(); });
