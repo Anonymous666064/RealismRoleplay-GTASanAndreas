@@ -426,7 +426,30 @@
     var t = srv ? 'Online: ' + srv.name + ' (leave)' : 'Play Online';
     if (b.textContent !== t) b.textContent = t;
   }
-  setInterval(addTitleButton, 1000);
+  // Title screen: only "Play" and "Settings". Play opens Play Online / New Game / Load Game.
+  var inWorld = false;
+  function titleScreen() {
+    var menu = document.querySelector('#game-menu .menu');
+    if (!inWorld && menu && menu.hidden) inWorld = true;           // the menu closed once: we are in the game
+    var play = document.getElementById('play'), resume = document.getElementById('title-resume');
+    var ca = document.getElementById('campaign-actions'), row = ca && ca.parentNode ? [].filter.call(ca.parentNode.querySelectorAll('.menu-options'), function (x) { return x !== ca; })[0] : null;
+    var set = document.getElementById('rro-settings');
+    if (inWorld) { if (set) { set.remove(); if (row) row.style.display = ''; } if (resume) resume.style.display = ''; ['menu-map', 'brief', 'install'].forEach(function (id) { var x = document.getElementById(id); if (x) x.style.display = ''; }); return; }
+    if (!play || !ca || !row) return;
+    if (resume) resume.style.display = 'none';                     // Load Game is inside Play
+    if (play.textContent === 'Start Game') play.textContent = 'Play';
+    if (!set) {
+      set = document.createElement('button'); set.id = 'rro-settings'; set.type = 'button'; set.textContent = 'Settings';
+      if (play.className) set.className = play.className;
+      set.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); row.dataset.rroOpen = row.dataset.rroOpen ? '' : '1'; titleScreen(); });
+      play.parentNode.insertBefore(set, play.nextSibling);
+    }
+    set.hidden = play.hidden || !ca.hidden;
+    // the settings row (Controls, Display, Audio) only shows after pressing Settings
+    row.style.display = row.dataset.rroOpen && ca.hidden ? '' : 'none';
+    ['menu-map', 'brief', 'install'].forEach(function (id) { var x = document.getElementById(id); if (x) x.style.display = 'none'; });
+  }
+  setInterval(function () { try { addTitleButton(); titleScreen(); } catch (e) { log('title', e); } }, 500);
   window.addEventListener('pagehide', function () { if (srv) leave(); });
 
   window.__RR_ONLINE = { open: open, close: close, leave: leave, say: say, live: function () { return live; }, server: function () { return srv; }, ride: tryRide, join: join, configured: configured, players: function () { return Object.keys(remotes).map(function (u) { return remotes[u].name; }); } };
