@@ -1,0 +1,1012 @@
+{
+ "version": 1,
+ "source": {
+  "url": "https://raw.githubusercontent.com/Google61/gta3sa.app/67f70cb72eb207aeca650ea9e8c10b0e7dda166a/GENRL.osw",
+  "sha256": "3d469654805f1c457bdcdd8025f4e8840b3d6674503be53709484d8680544328",
+  "soundInfoSha256": "639b880be8c20dd35b2a8702f2ec466946cf8ed44b8f3fd0a74fb8342af16d99"
+ },
+ "decoderDelay": 577,
+ "banks": [
+  {
+   "id": 9,
+   "path": "bank-9.bin",
+   "dataBytes": 97076,
+   "bytes": 101880,
+   "sounds": 4,
+   "sha256": "d7cd6444f08b57e5fae94ceab5af696bb76ce4c68c1d9054389cd5d93c11bfe6",
+   "from": {
+    "wav": 0,
+    "mp3": 4,
+    "empty": 0
+   }
+  },
+  {
+   "id": 14,
+   "path": "bank-14.bin",
+   "dataBytes": 43176,
+   "bytes": 47980,
+   "sounds": 2,
+   "sha256": "4dc3c906f7da7393f08ab13929e85f452516695e6584e553e67eb2c9d6b24ce7",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 15,
+   "path": "bank-15.bin",
+   "dataBytes": 187496,
+   "bytes": 192300,
+   "sounds": 3,
+   "sha256": "8c753d10e5e3e887e03746221a282d1e23e9c94ccfe2bb552f3041d9fa8c7c53",
+   "from": {
+    "wav": 1,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 18,
+   "path": "bank-18.bin",
+   "dataBytes": 61712,
+   "bytes": 66516,
+   "sounds": 2,
+   "sha256": "f7cf416a9a85c783cbaaffec195d01480853ed5185e3af44bd47e3feb919f75f",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 19,
+   "path": "bank-19.bin",
+   "dataBytes": 85518,
+   "bytes": 90322,
+   "sounds": 5,
+   "sha256": "fefef0d0dafcb252d575bb37eedbb4527616cb4bc02f09ecd444db485b7583d2",
+   "from": {
+    "wav": 0,
+    "mp3": 4,
+    "empty": 1
+   }
+  },
+  {
+   "id": 20,
+   "path": "bank-20.bin",
+   "dataBytes": 84896,
+   "bytes": 89700,
+   "sounds": 2,
+   "sha256": "cb7fde94bea84e226e0400d8df0e6b552ec183c55121d326ea262ff355d9ffcc",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 21,
+   "path": "bank-21.bin",
+   "dataBytes": 45976,
+   "bytes": 50780,
+   "sounds": 2,
+   "sha256": "b3bd6c6684be8cc317c31a73f4543d87ae5ac6a9b731d85cfdcacfb5d20f084e",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 22,
+   "path": "bank-22.bin",
+   "dataBytes": 62046,
+   "bytes": 66850,
+   "sounds": 1,
+   "sha256": "f66689d2b70c66c08cb5b6a77cd1bf235dc67d0777351d1bb9d614648355fa6e",
+   "from": {
+    "wav": 1,
+    "mp3": 0,
+    "empty": 0
+   }
+  },
+  {
+   "id": 23,
+   "path": "bank-23.bin",
+   "dataBytes": 49336,
+   "bytes": 54140,
+   "sounds": 1,
+   "sha256": "b52111a45d618dbbd2d2da6918ecc409bbaf7a49944706bd5b610d6a1e9c9f6a",
+   "from": {
+    "wav": 0,
+    "mp3": 1,
+    "empty": 0
+   }
+  },
+  {
+   "id": 24,
+   "path": "bank-24.bin",
+   "dataBytes": 91616,
+   "bytes": 96420,
+   "sounds": 2,
+   "sha256": "ba2c27a2492187eeabd46dd7ebc08024d31f7cc45181a7e6ce34db2509ef809c",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 28,
+   "path": "bank-28.bin",
+   "dataBytes": 65332,
+   "bytes": 70136,
+   "sounds": 3,
+   "sha256": "ffcebeab6fc56a445750e1647c5e48d30cc4b08e3540d778c71fb610b4684d64",
+   "from": {
+    "wav": 0,
+    "mp3": 3,
+    "empty": 0
+   }
+  },
+  {
+   "id": 29,
+   "path": "bank-29.bin",
+   "dataBytes": 61230,
+   "bytes": 66034,
+   "sounds": 3,
+   "sha256": "83feab60babc773afb7462ad605fe714de760982a2b65ee6d507fe7cc785354e",
+   "from": {
+    "wav": 0,
+    "mp3": 3,
+    "empty": 0
+   }
+  },
+  {
+   "id": 30,
+   "path": "bank-30.bin",
+   "dataBytes": 73484,
+   "bytes": 78288,
+   "sounds": 3,
+   "sha256": "9fef139688bc6d56a4daf24a54e64dfea9d547b1f5b2665bc9c1d9fb52b0bb62",
+   "from": {
+    "wav": 0,
+    "mp3": 3,
+    "empty": 0
+   }
+  },
+  {
+   "id": 31,
+   "path": "bank-31.bin",
+   "dataBytes": 74866,
+   "bytes": 79670,
+   "sounds": 3,
+   "sha256": "7a49d22defdedd077e1259878eb8a67fba73f990660b73ab9ad0470462655a58",
+   "from": {
+    "wav": 0,
+    "mp3": 3,
+    "empty": 0
+   }
+  },
+  {
+   "id": 40,
+   "path": "bank-40.bin",
+   "dataBytes": 52640,
+   "bytes": 57444,
+   "sounds": 2,
+   "sha256": "38eb3c0e75393c4944bf43561d43ec9cd50ab0a156f86cd4d1496e1e85abec0e",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 41,
+   "path": "bank-41.bin",
+   "dataBytes": 204224,
+   "bytes": 209028,
+   "sounds": 3,
+   "sha256": "f780e095994b9bdf68f6d5614ec7e34ca879b25a305c004d9ee0db64211d6515",
+   "from": {
+    "wav": 1,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 42,
+   "path": "bank-42.bin",
+   "dataBytes": 56168,
+   "bytes": 60972,
+   "sounds": 2,
+   "sha256": "a11b7693e5b4093afa9cfbc8d44f48816b23e59fd88636c291c297c297ef36a2",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 43,
+   "path": "bank-43.bin",
+   "dataBytes": 193328,
+   "bytes": 198132,
+   "sounds": 3,
+   "sha256": "8c8a9e9d3ab14f8c602507166c13ebd73df9775683d2386a6e94afaefcfe8738",
+   "from": {
+    "wav": 1,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 44,
+   "path": "bank-44.bin",
+   "dataBytes": 237744,
+   "bytes": 242548,
+   "sounds": 5,
+   "sha256": "16f18d0cbc5613b816cf209b65f0e2b72b5f0212e287e180e67dedf555d19d02",
+   "from": {
+    "wav": 0,
+    "mp3": 5,
+    "empty": 0
+   }
+  },
+  {
+   "id": 49,
+   "path": "bank-49.bin",
+   "dataBytes": 63000,
+   "bytes": 67804,
+   "sounds": 2,
+   "sha256": "605b0c7ae8503a44ce0ca8ac9209ee9cd5a3178f67010340a9727245179328cb",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 50,
+   "path": "bank-50.bin",
+   "dataBytes": 243662,
+   "bytes": 248466,
+   "sounds": 3,
+   "sha256": "3aa1ea00e488f906cbcd4bc3cc4418fd02cb3891791efb20e68f640ca4649b49",
+   "from": {
+    "wav": 1,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 51,
+   "path": "bank-51.bin",
+   "dataBytes": 42222,
+   "bytes": 47026,
+   "sounds": 3,
+   "sha256": "c72443d0f8946e8d844de8cd701e2ca80d2186118b22d41ae43842eb9ab08869",
+   "from": {
+    "wav": 0,
+    "mp3": 3,
+    "empty": 0
+   }
+  },
+  {
+   "id": 55,
+   "path": "bank-55.bin",
+   "dataBytes": 63840,
+   "bytes": 68644,
+   "sounds": 2,
+   "sha256": "2b4d909d6224d754d17a635c410b1263b4523790a08ee1b071c358ed99725fc5",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 56,
+   "path": "bank-56.bin",
+   "dataBytes": 245892,
+   "bytes": 250696,
+   "sounds": 3,
+   "sha256": "7c46c757116fab6bdaa0fcf40f6c26e07db1ce81290ee87918992bf728166b93",
+   "from": {
+    "wav": 1,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 60,
+   "path": "bank-60.bin",
+   "dataBytes": 137316,
+   "bytes": 142120,
+   "sounds": 9,
+   "sha256": "23a0138966512f052a51942b5bd337ba2192e2e19b8eb324d9ab7555006b9e65",
+   "from": {
+    "wav": 0,
+    "mp3": 9,
+    "empty": 0
+   }
+  },
+  {
+   "id": 65,
+   "path": "bank-65.bin",
+   "dataBytes": 203470,
+   "bytes": 208274,
+   "sounds": 2,
+   "sha256": "86ba5c8d4c81ffa39473533d28b9ebcec34e41295b21efff819baaf068248920",
+   "from": {
+    "wav": 1,
+    "mp3": 1,
+    "empty": 0
+   }
+  },
+  {
+   "id": 66,
+   "path": "bank-66.bin",
+   "dataBytes": 247020,
+   "bytes": 251824,
+   "sounds": 2,
+   "sha256": "acaee56b1449631ff88a8df98bbc0f1fdd5a396c31fb9bf0cfc8092d0c2293b5",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 67,
+   "path": "bank-67.bin",
+   "dataBytes": 269438,
+   "bytes": 274242,
+   "sounds": 2,
+   "sha256": "1b278aedca9071fb15a034b870e9e3efb3f665301dda8280b758b7811e2afbae",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 72,
+   "path": "bank-72.bin",
+   "dataBytes": 43120,
+   "bytes": 47924,
+   "sounds": 2,
+   "sha256": "b0b3b57e8bba941fc66d773e219b6ac8176dac79ecaf540760bf0c6a25039878",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 73,
+   "path": "bank-73.bin",
+   "dataBytes": 185626,
+   "bytes": 190430,
+   "sounds": 3,
+   "sha256": "b44b255f67760d9be300263de056c0d6d48964b74c15f674f8fe29bb1b8db878",
+   "from": {
+    "wav": 1,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 82,
+   "path": "bank-82.bin",
+   "dataBytes": 4432400,
+   "bytes": 4437204,
+   "sounds": 8,
+   "sha256": "ac499ba52bb815f01a326e0f4770eef504cacf2968cb24a1063f07cc98d6e101",
+   "from": {
+    "wav": 0,
+    "mp3": 8,
+    "empty": 0
+   }
+  },
+  {
+   "id": 90,
+   "path": "bank-90.bin",
+   "dataBytes": 61880,
+   "bytes": 66684,
+   "sounds": 2,
+   "sha256": "e4e0a3a32cc001b947a7f5f351ed18b17bd09f5b21d6f19e4fb3c4c80f935c17",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 91,
+   "path": "bank-91.bin",
+   "dataBytes": 186670,
+   "bytes": 191474,
+   "sounds": 3,
+   "sha256": "ec9cd8401656b487231880a873a99a4e4a212331c199adfc3323fad9a5779aae",
+   "from": {
+    "wav": 1,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 96,
+   "path": "bank-96.bin",
+   "dataBytes": 65016,
+   "bytes": 69820,
+   "sounds": 2,
+   "sha256": "6f2436a5359626d450ae2e503c94c253076eeee42bf9d4d2f2efebec09e1c243",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 97,
+   "path": "bank-97.bin",
+   "dataBytes": 193422,
+   "bytes": 198226,
+   "sounds": 3,
+   "sha256": "1a8eec627f95b6fdc55145beb1e448c62a2f85bce6c9c2b19ed26fbaca9fa1df",
+   "from": {
+    "wav": 1,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 110,
+   "path": "bank-110.bin",
+   "dataBytes": 61096,
+   "bytes": 65900,
+   "sounds": 1,
+   "sha256": "860107b2bfa6363641870128079f726c5f2e9b570261e871bcaad9935fe4e649",
+   "from": {
+    "wav": 0,
+    "mp3": 1,
+    "empty": 0
+   }
+  },
+  {
+   "id": 111,
+   "path": "bank-111.bin",
+   "dataBytes": 243798,
+   "bytes": 248602,
+   "sounds": 3,
+   "sha256": "809bc36b74ec55f7b4f8f31d7dfbf6e16e401f5dfb24007a71cace2b3d2cf94a",
+   "from": {
+    "wav": 1,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 116,
+   "path": "bank-116.bin",
+   "dataBytes": 61994,
+   "bytes": 66798,
+   "sounds": 2,
+   "sha256": "8ae45bef8502e75e100941c2d1f71bd69fb73ba61d2fdade524b7acc0b57b7e1",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 117,
+   "path": "bank-117.bin",
+   "dataBytes": 253566,
+   "bytes": 258370,
+   "sounds": 3,
+   "sha256": "66af27886d0316d0aa7d8a61bbff82b4262a4be0abf9e62a793e74a767f2f033",
+   "from": {
+    "wav": 1,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 119,
+   "path": "bank-119.bin",
+   "dataBytes": 91578,
+   "bytes": 96382,
+   "sounds": 3,
+   "sha256": "b1eec81e4c0a2cf7cdf3c40a95395403e9d8ad6d3ec17982c063a665406f9fc3",
+   "from": {
+    "wav": 1,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 121,
+   "path": "bank-121.bin",
+   "dataBytes": 88588,
+   "bytes": 93392,
+   "sounds": 6,
+   "sha256": "15b8f16963922db745c5b0927274f5b9318b9eb4461f3e7e2677a04d4bd1da6c",
+   "from": {
+    "wav": 0,
+    "mp3": 6,
+    "empty": 0
+   }
+  },
+  {
+   "id": 122,
+   "path": "bank-122.bin",
+   "dataBytes": 60424,
+   "bytes": 65228,
+   "sounds": 2,
+   "sha256": "9c01630eaf1d28eb5260fc27f0db629d0c6ad3d1609d387aaf65d2a0bf4f4511",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 123,
+   "path": "bank-123.bin",
+   "dataBytes": 215066,
+   "bytes": 219870,
+   "sounds": 3,
+   "sha256": "5e87092ca2161b8f0a469d3defe1e1a57fdc93dcafc310c8584beb3a6536cc1f",
+   "from": {
+    "wav": 1,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 124,
+   "path": "bank-124.bin",
+   "dataBytes": 63952,
+   "bytes": 68756,
+   "sounds": 2,
+   "sha256": "d0716ff3cb9abb656ff0783ad6f10eb8f3fcc902f770f656a76e519cc56dd265",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 125,
+   "path": "bank-125.bin",
+   "dataBytes": 201790,
+   "bytes": 206594,
+   "sounds": 3,
+   "sha256": "b65f6ff1b8c38b243687bc712598574fe2a654c54a9e93c497a9f03717be5f92",
+   "from": {
+    "wav": 1,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 129,
+   "path": "bank-129.bin",
+   "dataBytes": 37072,
+   "bytes": 41876,
+   "sounds": 2,
+   "sha256": "be98f3666e6ae3696e175bca071fcfa93ad7cf1012c82972ca7eff0c23297fa3",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 130,
+   "path": "bank-130.bin",
+   "dataBytes": 234798,
+   "bytes": 239602,
+   "sounds": 3,
+   "sha256": "7ef6ae86f41d3e39f00d6736c1670777718552f62cee0e9ab54cbb0472bf712d",
+   "from": {
+    "wav": 1,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 131,
+   "path": "bank-131.bin",
+   "dataBytes": 62190,
+   "bytes": 66994,
+   "sounds": 6,
+   "sha256": "35941c27db502a125c5bb0aec5f3ef7bd920906677e7852e014123c99c728885",
+   "from": {
+    "wav": 0,
+    "mp3": 6,
+    "empty": 0
+   }
+  },
+  {
+   "id": 132,
+   "path": "bank-132.bin",
+   "dataBytes": 179974,
+   "bytes": 184778,
+   "sounds": 10,
+   "sha256": "22bd7e51f532187046e80f64150bb6fb0df7101dba5695e984940030c4af9e2e",
+   "from": {
+    "wav": 0,
+    "mp3": 10,
+    "empty": 0
+   }
+  },
+  {
+   "id": 133,
+   "path": "bank-133.bin",
+   "dataBytes": 60452,
+   "bytes": 65256,
+   "sounds": 6,
+   "sha256": "5437e3c1230bc63cf13f4796c11e6fa2a04eadf76b6a06302e62d017b10ce5b1",
+   "from": {
+    "wav": 2,
+    "mp3": 4,
+    "empty": 0
+   }
+  },
+  {
+   "id": 139,
+   "path": "bank-139.bin",
+   "dataBytes": 23072,
+   "bytes": 27876,
+   "sounds": 2,
+   "sha256": "6c08f6a08870b06f866917f3afa4c2498bc36a7150dedacc425ac4bae308d9b8",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 140,
+   "path": "bank-140.bin",
+   "dataBytes": 202214,
+   "bytes": 207018,
+   "sounds": 3,
+   "sha256": "8c7915095a90bdfd31fa311ecc947a16fdbdc4b5f8f50f276526957c90229f49",
+   "from": {
+    "wav": 1,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 153,
+   "path": "bank-153.bin",
+   "dataBytes": 114688,
+   "bytes": 119492,
+   "sounds": 2,
+   "sha256": "0f3ab4fc8fb4cb1759d46be8732f6dd3df6087d91eaba826bc4c542b17c180c6",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 158,
+   "path": "bank-158.bin",
+   "dataBytes": 90598,
+   "bytes": 95402,
+   "sounds": 4,
+   "sha256": "958310c5caa2d58c146a53a4954aba1a43ab6e8993efc12fd54a560ff63d0a83",
+   "from": {
+    "wav": 0,
+    "mp3": 4,
+    "empty": 0
+   }
+  },
+  {
+   "id": 160,
+   "path": "bank-160.bin",
+   "dataBytes": 105210,
+   "bytes": 110014,
+   "sounds": 5,
+   "sha256": "2a08c8044cff69c8d657c757cff486faa343a2d2f82db94a38104b08d40a2081",
+   "from": {
+    "wav": 0,
+    "mp3": 5,
+    "empty": 0
+   }
+  },
+  {
+   "id": 163,
+   "path": "bank-163.bin",
+   "dataBytes": 177660,
+   "bytes": 182464,
+   "sounds": 7,
+   "sha256": "27bd8bd8b94895efdf2a7403103bd5596615548feffde872101176ccb41a4505",
+   "from": {
+    "wav": 0,
+    "mp3": 7,
+    "empty": 0
+   }
+  },
+  {
+   "id": 167,
+   "path": "bank-167.bin",
+   "dataBytes": 133208,
+   "bytes": 138012,
+   "sounds": 4,
+   "sha256": "c9e80d4753a21f093d0bef323b952c68516a2a78f8b2c044e7067e34a0c63fad",
+   "from": {
+    "wav": 0,
+    "mp3": 4,
+    "empty": 0
+   }
+  },
+  {
+   "id": 171,
+   "path": "bank-171.bin",
+   "dataBytes": 61828,
+   "bytes": 66632,
+   "sounds": 3,
+   "sha256": "e7d5a5a6dffaa8bd0a0022b48af94786c020bf729ae3b03084da7aef9d26c063",
+   "from": {
+    "wav": 0,
+    "mp3": 3,
+    "empty": 0
+   }
+  },
+  {
+   "id": 183,
+   "path": "bank-183.bin",
+   "dataBytes": 51056,
+   "bytes": 55860,
+   "sounds": 2,
+   "sha256": "60c99a521644a9cd3a8a6c183503fc882e4dcbd34ffbbf5f0498760494a24749",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 198,
+   "path": "bank-198.bin",
+   "dataBytes": 126208,
+   "bytes": 131012,
+   "sounds": 2,
+   "sha256": "d0d67fe84bc42e7e61f90e58ada13625cb7a8396ba534adb7f2b5b2dc6bd0d02",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 209,
+   "path": "bank-209.bin",
+   "dataBytes": 211024,
+   "bytes": 215828,
+   "sounds": 11,
+   "sha256": "2e52c88bfc56638b6b2d9ae73d53267127f1a471c8244bc4621d0b99893883bc",
+   "from": {
+    "wav": 0,
+    "mp3": 11,
+    "empty": 0
+   }
+  },
+  {
+   "id": 222,
+   "path": "bank-222.bin",
+   "dataBytes": 167974,
+   "bytes": 172778,
+   "sounds": 7,
+   "sha256": "e2c07c587479bea7fb44b86ea225aea323d44aad2906f2658576287b75562938",
+   "from": {
+    "wav": 0,
+    "mp3": 7,
+    "empty": 0
+   }
+  },
+  {
+   "id": 226,
+   "path": "bank-226.bin",
+   "dataBytes": 196298,
+   "bytes": 201102,
+   "sounds": 8,
+   "sha256": "e63702cac81b2aa87efe6a9ac8405833ed83a6ec64eba4586b148a0e0134f586",
+   "from": {
+    "wav": 0,
+    "mp3": 8,
+    "empty": 0
+   }
+  },
+  {
+   "id": 242,
+   "path": "bank-242.bin",
+   "dataBytes": 34352,
+   "bytes": 39156,
+   "sounds": 3,
+   "sha256": "880696480317272ff7e4ee3f5f1df0f969383443c7493c586995c163dd7f4a76",
+   "from": {
+    "wav": 0,
+    "mp3": 3,
+    "empty": 0
+   }
+  },
+  {
+   "id": 265,
+   "path": "bank-265.bin",
+   "dataBytes": 109082,
+   "bytes": 113886,
+   "sounds": 5,
+   "sha256": "8af8072b4539c68886ccd95b92d81615837a392b8f777889e851ac06a141140c",
+   "from": {
+    "wav": 0,
+    "mp3": 5,
+    "empty": 0
+   }
+  },
+  {
+   "id": 266,
+   "path": "bank-266.bin",
+   "dataBytes": 108128,
+   "bytes": 112932,
+   "sounds": 2,
+   "sha256": "5d5708310cf573b62ecd5b4ba404ddd1f0e0f9994f2cc8a129c7fb0d973291e6",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 292,
+   "path": "bank-292.bin",
+   "dataBytes": 102656,
+   "bytes": 107460,
+   "sounds": 2,
+   "sha256": "b6fbb975440a261e6abc8d21b86d50a42abb80b2b77b33e9014a8ce37d6d6558",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 293,
+   "path": "bank-293.bin",
+   "dataBytes": 180356,
+   "bytes": 185160,
+   "sounds": 6,
+   "sha256": "9558f02726c0ac923387c7584720b668f05eaf1f8ff3473dd66dad84984b3c25",
+   "from": {
+    "wav": 0,
+    "mp3": 6,
+    "empty": 0
+   }
+  },
+  {
+   "id": 296,
+   "path": "bank-296.bin",
+   "dataBytes": 192596,
+   "bytes": 197400,
+   "sounds": 11,
+   "sha256": "a2da601af084d63c4b899ea81eace7f21922697cb61dde2a865ca913b4d316bf",
+   "from": {
+    "wav": 0,
+    "mp3": 11,
+    "empty": 0
+   }
+  },
+  {
+   "id": 298,
+   "path": "bank-298.bin",
+   "dataBytes": 142722,
+   "bytes": 147526,
+   "sounds": 2,
+   "sha256": "6b589df169a3bda36e3f5219dd654aa803d13e90463f6a3fc16b01808e3c687d",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 304,
+   "path": "bank-304.bin",
+   "dataBytes": 69398,
+   "bytes": 74202,
+   "sounds": 4,
+   "sha256": "d53b4d195a49a358439ba8c950e616d82f16b88f44ae64ebcfe81eee96c168a7",
+   "from": {
+    "wav": 0,
+    "mp3": 4,
+    "empty": 0
+   }
+  },
+  {
+   "id": 310,
+   "path": "bank-310.bin",
+   "dataBytes": 194886,
+   "bytes": 199690,
+   "sounds": 7,
+   "sha256": "736bc873cf0a766f98d4be1a2f90837464249a6235005223af6126390a354317",
+   "from": {
+    "wav": 0,
+    "mp3": 7,
+    "empty": 0
+   }
+  },
+  {
+   "id": 319,
+   "path": "bank-319.bin",
+   "dataBytes": 46638,
+   "bytes": 51442,
+   "sounds": 2,
+   "sha256": "d5aaef7863b9636e9b809d483e3a7faf986bcc274d3a616237d16a4134f7e4ab",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  },
+  {
+   "id": 339,
+   "path": "bank-339.bin",
+   "dataBytes": 248826,
+   "bytes": 253630,
+   "sounds": 9,
+   "sha256": "393db6c5caf555bfe02d87c8d66c7b7b38b240e610c041fcb1b92dc8fe66ad47",
+   "from": {
+    "wav": 0,
+    "mp3": 9,
+    "empty": 0
+   }
+  },
+  {
+   "id": 345,
+   "path": "bank-345.bin",
+   "dataBytes": 122758,
+   "bytes": 127562,
+   "sounds": 5,
+   "sha256": "fbfd0bf73c28c531046f5f15ee66d44fe9eaf09b9fe483c5c1382a334ca83977",
+   "from": {
+    "wav": 0,
+    "mp3": 5,
+    "empty": 0
+   }
+  },
+  {
+   "id": 351,
+   "path": "bank-351.bin",
+   "dataBytes": 38754,
+   "bytes": 43558,
+   "sounds": 4,
+   "sha256": "7ed756b23d1b6dbba1dbb751eb8aa7ed49f31e4b14d61aa49b1bfb843c482646",
+   "from": {
+    "wav": 0,
+    "mp3": 4,
+    "empty": 0
+   }
+  },
+  {
+   "id": 352,
+   "path": "bank-352.bin",
+   "dataBytes": 83984,
+   "bytes": 88788,
+   "sounds": 2,
+   "sha256": "82951f0c04e15e77df6acf1442440bae5da8fc148915c7079cda75783625e185",
+   "from": {
+    "wav": 0,
+    "mp3": 2,
+    "empty": 0
+   }
+  }
+ ]
+}
