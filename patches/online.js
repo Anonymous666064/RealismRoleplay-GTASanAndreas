@@ -156,9 +156,9 @@
   }
   function connect() {
     if (!srv || !sb) return;
-    var topic = 'rr:' + srv.id;
+    var topic = srv.channel || ('rr:' + srv.id);
     Promise.resolve(sb.realtime.setAuth ? sb.realtime.setAuth() : null).catch(function () {}).then(function () {
-      chan = sb.channel(topic, { config: { private: true, broadcast: { self: false, ack: false }, presence: { key: me.uid } } });
+      chan = sb.channel(topic, { config: { private: false, broadcast: { self: false, ack: false }, presence: { key: me.uid } } });
       chan.on('broadcast', { event: 's' }, function (m) { onState(m.payload); })
         .on('broadcast', { event: 'chat' }, function (m) { var p = m.payload || {}; if (p.u !== me.uid) chat('say', String(p.n || '?').slice(0, 24), String(p.t || '').slice(0, 160)); })
         .on('broadcast', { event: 'bye' }, function (m) { if (m.payload) dropRemote(m.payload.u); })
@@ -173,9 +173,10 @@
             showBanner('Online', 'Welcome to ' + srv.name + ', ' + me.name + '.', 5000);
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
             log('channel', status, e);
-            if (!live) leave('Could not connect to the server' + (e && e.message ? ': ' + e.message : '.') + ' Check that Realtime is on and schema.sql ran.');
+            if (!live && !chan._rrSwitch) leave('Could not connect to the server' + (e && e.message ? ': ' + e.message : '.') + ' Run the newest schema.sql in Supabase.');
           }
         });
+      if (actChan) { try { sb.removeChannel(actChan); } catch (x) {} }
       actChan = sb.channel('rr-actions-' + me.uid).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'rr_actions' }, function (m) { onAction(m.new); }).subscribe();
       clearInterval(hbT); hbT = setInterval(heartbeat, 15000); heartbeat();
       cancelAnimationFrame(sendT); loop();
@@ -188,7 +189,15 @@
       if (h.state === 'removed') return leave('You were removed from the server.');
       if (h.state === 'shutdown') return leave('The server was shut down.');
       timeLock = h.time_mode === 'locked' ? h.time_minutes : null;
+      if (h.channel && srv.channel && h.channel !== srv.channel) switchChannel(h.channel);
     }).catch(function (e) { log('heartbeat', e.message); });
+  }
+  // the server's channel name changes after a kick or ban: move everyone still allowed to the new one
+  function switchChannel(name) {
+    if (!srv) return; srv.channel = name;
+    var old = chan; live = false;
+    try { if (old) { old._rrSwitch = true; sb.removeChannel(old); } } catch (e) {}
+    chan = null; connect();
   }
   function leave(why) {
     var s = srv; srv = null; live = false;

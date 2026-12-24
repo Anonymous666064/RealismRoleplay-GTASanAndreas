@@ -1,19 +1,19 @@
 REALISM ROLEPLAY ONLINE MODE: ONE-TIME SETUP (about 10 minutes)
 
 1. Make a free project at https://supabase.com (New project; any name and password).
-2. Supabase > SQL Editor > New query: paste ALL of schema.sql and press Run.
+2. Open schema.sql and change CHANGE-ME-PLEASE on the LAST line to your own admin password (8+ characters).
+3. Supabase > SQL Editor > New query: paste ALL of schema.sql and press Run.
    It makes the 4 official servers (Los Santos #1, #2, San Fierro #1, Las Venturas #1, 40 players each).
-3. Supabase > Authentication > Sign In / Providers:
-   - turn ON "Allow anonymous sign-ins" (players join without making an account)
-   - Email: turn OFF "Confirm email" if you don't want to confirm your admin email
-4. Supabase > Project Settings > API (or the Connect button): copy the Project URL and the
-   Publishable key (sb_publishable_..., or the older "anon public" key).
-   Put both in supabase-config.js in the game folder. NEVER use the secret / service_role key.
-5. Open admin.html (next to the game: yoursite.vercel.app/admin.html, or on the Chromebook
-   http://127.0.0.1:48211/RR_Ultimate_Final/admin.html), press Create account with your email.
-6. Back in the SQL Editor, run (with your email):
-   insert into public.rr_admins (uid) select id from auth.users where email = 'you@example.com';
-   Reload admin.html: you are the owner now.
+   Ran an older schema.sql before? Just run the new one: it updates everything.
+4. Supabase > Authentication > Sign In / Providers: turn ON "Allow anonymous sign-ins".
+   Nobody needs an email, a password or an account to play.
+5. Supabase > Project Settings > API (or the Connect button): copy the Project URL and the
+   Publishable key (sb_publishable_..., or the older "anon public" key) into supabase-config.js.
+   NEVER use the secret / service_role key.
+6. Open admin.html (yoursite.vercel.app/admin.html, or on the Chromebook
+   http://127.0.0.1:48211/RR_Ultimate_Final/admin.html) and type your admin password.
+   It stays unlocked for 12 hours on that browser; press Lock to lock it sooner.
+   To change the password: run only the last line of schema.sql again with the new one.
 
 PLAYING
 - Title screen: Play Online (or Pause > Game > Online servers). Type a name, pick a server.

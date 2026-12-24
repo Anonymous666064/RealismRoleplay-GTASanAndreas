@@ -2,6 +2,7 @@
 -- Realism Roleplay: online mode backend (Supabase / Postgres)
 -- Paste this whole file into Supabase > SQL Editor > New query > Run.
 -- Safe to run again: it only creates what is missing and replaces functions.
+-- BEFORE YOU RUN IT: change the admin password on the very last line of this file.
 -- =====================================================================
 create extension if not exists pgcrypto;
 
@@ -9,6 +10,17 @@ create extension if not exists pgcrypto;
 create table if not exists public.rr_admins (
   uid uuid primary key references auth.users(id) on delete cascade,
   created_at timestamptz not null default now()
+);
+alter table public.rr_admins add column if not exists until timestamptz;   -- null = never expires
+
+-- the admin page password (only its hash is stored)
+create table if not exists public.rr_settings (
+  key text primary key,
+  value text not null
+);
+create table if not exists public.rr_unlock_fails (
+  id bigserial primary key,
+  at timestamptz not null default now()
 );
 
 create table if not exists public.rr_profiles (
@@ -30,6 +42,8 @@ create table if not exists public.rr_servers (
   time_minutes int not null default 720 check (time_minutes between 0 and 1439),
   created_at timestamptz not null default now()
 );
+-- secret part of each server's live channel name; only players who joined get it
+alter table public.rr_servers add column if not exists channel_key text not null default md5(random()::text || clock_timestamp()::text);
 
 create table if not exists public.rr_members (
   server_id text not null references public.rr_servers(id) on delete cascade,
@@ -73,7 +87,7 @@ on conflict (id) do nothing;
 -- ---------- helpers ----------
 create or replace function public.rr_is_admin() returns boolean
 language sql stable security definer set search_path = public, extensions as $$
-  select exists (select 1 from rr_admins where uid = auth.uid());
+  select exists (select 1 from rr_admins where uid = auth.uid() and (until is null or until > now()));
 $$;
 
 create or replace function public.rr_can_moderate(p_server text) returns boolean
@@ -93,6 +107,8 @@ alter table public.rr_servers enable row level security;
 alter table public.rr_members enable row level security;
 alter table public.rr_bans    enable row level security;
 alter table public.rr_actions enable row level security;
+alter table public.rr_settings enable row level security;
+alter table public.rr_unlock_fails enable row level security;
 
 drop policy if exists rr_admins_self on public.rr_admins;
 create policy rr_admins_self on public.rr_admins for select using (uid = auth.uid());
@@ -166,7 +182,7 @@ begin
   delete from rr_members where uid = auth.uid() and server_id <> s.id;
   insert into rr_members (server_id, uid, name) values (s.id, auth.uid(), nm)
   on conflict (server_id, uid) do update set last_seen = now(), name = excluded.name;
-  return jsonb_build_object('id', s.id, 'name', s.name, 'max_players', s.max_players, 'time_mode', s.time_mode, 'time_minutes', s.time_minutes, 'player_name', nm);
+  return jsonb_build_object('id', s.id, 'name', s.name, 'max_players', s.max_players, 'time_mode', s.time_mode, 'time_minutes', s.time_minutes, 'player_name', nm, 'channel', 'rr:' || s.id || ':' || s.channel_key);
 end $$;
 
 -- every ~15 s while playing; returns 'ok', or why you have to leave
@@ -178,7 +194,7 @@ begin
   if not found then return jsonb_build_object('state', 'removed'); end if;
   select * into s from rr_servers where id = p_server;
   if not found or s.status <> 'online' then return jsonb_build_object('state', 'shutdown'); end if;
-  return jsonb_build_object('state', 'ok', 'time_mode', s.time_mode, 'time_minutes', s.time_minutes, 'online', rr_online_count(p_server));
+  return jsonb_build_object('state', 'ok', 'time_mode', s.time_mode, 'time_minutes', s.time_minutes, 'online', rr_online_count(p_server), 'channel', 'rr:' || s.id || ':' || s.channel_key);
 end $$;
 
 create or replace function public.rr_leave(p_server text) returns void
@@ -227,6 +243,8 @@ begin
       insert into rr_bans (uid, server_id, kind, reason, until, by_uid) values (p_target, p_server, p_kind, p_text, until_t, auth.uid());
     end if;
     delete from rr_members where uid = p_target and (p_server is null or server_id = p_server);
+    -- new channel name, so the removed player can't keep listening; everyone else switches on their next heartbeat
+    update rr_servers set channel_key = md5(random()::text || clock_timestamp()::text) where p_server is null or id = p_server;
   elsif p_kind = 'time' then
     update rr_servers set time_mode = case when coalesce(p_minutes, -1) < 0 then 'cycle' else 'locked' end,
       time_minutes = case when coalesce(p_minutes, -1) < 0 then time_minutes else p_minutes % 1440 end
@@ -279,6 +297,48 @@ language sql security definer set search_path = public, extensions as $$
   delete from rr_bans where until is not null and until < now() - interval '7 days';
 $$;
 
+-- admin page: the right password unlocks the owner controls for 12 hours on that browser
+create or replace function public.rr_admin_unlock(p_password text) returns boolean
+language plpgsql security definer set search_path = public, extensions as $$
+declare h text;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if (select count(*) from rr_unlock_fails where at > now() - interval '10 minutes') >= 10 then
+    raise exception 'Too many wrong passwords. Wait 10 minutes.';
+  end if;
+  select value into h from rr_settings where key = 'admin_password';
+  if h is null then raise exception 'No admin password is set yet. Run the last line of schema.sql.'; end if;
+  if crypt(coalesce(p_password, ''), h) <> h then
+    insert into rr_unlock_fails default values;
+    delete from rr_unlock_fails where at < now() - interval '1 day';
+    return false;   -- (not an error, so the failed try is kept for the 10-minute limit)
+  end if;
+  insert into rr_admins (uid, until) values (auth.uid(), now() + interval '12 hours')
+  on conflict (uid) do update set until = excluded.until;
+  return true;
+end $$;
+
+create or replace function public.rr_admin_lock() returns void
+language sql security definer set search_path = public, extensions as $$
+  delete from rr_admins where uid = auth.uid();
+$$;
+
+-- run from the SQL Editor only (players can't call it)
+create or replace function public.rr_set_admin_password(p_password text) returns text
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if p_password = 'CHANGE-ME-PLEASE' then raise exception 'Change CHANGE-ME-PLEASE on the last line of schema.sql to your own password, then press Run again.'; end if;
+  if char_length(coalesce(p_password, '')) < 8 then raise exception 'Use at least 8 characters.'; end if;
+  insert into rr_settings (key, value) values ('admin_password', crypt(p_password, gen_salt('bf')))
+  on conflict (key) do update set value = excluded.value;
+  delete from rr_admins where true;   -- everyone has to unlock again with the new password
+  return 'Admin password set.';
+end $$;
+
+revoke execute on function public.rr_set_admin_password(text) from public, anon, authenticated;
+revoke execute on function public.rr_admin_unlock(text), public.rr_admin_lock() from public, anon;
+grant execute on function public.rr_admin_unlock(text), public.rr_admin_lock() to authenticated;
+
 revoke execute on function public.rr_is_admin(), public.rr_can_moderate(text), public.rr_online_count(text), public.rr_servers_list(), public.rr_set_name(text),
   public.rr_join(text, text), public.rr_heartbeat(text), public.rr_leave(text), public.rr_create_server(text, text, text), public.rr_delete_server(text),
   public.rr_admin(text, text, uuid, text, int), public.rr_unban(bigint), public.rr_admin_players(text), public.rr_admin_bans(), public.rr_cleanup() from public, anon;
@@ -295,19 +355,13 @@ do $$ begin
   end if;
 end $$;
 
--- only players who joined a server (rr_join) can open its live channel "rr:<server id>"
+-- live channels are named rr:<server id>:<secret key>; only players who joined get the key.
+-- (old private-channel rules from the first version are removed)
 drop policy if exists rr_channel_read on realtime.messages;
-create policy rr_channel_read on realtime.messages for select to authenticated
-  using (realtime.topic() like 'rr:%' and exists (select 1 from public.rr_members m
-    where m.server_id = substr(realtime.topic(), 4) and m.uid = auth.uid()));
 drop policy if exists rr_channel_write on realtime.messages;
-create policy rr_channel_write on realtime.messages for insert to authenticated
-  with check (realtime.topic() like 'rr:%' and exists (select 1 from public.rr_members m
-    where m.server_id = substr(realtime.topic(), 4) and m.uid = auth.uid()));
 
 -- =====================================================================
--- LAST STEP (once): make yourself the owner/admin.
--- 1. Open your game's admin.html and create your account (email + password).
--- 2. Run this with YOUR email:
---    insert into public.rr_admins (uid) select id from auth.users where email = 'you@example.com';
+-- ADMIN PASSWORD: change CHANGE-ME-PLEASE below to your own password (8+ characters)
+-- before pressing Run. It unlocks admin.html. To change it later, run only this line again.
 -- =====================================================================
+select public.rr_set_admin_password('CHANGE-ME-PLEASE');

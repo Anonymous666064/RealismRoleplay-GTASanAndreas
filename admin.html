@@ -27,14 +27,13 @@
 </style>
 </head>
 <body>
-<header><h1>Realism Roleplay: server admin</h1><span id="who" class="muted"></span><button class="g hide" id="out">Sign out</button></header>
+<header><h1>Realism Roleplay: server admin</h1><span id="who" class="muted"></span><button class="g hide" id="out">Lock</button></header>
 
 <section id="login">
-  <h2>Sign in</h2>
-  <p class="muted">Use your admin email and password. The first time, press Create account, then make it the owner with the last line of schema.sql.</p>
-  <div class="row"><input id="em" type="email" placeholder="Email" style="flex:1"></div>
-  <div class="row"><input id="pw" type="password" placeholder="Password (6+ characters)" style="flex:1"></div>
-  <div class="row"><button id="in">Sign in</button><button class="g" id="up">Create account</button></div>
+  <h2>Admin password</h2>
+  <p class="muted">Type the admin password you set on the last line of schema.sql.</p>
+  <div class="row"><input id="pw" type="password" placeholder="Admin password" style="flex:1" autocomplete="current-password"></div>
+  <div class="row"><button id="in">Unlock</button><button class="g hide" id="owner">Manage only my own server</button></div>
   <div id="lmsg" class="err"></div>
 </section>
 
@@ -91,34 +90,47 @@
     $('lmsg').textContent = 'Put your Supabase URL and publishable key in supabase-config.js first.'; return;
   }
   if (!window.supabase) { $('lmsg').textContent = 'Could not load the Supabase library. Check your internet connection.'; return; }
-  sb = window.supabase.createClient(CFG.url, CFG.publishableKey, { auth: { persistSession: true, storageKey: 'rr-admin-auth' } });
+  // same sign-in as the game on this site, so a player who made a server can manage it here too
+  sb = window.supabase.createClient(CFG.url, CFG.publishableKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'rr-online-auth' } });
   function rpc(fn, args) { return sb.rpc(fn, args || {}).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; }); }
 
-  $('in').onclick = function () {
-    sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('pw').value }).then(function (r) { if (r.error) $('lmsg').textContent = r.error.message; else boot(); });
-  };
-  $('up').onclick = function () {
-    sb.auth.signUp({ email: $('em').value.trim(), password: $('pw').value }).then(function (r) {
-      if (r.error) return $('lmsg').textContent = r.error.message;
-      $('lmsg').className = 'ok';
-      $('lmsg').textContent = r.data.session ? 'Account created. Now run the last line of schema.sql with this email, then reload this page.' : 'Account created. Confirm the email Supabase sent you, sign in, then run the last line of schema.sql with this email.';
+  var ownerMode = false;
+  function session() {
+    return sb.auth.getSession().then(function (r) {
+      if (r.data && r.data.session) return r.data.session;
+      return sb.auth.signInAnonymously().then(function (a) {
+        if (a.error) throw new Error(/anonymous/i.test(a.error.message) ? 'Turn on anonymous sign-ins in Supabase (Authentication > Sign In / Providers).' : a.error.message);
+        return a.data.session;
+      });
     });
-  };
-  $('out').onclick = function () { sb.auth.signOut().then(function () { location.reload(); }); };
+  }
+  function unlock() {
+    $('lmsg').className = 'err'; $('lmsg').textContent = '';
+    var p = $('pw').value; if (!p) return $('lmsg').textContent = 'Type the password.';
+    session().then(function () { return rpc('rr_admin_unlock', { p_password: p }); })
+      .then(function (ok) { $('pw').value = ''; if (ok) boot(); else $('lmsg').textContent = 'Wrong password.'; })
+      .catch(function (e) { $('lmsg').textContent = e.message; });
+  }
+  $('in').onclick = unlock;
+  $('pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') unlock(); });
+  $('owner').onclick = function () { ownerMode = true; boot(); };
+  $('out').onclick = function () { rpc('rr_admin_lock').catch(function () {}).then(function () { location.reload(); }); };
 
   function boot() {
-    sb.auth.getSession().then(function (r) {
-      var s = r.data && r.data.session; if (!s) return;
+    session().then(function () { return Promise.all([rpc('rr_is_admin'), rpc('rr_servers_list')]); }).then(function (r) {
+      admin = !!r[0];
+      var mine = (r[1] || []).some(function (x) { return x.mine && !x.official; });
+      if (!admin && !(ownerMode && mine)) {
+        $('login').classList.remove('hide'); $('app').classList.add('hide'); $('out').classList.add('hide');
+        $('owner').classList.toggle('hide', !mine);
+        return;
+      }
       $('login').classList.add('hide'); $('app').classList.remove('hide'); $('out').classList.remove('hide');
-      $('who').textContent = s.user.email || 'signed in';
-      return rpc('rr_is_admin').then(function (a) {
-        admin = !!a;
-        $('globalBox').classList.toggle('hide', !admin); $('bansBox').classList.toggle('hide', !admin);
-        if (!admin) msg('You are not the owner yet: you can only manage servers you created. Run the last line of schema.sql with your email to become the owner.', true);
-        loadServers(); if (admin) loadBans();
-        clearInterval(timer); timer = setInterval(function () { loadServers(true); if (cur) loadPlayers(); }, 5000);
-      });
-    }).catch(function (e) { msg(e.message, true); });
+      $('who').textContent = admin ? 'Owner (unlocked for 12 hours)' : 'Server owner';
+      $('globalBox').classList.toggle('hide', !admin); $('bansBox').classList.toggle('hide', !admin);
+      loadServers(); if (admin) loadBans();
+      clearInterval(timer); timer = setInterval(function () { loadServers(true); if (cur) loadPlayers(); }, 5000);
+    }).catch(function (e) { $('login').classList.remove('hide'); $('lmsg').textContent = e.message; });
   }
 
   function loadServers(quiet) {
