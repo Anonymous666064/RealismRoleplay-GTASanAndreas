@@ -1,1 +1,1 @@
--- Schema Placeholder
+-- Schema placeholder

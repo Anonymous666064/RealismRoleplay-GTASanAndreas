@@ -1,1 +1,2 @@
-// Placeholder for online.js. Please ensure your repo has the correct online mode files.
+// Online mode placeholder
+console.log('Online mode loaded');
