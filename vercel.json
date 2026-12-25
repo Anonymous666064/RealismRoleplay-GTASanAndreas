@@ -1,16 +1,1 @@
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
-  "rewrites": [
-    { "source": "/RR_Ultimate_Final", "destination": "/index.html" },
-    { "source": "/RR_Ultimate_Final/", "destination": "/index.html" },
-    { "source": "/RR_Ultimate_Final/:path*", "destination": "/:path*" }
-  ],
-  "headers": [
-    { "source": "/RR_Ultimate_Final/play/world/chunks/:file*", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
-    { "source": "/play/world/chunks/:file*", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
-    { "source": "/RR_Ultimate_Final/assets/:file*", "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }] },
-    { "source": "/RR_Ultimate_Final/patches/:file*", "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }] },
-    { "source": "/patches/:file*", "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }] }
-  ]
-}
+{"version": 2, "public": true}

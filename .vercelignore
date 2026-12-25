@@ -1,5 +1,2 @@
-launcher.py
-*.sh
-*.sh.txt
-README*.txt
-*.log
+.git
+node_modules
