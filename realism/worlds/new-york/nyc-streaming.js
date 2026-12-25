@@ -185,10 +185,10 @@
       // free what is out of range (15% hysteresis)
       if (c.detail && d > P.near * 1.15) { disposeObj(c.detail); c.detail = null; c.bp = c.bi = null; }
       if (c.trees && d > P.trees * 1.15) { disposeObj(c.trees); c.trees = null; }
-      if (c.col && d > P.colliders * 1.3) { N.removeStatic(c.col); c.col = null; }
+      if (c.col && (d > P.colliders * 1.3 || N.slopCollision)) { N.removeStatic(c.col); c.col = null; } // v8.1.2: the real city's own collision replaces these boxes
       if (c.tall && c.tall !== 'none' && d > far * 1.1) { disposeObj(c.tall); c.tall = null; }
       if (c.tall && c.tall !== 'none') c.tall.visible = !c.detail;
-      if ((nd && !c.detail) || (td && !c.tall && !nd) || (tr && !c.trees && c.t.length) || (cl && !c.col && c.b.length)) want.push(c);
+      if ((nd && !c.detail) || (td && !c.tall && !nd) || (tr && !c.trees && c.t.length) || (cl && !c.col && c.b.length && !N.slopCollision)) want.push(c);
     }
     want.sort(function (a, b) { return a.d - b.d; });
     for (var k = 0; k < want.length && now() - t0 < budget; k++) {
@@ -197,7 +197,7 @@
         if (w.d < P.near && !w.detail) { buildDetail(w); S.built++; if (w.tall && w.tall !== 'none') w.tall.visible = false; }
         else if (w.d < far && !w.tall && w.d >= P.near) buildTall(w);
         if (tr && w.d < P.trees && !w.trees && w.t.length) { w.trees = buildTrees(w, N.X.ground); if (w.trees) { N.root.add(w.trees); w.trees.matrixAutoUpdate = false; w.trees.updateMatrixWorld(true); } }
-        if (w.d < P.colliders && !w.col && w.b.length) { if (!w.detail) buildDetail(w); buildCollider(w); }
+        if (w.d < P.colliders && !w.col && w.b.length) { if (!w.detail) buildDetail(w); if (!N.slopCollision) buildCollider(w); }
       } catch (e) { N.say('chunk ' + w.k + ': ' + e.message); w.tall = w.tall || 'none'; }
     }
     var st = S.stats; st.detail = st.tall = st.trees = st.cols = 0;

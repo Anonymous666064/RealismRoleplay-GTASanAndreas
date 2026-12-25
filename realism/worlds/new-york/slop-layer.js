@@ -20,7 +20,7 @@
  */
 const N = await new Promise((ok) => { const w = () => (window.RRNYC ? ok(window.RRNYC) : setTimeout(w, 200)); w(); });
 const CFG = (N.cfg && N.cfg.SLOP) || {};
-const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '8.1.1', drawn: 0, total: 0, freedMB: 0 };
+const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '8.1.2', drawn: 0, total: 0, freedMB: 0 };
 const BASE = new URL('./slop/', import.meta.url).href;
 const say = (m) => { L.why = m; N.say('[city] ' + m); };
 
@@ -52,6 +52,7 @@ function limits() {
 // ---------------------------------------------------------------- WebGPU side
 let THREE = null, TSL = null, R = null, scene = null, cam = null, pipe = null, grade = null, light = null;
 let world = null; // { blocks, details, boroughs, updateSceneCulling, clip, scenePass }
+let colSrc = null, cityCfg = null;
 let canvas = null, building = null, lastPreset = '', presetT = 0, elapsed = 0, lastT = 0;
 
 async function hasWebGPU() {
@@ -109,6 +110,7 @@ async function build() {
     const blocks = buildCityBlocks(scene, lc); step('buildings', 55); await breathe();
     let all = [...lc, ...blocks.colliders, ...boroughs.colliders, ...(cityGrid.colliders || [])];
     const details = buildStreetDetails(scene, all); step('street details', 75); await breathe();
+    colSrc = { colliders: [...all], footprints: details.footprints || [], trees: details.treeField && details.treeField.sites ? [...details.treeField.sites] : [] };
     // the road paint follows slop's drivable road network (built here without any traffic)
     let network = buildRoadNetwork(cityGrid.sidewalks, [...cityGrid.footprints, ...details.footprints, ...all.filter((c) => !c.obb && (c.minY ?? 0) < 3.5)], details.signalIntersections);
     step('road network', 84); await breathe();
@@ -132,6 +134,7 @@ async function build() {
     const finalNode = TSL.vec4(grade.outputNode.rgb, sp.getTextureNode('output').a);
     pipe = new THREE.RenderPipeline(R, finalNode);
     world = { blocks, details, boroughs, updateSceneCulling, clip, scenePass: sp };
+    try { cityCfg = await import(BASE + 'js/city-config.js'); } catch (e) { N.say('[city] no curb data: ' + e.message); }
     await warmShaders(sp); step('shaders', 96); await breathe();
     setupStreaming(); step('streaming', 100);
     L.state = 'ready'; L.pct = 100; L.builtMs = Math.round(performance.now() - t0);
@@ -347,6 +350,7 @@ void main() {
   vec4 v = invProj * vec4(position.xy, 0.0, 1.0); v.xyz /= v.w;
   vec3 p = v.xyz / max(1e-6, -v.z) * farD;
   gl_Position = projectionMatrix * vec4(p, 1.0);
+  gl_Position.z = gl_Position.w * 0.99999; // the back of the depth range: anything the game drew is in front
 #include <logdepthbuf_vertex>
 }`;
 
@@ -370,7 +374,7 @@ function makeGL() {
   };
   const mat = prep(new T.ShaderMaterial({ uniforms: { map: { value: tex }, vp: { value: new T.Vector4(0, 0, 1, 1) }, on: { value: 0 }, lin: { value: 0 } }, vertexShader: VS, fragmentShader: FS, fog: false, toneMapped: false, side: T.DoubleSide }));
   mat.name = 'RR_NYC_CITY'; mat.userData.rrCity = true;
-  const skyMat = prep(new T.ShaderMaterial({ uniforms: { map: { value: tex }, vp: { value: new T.Vector4(0, 0, 1, 1) }, on: { value: 0 }, lin: { value: 0 }, farD: { value: 2000 }, invProj: { value: new T.Matrix4() } }, vertexShader: SKY_VS, fragmentShader: FS, fog: false, toneMapped: false, depthWrite: false, depthTest: true, depthFunc: T.LessEqualDepth }), true);
+  const skyMat = prep(new T.ShaderMaterial({ uniforms: { map: { value: tex }, vp: { value: new T.Vector4(0, 0, 1, 1) }, on: { value: 0 }, lin: { value: 0 }, farD: { value: 2000 }, invProj: { value: new T.Matrix4() } }, vertexShader: SKY_VS, fragmentShader: FS, fog: false, toneMapped: false, transparent: true, blending: T.NoBlending, depthWrite: false, depthTest: true, depthFunc: T.LessEqualDepth }), true); // drawn after everything, also after a see-through sky
   const sky = new T.Mesh(new T.PlaneGeometry(2, 2), skyMat); sky.name = 'RR_NYC_SKY'; sky.frustumCulled = false; sky.renderOrder = 1e9; sky.matrixAutoUpdate = false;
   // drawn first every frame with the game camera: renders the city for this frame
   const tg = new T.BufferGeometry(); tg.setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3));
@@ -424,6 +428,140 @@ function setLayer(on) {
 }
 L.set = setLayer;
 
+// ---------------------------------------------------------------- collision (v8.1.1)
+// The game collides with the real city's own collision data, built around the player in 64 m cells:
+// buildings (boxes, turned boxes and real outlines), landmarks, elevated-subway columns and ramps,
+// subway entrances, raised curbs / sidewalks / road dividers (0.22 m slabs, so you walk up onto them),
+// Central Park's raised ground, poles, street lights, traffic signals, hydrants, barricades and tree trunks.
+// It replaces the old v7.8 building colliders. The flat street level underneath stays as it was.
+const COL = { cells: new Map(), index: null, world: null, built: 0, shapes: 0, on: false };
+const CELL = 64;
+function colIndex() {
+  if (COL.index || !colSrc) return COL.index;
+  const idx = new Map(), add = (k, item) => { let l = idx.get(k); if (!l) idx.set(k, (l = [])); l.push(item); };
+  const key = (x, z) => Math.floor(x / CELL) + ',' + Math.floor(z / CELL);
+  const cz = CFG.CLIP_Z == null ? -7150 : CFG.CLIP_Z;
+  for (const c of colSrc.colliders) { if (!c || !(c.maxY > 0.3)) continue; const x = (c.minX + c.maxX) / 2, z = (c.minZ + c.maxZ) / 2; if (z < cz) continue; if (c.maxX - c.minX > 600 || c.maxZ - c.minZ > 600) continue; add(key(x, z), { t: 'c', c }); }
+  for (const f of colSrc.footprints) { if (!f) continue; const w = f.maxX - f.minX, d = f.maxZ - f.minZ; if (w > 6 || d > 6) continue; const x = (f.minX + f.maxX) / 2, z = (f.minZ + f.maxZ) / 2; if (z < cz) continue; add(key(x, z), { t: 'f', f }); }
+  for (const t of colSrc.trees) { if (!t || !Number.isFinite(t.x) || t.z < cz) continue; add(key(t.x, t.z), { t: 't', p: t }); }
+  if (cityCfg && cityCfg.BLOCKS) for (const b of cityCfg.BLOCKS) {
+    if (!b.poly || b.poly.length < 3 || (b.park > 0.6 && !b.median)) continue; if (b.maxZ < cz) continue;
+    add(key(b.cx, b.cz), { t: 'b', b });
+  }
+  const cp = cityCfg && cityCfg.CENTRAL_PARK_BOUNDS; if (cp) COL.park = cp;
+  COL.index = idx; return idx;
+}
+const toE = (x, y, z) => { const v = new THREE.Vector3(x, y, z).applyMatrix4(G); return v; };
+function quatY(phi) { return { x: 0, y: Math.sin(phi / 2), z: 0, w: Math.cos(phi / 2) }; }
+function prism(ring, y0, y1, out) { // walls (and the top) of a vertical prism, slop frame -> engine frame
+  const n = ring.length, vb = out.v.length / 3;
+  for (const p of ring) { const a = toE(p.x, y0, p.z), b = toE(p.x, y1, p.z); out.v.push(a.x, a.y, a.z, b.x, b.y, b.z); }
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = vb + i * 2, b = vb + j * 2; out.i.push(a, b, a + 1, b, b + 1, a + 1); }
+  try {
+    const tris = THREE.ShapeUtils.triangulateShape(ring.map((p) => new THREE.Vector2(p.x, p.z)), []);
+    for (const t of tris) out.i.push(vb + t[0] * 2 + 1, vb + t[2] * 2 + 1, vb + t[1] * 2 + 1);
+  } catch (e) {}
+}
+function buildCell(k, items) {
+  const RP = N.rapier(), w = N.world(); if (!RP || !w) return null;
+  const rb = w.createRigidBody(RP.RigidBodyDesc.fixed()), cols = [];
+  const box = (cx, cz, hx, hz, y0, y1, theta) => {
+    const c = toE(cx, (y0 + y1) / 2, cz);
+    const d = RP.ColliderDesc.cuboid(Math.max(0.05, hx), Math.max(0.05, (y1 - y0) / 2), Math.max(0.05, hz)).setTranslation(c.x, c.y, c.z).setRotation(quatY((theta || 0) - N.X.theta)).setFriction(0.9);
+    cols.push(w.createCollider(d, rb));
+  };
+  const mesh = { v: [], i: [] };
+  for (const it of items) {
+    try {
+      if (it.t === 'c') {
+        const c = it.c, y0 = c.minY || 0, y1 = c.maxY;
+        if (c.polygon && c.polygon.outer && c.polygon.outer.length >= 3) prism(c.polygon.outer, y0, y1, mesh);
+        else if (c.obb) box(c.obb.cx, c.obb.cz, c.obb.hx, c.obb.hz, y0, y1, Math.atan2(c.obb.sn, c.obb.cs));
+        else box((c.minX + c.maxX) / 2, (c.minZ + c.maxZ) / 2, (c.maxX - c.minX) / 2, (c.maxZ - c.minZ) / 2, y0, y1, 0);
+      } else if (it.t === 'f') {
+        const f = it.f, wd = f.maxX - f.minX, dp = f.maxZ - f.minZ, pole = wd < 1 && dp < 1;
+        box((f.minX + f.maxX) / 2, (f.minZ + f.maxZ) / 2, wd / 2, dp / 2, 0, pole ? 4.5 : 1.4, 0);
+      } else if (it.t === 't') {
+        const p = it.p, r = 0.22 * (p.scale || 1), c = toE(p.x, (p.y || 0) + 2, p.z);
+        cols.push(w.createCollider(RP.ColliderDesc.cylinder(2, r).setTranslation(c.x, c.y, c.z), rb));
+      } else if (it.t === 'b') {
+        prism(it.b.poly, -0.3, (cityCfg.ISLAND_BOUNDS && cityCfg.ISLAND_BOUNDS.sidewalkHeight) || 0.22, mesh);
+      }
+    } catch (e) {}
+  }
+  if (mesh.i.length) {
+    try { cols.push(w.createCollider(RP.ColliderDesc.trimesh(new Float32Array(mesh.v), new Uint32Array(mesh.i)).setFriction(0.9), rb)); } catch (e) { N.say('[city] collision ' + k + ': ' + e.message); }
+  }
+  for (const c of cols) N.own.add(c);
+  COL.shapes += cols.length; return { rb, cols, w };
+}
+function dropCell(h) { if (!h) return; for (const c of h.cols) N.own.delete(c); try { h.w.removeRigidBody(h.rb); } catch (e) {} COL.shapes -= h.cols.length; }
+function parkCell() { // Central Park's ground is 1.24 m up
+  const cp = COL.park, RP = N.rapier(), w = N.world(); if (!cp || !RP || !w || COL.parkCol) return;
+  try {
+    const rb = w.createRigidBody(RP.RigidBodyDesc.fixed()), hx = (cp.maxX - cp.minX) / 2, hz = (cp.maxZ - cp.minZ) / 2, c = toE((cp.minX + cp.maxX) / 2, 0.62 - 0.3, (cp.minZ + cp.maxZ) / 2);
+    const col = w.createCollider(RP.ColliderDesc.cuboid(hx, 0.92, hz).setTranslation(c.x, c.y, c.z).setRotation(quatY(-N.X.theta)), rb);
+    N.own.add(col); COL.parkCol = { rb, cols: [col], w };
+  } catch (e) {}
+}
+function colTick() {
+  if (CFG.COLLISION === false || L.state !== 'ready' || !colSrc) return;
+  const w = N.world(); if (!w || !N.rapier()) return;
+  if (COL.world !== w) { COL.cells.clear(); COL.parkCol = null; COL.world = w; COL.shapes = 0; } // a new game made a new physics world
+  const pos = N.pos(); if (!pos) return;
+  if (!G) frameMatrices(THREE);
+  const near = N.distToNyc(pos) < 300; COL.on = near; N.slopCollision = near;
+  const idx = colIndex(); if (!idx) return;
+  if (!near) { for (const [k, h] of COL.cells) dropCell(h); COL.cells.clear(); if (COL.parkCol) { dropCell(COL.parkCol); COL.parkCol = null; } return; }
+  parkCell();
+  const sp = toS(pos), R0 = CFG.COLLISION_RADIUS || 150, t0 = performance.now();
+  const ix0 = Math.floor((sp.x - R0) / CELL), ix1 = Math.floor((sp.x + R0) / CELL), iz0 = Math.floor((sp.z - R0) / CELL), iz1 = Math.floor((sp.z + R0) / CELL);
+  const want = [];
+  for (let ix = ix0; ix <= ix1; ix++) for (let iz = iz0; iz <= iz1; iz++) { const k = ix + ',' + iz; if (!COL.cells.has(k)) want.push([Math.hypot((ix + 0.5) * CELL - sp.x, (iz + 0.5) * CELL - sp.z), k]); }
+  want.sort((a, b) => a[0] - b[0]);
+  for (const [, k] of want) { if (performance.now() - t0 > 6) break; COL.cells.set(k, buildCell(k, idx.get(k) || [])); COL.built++; }
+  for (const [k, h] of COL.cells) { const [a, b] = k.split(',').map(Number); if (Math.hypot((a + 0.5) * CELL - sp.x, (b + 0.5) * CELL - sp.z) > R0 * 1.4) { dropCell(h); COL.cells.delete(k); } }
+}
+function toS(pos) { const v = new THREE.Vector3(pos.x, pos.y, pos.z).applyMatrix4(Ginv); return v; }
+setInterval(() => { try { colTick(); } catch (e) { if (!COL._e) { COL._e = 1; N.say('[city] collision: ' + e.message); } } }, 200);
+L.collision = COL;
+
+// ---------------------------------------------------------------- San Andreas sky and sea (v8.1.2)
+// San Andreas' sky dome and clouds wrote depth in front of the city picture, so wherever the game had no
+// stand-in mesh (above rooftops, between trees) its sky covered New York's trees, poles and lights.
+// In New York the sky pieces are drawn first and no longer write depth, so the city shows in front of them.
+// San Andreas' own sea is hidden in New York: the city brings its own harbour at the right height.
+const SKY_RX = /sky|cloud|sun|moon|star|rainbow|horizon|dome|corona/i, SEA_RX = /water|ocean|sea\b|sea[ _-]/i;
+const TAME = { sky: new Map(), sea: new Map(), on: false };
+function isOurs(o) { for (let p = o; p; p = p.parent) { if (p === N.root || (p.name && /^(RR_|nyc-)/.test(p.name))) return true; } return false; }
+function tameTick() {
+  const sc = N.scene && N.scene(), cam = N.camera && N.camera();
+  const want = !!(sc && L.on && L.state === 'ready' && CFG.TAME_SKY !== false);
+  if (want) {
+    const far = (cam && cam.far) || 3000;
+    sc.traverse((o) => {
+      if (!o.isMesh || !o.material || TAME.sky.has(o) || TAME.sea.has(o) || isOurs(o)) return;
+      const nm = (o.name || '') + ' ' + ((o.material && o.material.name) || '');
+      if (SEA_RX.test(nm) && !/rain/i.test(nm)) { if (window.__RR_SAOFF) { TAME.sea.set(o, o.visible); o.visible = false; } return; }
+      let big = false;
+      try { const g = o.geometry; if (g) { if (!g.boundingSphere) g.computeBoundingSphere(); const sc2 = o.getWorldScale ? o.getWorldScale(new THREE.Vector3()) : { x: 1 }; big = g.boundingSphere && g.boundingSphere.radius * Math.max(sc2.x, sc2.y || 1, sc2.z || 1) > far * 0.4; } } catch (e) {}
+      const backSide = o.material.side === 1;
+      if (SKY_RX.test(nm) || (big && (backSide || o.frustumCulled === false) && !SEA_RX.test(nm))) {
+        TAME.sky.set(o, { dw: o.material.depthWrite, ro: o.renderOrder });
+        o.material.depthWrite = false; o.renderOrder = Math.min(o.renderOrder, -1e8);
+      }
+    });
+    if (!window.__RR_SAOFF) for (const [o, v] of TAME.sea) { o.visible = v; TAME.sea.delete(o); }
+  } else {
+    for (const [o, v] of TAME.sky) { try { o.material.depthWrite = v.dw; o.renderOrder = v.ro; } catch (e) {} }
+    for (const [o, v] of TAME.sea) o.visible = v;
+    TAME.sky.clear(); TAME.sea.clear();
+  }
+  TAME.on = want;
+}
+setInterval(() => { try { tameTick(); } catch (e) { if (!TAME._e) { TAME._e = 1; N.say('[city] sky: ' + e.message); } } }, 1000);
+L.tame = TAME;
+
 // ---------------------------------------------------------------- driver
 L.ready = () => L.state === 'ready';
 L.wantBuild = false;
@@ -452,7 +590,7 @@ setInterval(() => { try { tick(); } catch (e) { if (!L._te) { L._te = 1; N.say('
 
 L.status = function () {
   const s = { idle: 'not loaded yet', checking: 'checking WebGPU', loading: 'loading ' + (L.pct || 0) + '% (' + (L.step || '...') + ')', ready: L.on ? 'shown' : 'loaded', unsupported: 'unavailable: ' + L.why, failed: 'failed: ' + L.why }[L.state] || L.state;
-  return 'New York: ' + s + (L.state === 'ready' ? ', quality ' + L.quality + (L.ms ? ', ' + L.ms.toFixed(1) + ' ms a frame' : '') + ', ' + L.drawn + ' of ' + L.total + ' pieces in range, ' + (L.drawnFrames || 0) + ' frames drawn' + (L.via ? ' (via ' + L.via + ')' : '') + ', picture ' + (L.picture || 'not checked yet') + (L.errors ? ', ' + L.errors + ' drawing errors' : '') + ', ' + L.freedMB + ' of ' + L.cityMB + ' MB released' : '');
+  return 'New York: ' + s + (L.state === 'ready' ? ', quality ' + L.quality + (L.ms ? ', ' + L.ms.toFixed(1) + ' ms a frame' : '') + ', ' + L.drawn + ' of ' + L.total + ' pieces in range, ' + (L.drawnFrames || 0) + ' frames drawn' + (L.via ? ' (via ' + L.via + ')' : '') + ', picture ' + (L.picture || 'not checked yet') + (L.errors ? ', ' + L.errors + ' drawing errors' : '') + ', sky pieces moved back ' + TAME.sky.size + ', SA sea hidden ' + TAME.sea.size + ', collision ' + (COL.on ? COL.cells.size + ' areas / ' + COL.shapes + ' shapes' : 'off') + ', ' + L.freedMB + ' of ' + L.cityMB + ' MB released' : '');
 };
 // once every 3 s: is the city picture actually there, or blank?
 let probe = null;
