@@ -1,4 +1,4 @@
-/* Realism Roleplay: New York City region, central settings (v7.9).
+/* Realism Roleplay: New York City region, central settings (v8.0).
  * Change the numbers here instead of editing positions anywhere else. Every NYC object
  * (ground, buildings, trees, markings, bridge, map, routes) is placed from NYC_WORLD_ORIGIN.
  *
@@ -30,8 +30,9 @@
 
     // Named New York spots for the dev menu teleport and the spawn point (source frame: x = grid east,
     // z = grid south, metres). They are street corners from the city data; you land on the avenue next
-    // to the corner. The source data is Manhattan up to about 132nd St: the Bronx, Brooklyn and Queens
-    // are only coastline outlines in it (no streets or buildings), so the "hood" spots are in Harlem.
+    // to the corner. The playable streets are Manhattan up to about 132nd St. The real New York (v8.0)
+    // shows Brooklyn, Queens and New Jersey as skyline neighbourhoods without streets, so the "hood"
+    // spots are in Harlem.
     SPOTS: [
       { id: 'harlem-125-lenox', name: 'Harlem: 125th St & Lenox Ave', area: 'Harlem (the hood)', x: -315.8, z: -6722.5 },
       { id: 'harlem-125-acp',   name: 'Harlem: 125th St & Adam Clayton Powell Jr Blvd', area: 'Harlem (the hood)', x: -575.7, z: -6722.5 },
@@ -45,6 +46,20 @@
       { id: 'times-square',     name: 'Times Square: 7th Ave & W 45th St', area: 'Midtown', x: -585.4, z: -245.7 },
       { id: 'wall-st',          name: 'Wall St & Broad St', area: 'Financial District', x: 298.0, z: 5722.7 }
     ],
+
+    // The real New York (v8.0): mrdoob/slop-newyork's city, traffic and people, drawn into the game.
+    // Needs WebGPU; otherwise the classic city below is used. In game: /nyc look real|classic.
+    SLOP: {
+      ENABLED: true,
+      QUALITY: 'auto',        // low | medium | high | auto (auto = low on Chromebooks, phones and <= 4 GB devices)
+      TIME: 'game',           // game = follows the game clock; or golden | midday | twilight | midnight
+      BUILD_WITHIN: 4500,     // start building it when you are this close (metres)
+      SHOW_WITHIN: 3500,      // draw it when you are this close
+      SKY_WITHIN: 400,        // use New York's sky when you are this close (otherwise San Andreas' sky)
+      CLIP_NORTH: true, CLIP_Z: -7150, // hide its Bronx / Upper Manhattan, which would sit inside Los Santos
+      VIEW_DISTANCE: 16000
+    },
+    CLASSIC_BRIGHTNESS: 0.72, // the classic (non-WebGPU) city is drawn this much darker than v7.9
 
     // Quality presets. 'auto' picks 'low' when Memory saver is on or the device has <= 4 GB.
     QUALITY: 'auto',

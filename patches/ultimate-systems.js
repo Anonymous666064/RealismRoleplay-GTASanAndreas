@@ -5536,9 +5536,13 @@
           PLACES.forEach(function (p) { o += row(p[0], p[1], b('Go', function () { Z.devClose(); tp(p[2], p[3], p[4]); })); });
           if (NY && NY.gotoBridge) o += row('Bridge to New York', 'San Andreas end of the bridge', b('Go', function () { Z.devClose(); NY.gotoBridge(); }));
           o += sec('New York City');
-          if (!NY || !NY.goto) { o += '<p class="em">New York is not on this site: its files (realism/worlds/new-york) did not load. Deploy v7.9 again and hard refresh (Ctrl+Shift+R).</p>'; }
+          if (!NY || !NY.goto) { o += '<p class="em">New York is not on this site: its files (realism/worlds/new-york) did not load. Deploy v8.0 again and hard refresh (Ctrl+Shift+R).</p>'; }
           else {
             o += '<p class="em">' + h(NY.statusText ? NY.statusText() : '') + '</p>';
+            if (NY.LAYER) {
+              var lk = NY.store && NY.store().look === 'classic' ? 'classic' : 'real';
+              o += row('New York look', h(NY.LAYER.status()), b(ck(lk === 'real') + 'Real (slop-newyork)', function () { NY.store().look = 'real'; NY.saveStore(); NY.LAYER.retryNow(); toast('Real New York on (needs WebGPU).', 'DEV'); render(); }, 'acc') + b(ck(lk === 'classic') + 'Classic', function () { NY.store().look = 'classic'; NY.saveStore(); toast('Classic New York.', 'DEV'); render(); }));
+            }
             NY.spots().forEach(function (sp) { o += row(sp.name, sp.area, b('Go', function () { Z.devClose(); NY.goto(sp); }, 'acc') + b(spf && spf.world === 'new-york' && spf.spot === sp.id ? '\u2713 Start' : 'Start here', function () { NY.setSpawn('new-york', sp.id); toast('New sessions start at ' + sp.name + '.', 'DEV'); render(); })); });
             if (NY.loaded && NY.NAV && NY.NAV.places) {
               o += sec('New York landmarks');

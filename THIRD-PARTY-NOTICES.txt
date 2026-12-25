@@ -1,4 +1,4 @@
-Realism Roleplay - third-party notices (New York City region, v7.8)
+Realism Roleplay - third-party notices (New York City region, v8.0)
 =====================================================================
 
 The New York City region in realism/worlds/new-york/ is built from data and
@@ -6,20 +6,29 @@ design work in these projects. Their notices must stay with the game.
 
 1. slop-newyork  (https://github.com/mrdoob/slop-newyork)
    License: MIT. Copyright (c) 2026 Mr.doob.
-   Full license text: realism/worlds/new-york/data/LICENSE-slop-newyork.txt
-   Used: the prepared city data (building footprints and heights, tree points,
-   streets, avenues, blocks, parks, Central Park, piers, plazas, landmarks,
-   boroughs), and the car body proportions, paint palettes and traffic mix
-   (js/cars.js, js/traffic.js) and pedestrian clothing palettes
-   (js/pedestrians.js). That project's rendering code (Three.js WebGPURenderer
-   and TSL shaders) was NOT copied: the game runs on WebGL, so the city,
-   cars and people are rebuilt from the data in WebGL code written for this
-   game.
+   Full license text: realism/worlds/new-york/slop/LICENSE-slop-newyork.txt
+   (also realism/worlds/new-york/data/LICENSE-slop-newyork.txt).
+   v8.0 ("real New York"): slop-newyork's own code, taken from commit
+   c6426ce6d943a8309edc36e78bcecfc77fe35495, is included unchanged except
+   for its import paths, in realism/worlds/new-york/slop/js/: the city
+   (streets, road paint, buildings and facades, landmarks, boroughs, trees,
+   street furniture, storefronts, subway entrances), its lighting, sky and
+   colour grading, and its traffic (cars, taxis, buses, police) and
+   pedestrians. Its player controls, cameras, audio, map and page were left
+   out: the player is still CJ. realism/worlds/new-york/slop-layer.js was
+   written for this game and connects it to the game's camera and player.
+   The classic city (v7.8) also uses slop-newyork's prepared data and the car
+   and clothing palettes, rebuilt in WebGL code written for this game.
 
 2. NYC Open Data  (https://opendata.cityofnewyork.us)
-   Building footprints and street tree data from the City of New York, used
-   under the NYC Open Data terms of use. Source of the building and tree data
-   prepared by slop-newyork.
+   Data from the City of New York, used under the NYC Open Data terms of use:
+   OTI Building Footprints, NYC Parks Forestry Tree Points, DCP Borough
+   Boundaries, Street Centerline (CSCL) and NYC Parks Properties, as prepared
+   by slop-newyork.
+
+2b. MTA Subway Entrances and Exits: 2024  (https://data.ny.gov)
+   New York State open data, used for the subway entrances in the real
+   New York (slop/js/subway-geodata.js).
 
 3. OpenStreetMap  (https://www.openstreetmap.org/copyright)
    Street, park and landmark data (c) OpenStreetMap contributors, available
@@ -27,15 +36,21 @@ design work in these projects. Their notices must stay with the game.
    (https://opendatacommons.org/licenses/odbl/1-0/).
    The files nyc-geo.json (including its "nav" street graph, which was derived
    from the street centrelines for this game), building-geodata.bin.gz and
-   tree-geodata.bin.gz are a Derivative Database. Under ODbL section 4.4 they
+   tree-geodata.bin.gz, and slop-newyork's slop/js/nyc-geodata.js and its
+   copies of the .bin.gz files, are a Derivative Database. Under ODbL section 4.4 they
    are offered under the same ODbL terms: anyone may copy them from the game
-   folder realism/worlds/new-york/data/.
+   folders realism/worlds/new-york/data/ and realism/worlds/new-york/slop/js/.
    In-game attribution: the New York map (key N) shows
    "(c) OpenStreetMap contributors, NYC Open Data".
 
 4. three.js  (https://github.com/mrdoob/three.js)
    License: MIT. Copyright (c) 2010-2026 three.js authors.
-   Already part of the game engine; the New York code uses the engine's copy.
+   The classic city uses the engine's own copy. The real New York ships its
+   own copy of three.js (build r188dev, commit
+   1d3772857eb8970ce24b3757980c5e9d46c0d6ff: three.webgpu.js, three.tsl.js,
+   three.core.js, three.nodes.js and the examples/jsm files slop-newyork
+   needs) in realism/worlds/new-york/slop/three/, with its license in
+   slop/three/LICENSE-three.txt.
 
 5. Rapier physics  (https://rapier.rs)
    License: Apache-2.0. Already part of the game engine.

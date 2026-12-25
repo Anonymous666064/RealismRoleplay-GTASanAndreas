@@ -1,4 +1,4 @@
-/* Realism Roleplay: New York City region, start-up and main loop (v7.9).
+/* Realism Roleplay: New York City region, start-up and main loop (v8.0).
  * Loads the city data when the player comes within LOAD_WITHIN metres (or starts in New York),
  * builds the ground, bridge and streamed chunks, keeps the HUD/radar/map up to date, and adds the
  * /nyc chat command. Turn the whole region off with /nyc off (saved on this device).
@@ -10,6 +10,7 @@
   // ---------------- settings saved on this device ----------------
   try { window.RRNYC_STORE = JSON.parse(localStorage.getItem('rrNYC') || '{}') || {}; } catch (e) { window.RRNYC_STORE = {}; }
   var ST = window.RRNYC_STORE; if (ST.enabled == null) ST.enabled = true;
+  N.store = function () { return ST; };
   N.saveStore = function () { try { localStorage.setItem('rrNYC', JSON.stringify(ST)); } catch (e) {} };
   N.chat = function (m) { try { if (window.__RR_CHATLINE) return window.__RR_CHATLINE('info', 'NYC', m); } catch (e) {} N.say(m); };
 
@@ -141,7 +142,7 @@
   function spawnCheck(pos) {
     if (spawnDone) return; if (!spawnT0) { spawnT0 = performance.now(); return; }
     if (performance.now() - spawnT0 < 1500) return;      // let the game finish placing the player first
-    spawnDone = true; N.chat('New York v7.9 is installed. /nyc for status, dev menu: Worlds & locations to go there.'); if (online()) return;
+    spawnDone = true; N.chat('New York v8.0 is installed. /nyc for status, dev menu: Worlds & locations to go there.'); if (online()) return;
     var sp = N.spawnPref(); if (sp.world !== 'new-york' || !sp.place) return;
     if (N.distToNyc(pos) < 30) return;                     // a saved game already in New York stays where it is
     N.goto(sp.place, true).then(function (ok) { if (ok) N.chat('You start in ' + sp.place.name + '. Change it in the dev menu: Worlds & locations.'); });
@@ -157,11 +158,12 @@
     var st = N.S.stats || {}, e = N.B.end ? N.e2gta(N.B.end) : null;
     return 'New York: ' + (N.ready ? 'loaded' : 'starting') + ', quality ' + (st.preset || '?') + ', ' + (st.detail || 0) + ' areas in full detail, ' + (st.tall || 0) + ' skyline areas, ' + (st.trees || 0) + ' with trees, ' + (st.cols || 0) + ' with building collision. Bridge ' + (N.B.built ? 'up' : 'NOT built') + (e ? ', San Andreas end at ' + e.x.toFixed(0) + ', ' + e.y.toFixed(0) + ' (' + N.B.end.src + ')' : '') + '.' + (N.NAV.where ? ' You are in: ' + N.NAV.where + '.' : '');
   }
-  N.statusText = function () { return status() + lifeText(); };
+  function layerText() { return N.LAYER ? ' ' + N.LAYER.status() + '.' : ''; }
+  N.statusText = function () { return status() + lifeText() + layerText(); };
   function lifeText() { if (!N.ready || !N.TR) return ''; if (ST.life === false) return ' Traffic and pedestrians are off.'; return ' Around you: ' + N.TR.cars.length + ' cars, ' + N.PED.list.length + ' pedestrians.'; }
   function cmd(a) {
     var c = (a[0] || '').toLowerCase(), rest = a.slice(1).join(' ');
-    if (!c || c === 'status') return N.chat(status() + lifeText());
+    if (!c || c === 'status') return N.chat(status() + lifeText() + layerText());
     if (c === 'on' || c === 'off') { ST.enabled = c === 'on'; N.saveStore(); if (!ST.enabled) teardown(); return N.chat('New York turned ' + c + '.' + (c === 'off' ? ' San Andreas runs exactly as before.' : '')); }
     if (c === 'quality') { var q = (a[1] || '').toLowerCase(); if (['low', 'medium', 'high', 'auto'].indexOf(q) < 0) return N.chat('Use /nyc quality low, medium, high or auto. Now: ' + N.S.preset().name + '.'); ST.quality = q; N.saveStore(); N.S.unloadAll(); return N.chat('New York quality set to ' + q + '.'); }
     if (c === 'map') { if (!N.loaded) return N.chat(status()); return N.NAV.toggleMap(true); }
@@ -194,11 +196,20 @@
       var v = (a[1] || '').toLowerCase(); if (v !== 'on' && v !== 'off') return N.chat('Use /nyc life on or /nyc life off (traffic and pedestrians). Now: ' + (ST.life === false ? 'off' : 'on') + '.');
       ST.life = v === 'on'; N.saveStore(); if (!ST.life && N.TR) { N.TR.clear(); N.PED.clear(); } return N.chat('New York traffic and pedestrians ' + v + '.');
     }
+    if (c === 'look') {
+      var lv = (a[1] || '').toLowerCase(), LY = N.LAYER;
+      if (!LY) return N.chat('The real New York layer is not installed (slop-layer.js missing). Re-run the installer.');
+      if (lv === 'real' || lv === 'slop') { ST.look = 'real'; N.saveStore(); LY.retryNow(); return N.chat('Using the real New York (needs WebGPU). ' + LY.status() + '.'); }
+      if (lv === 'classic') { ST.look = 'classic'; N.saveStore(); return N.chat('Using the classic New York look. /nyc look real switches back.'); }
+      if (lv === 'quality') { var lq = (a[2] || '').toLowerCase(); if (!LY.setQuality(lq)) return N.chat('Use /nyc look quality low, medium, high or auto.'); return N.chat('Real New York quality: ' + lq + '.'); }
+      if (lv === 'time') { var tv = (a[2] || '').toLowerCase(); if (['game', 'golden', 'midday', 'twilight', 'midnight'].indexOf(tv) < 0) return N.chat('Use /nyc look time game, golden, midday, twilight or midnight.'); LY.setTime(tv); return N.chat('New York lighting: ' + tv + '.'); }
+      return N.chat(LY.status() + '. Use /nyc look real|classic, /nyc look quality low|medium|high|auto, /nyc look time game|golden|midday|twilight|midnight.');
+    }
     if (c === 'debug') { CFG.DEBUG = !CFG.DEBUG; return N.chat('NYC log: ' + N.log.slice(-8).join(' | ')); }
-    N.chat('Use /nyc, /nyc on|off, /nyc map, /nyc places, /nyc route <place>|clear, /nyc quality low|medium|high|auto, /nyc life on|off, /nyc bridge here|reset, /nyc go [harlem, times square, ...], /nyc debug.');
+    N.chat('Use /nyc, /nyc on|off, /nyc map, /nyc places, /nyc route <place>|clear, /nyc quality low|medium|high|auto, /nyc life on|off, /nyc look real|classic, /nyc bridge here|reset, /nyc go [harlem, times square, ...], /nyc debug.');
   }
   window.__RR_EXTCMDS = window.__RR_EXTCMDS || {};
-  window.__RR_EXTCMDS.nyc = { args: '[on|off|map|places|route <place>|quality|life|bridge here|go [spot]]', help: 'New York City: status, map (N), GPS routes, settings', fn: cmd };
+  window.__RR_EXTCMDS.nyc = { args: '[on|off|map|places|route <place>|quality|life|look|bridge here|go [spot]]', help: 'New York City: status, map (N), GPS routes, settings', fn: cmd };
 
   // ---------------- per-frame: traffic, pedestrians, helicopters, vehicle stands ----------------
   var lastT = 0, farLife = 0, standT = 0;
@@ -208,6 +219,10 @@
     if (!ST.enabled || !N.ready || !N.TR) return;
     try {
       var pos = N.pos(); if (!pos) return; var d = N.distToNyc(pos), sp = N.e2s(pos.x, pos.z);
+      if (N.LAYER && N.LAYER.lifeOff) { // the real city has its own traffic and people
+        if (N.TR.cars.length || N.PED.list.length) { N.TR.clear(); N.PED.clear(); } N.VEH.helisTick(dt, false);
+        if (t - standT > 1000) { standT = t; N.VEH.standsTick(pos); } return;
+      }
       var live = d < (CFG.LIFE_WITHIN || 700) && ST.life !== false;
       if (!live) { if (!farLife) farLife = t; else if (t - farLife > 8000 && N.TR.cars.length) { N.TR.clear(); N.PED.clear(); } N.VEH.helisTick(dt, d < 3000 && ST.life !== false); return; }
       farLife = 0; var me = { x: sp.x, z: sp.z, car: !!pos.car };

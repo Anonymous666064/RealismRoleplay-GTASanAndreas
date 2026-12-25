@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   if (window.RRNYC) return;
-  var N = window.RRNYC = { version: '7.8', ready: false, loaded: false, log: [] };
+  var N = window.RRNYC = { version: '8.0', ready: false, loaded: false, log: [] };
   var CFG = N.cfg = window.RRNYC_CONFIG || {};
   var BASE = (function () {
     var s = document.currentScript && document.currentScript.src;
@@ -264,9 +264,10 @@
   };
   // follow the game's day/night a little: dim the unlit NYC materials when the sky is dark
   N.updateLight = function () {
-    var sc = N.scene(), m = N.mats; if (!sc || !m) return;
+    var sc = N.scene(), m = N.mats; if (!sc || !m || !m.facade || !m.facade.color || m.facade.isShaderMaterial) return;
     var k = 1, bg = sc.background;
     try { if (bg && bg.isColor) { var l = 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b; k = Math.max(0.28, Math.min(1, 0.3 + l * 1.4)); } } catch (e) {}
+    k *= (CFG.CLASSIC_BRIGHTNESS == null ? 0.72 : CFG.CLASSIC_BRIGHTNESS);
     if (Math.abs((N._light || 1) - k) < 0.02) return; N._light = k;
     m.facade.color.setScalar(k); m.plain.color.setScalar(k); m.water.color.setRGB(0.17 * k, 0.29 * k, 0.35 * k);
   };

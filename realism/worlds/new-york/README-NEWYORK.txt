@@ -1,5 +1,34 @@
-Realism Roleplay v7.9 - New York City
+Realism Roleplay v8.0 - New York City
 =====================================
+
+THE REAL NEW YORK (new in v8.0)
+  New York is now drawn by mrdoob's slop-newyork: its real streets and road
+  markings, 37,000 real Manhattan buildings with facades, storefronts and fire
+  escapes, landmarks, trees, street lights, traffic lights, subway entrances,
+  the surrounding boroughs and New Jersey, its sky, sunlight and colours, and
+  its own traffic (cars, yellow cabs, buses, police) and crowds of people.
+  You still play as CJ with the game's own physics, cars, HUD and systems,
+  and San Andreas is unchanged.
+  - Needs WebGPU: Chrome or Edge (Windows, Mac, ChromeOS) or a recent Safari.
+    Without WebGPU, the classic v7.8 city is shown (now darker).
+  - The first time you get within 4.5 km of New York it is built: expect the
+    game to pause a few times for about 15 to 40 seconds in total.
+  - Its cars and people see CJ and stop or step aside, but they are scenery:
+    they cannot be entered, robbed or hit with the game's physics yet. The
+    drivable New York cars are still the parked taxis and cars (stands).
+  - The Bronx, Brooklyn, Queens and New Jersey are slop-newyork's skyline
+    neighbourhoods (buildings placed to look like those areas from Manhattan),
+    with no streets to drive on. Manhattan is the playable part.
+  - The part of slop-newyork's map north of Harlem (Upper Manhattan, the
+    Bronx) is hidden, because it would sit inside Los Santos.
+  Commands:
+    /nyc look                 status of the real New York
+    /nyc look real | classic  switch between the real and the classic city
+    /nyc look quality low | medium | high | auto
+                              auto = low on Chromebooks, phones and <= 4 GB
+    /nyc look time game | golden | midday | twilight | midnight
+                              game = follows the game clock
+  Settings for everyone: SLOP in realism/worlds/new-york/nyc-config.js.
 
 WHERE IT IS
   New York sits east of the map's south-east corner, joined to San Andreas by
@@ -10,16 +39,16 @@ WHERE IT IS
   The bridge finds the nearest San Andreas ground by itself. To pin it, set
   BRIDGE.SA_END to { x, y, z } in the same file.
 
-WHERE YOU START (new in v7.9)
+WHERE YOU START (new in v8.0)
   A new session starts in Harlem, on 125th St at Lenox Ave (single player).
   A saved game that is already in New York stays where it is. In Online Mode
   nobody is moved and teleporting is off: drive over the bridge.
   Change it in-game: dev menu > Worlds & locations > "Start a new session in"
   (GTA San Andreas or New York, and "Start here" on any New York spot).
   Default for everyone: SPAWN in realism/worlds/new-york/nyc-config.js.
-  Note: the New York map data is Manhattan only. The Bronx, Brooklyn and
-  Queens are coastline outlines with no streets, so the "hood" spots are
-  Harlem and East Harlem (the north end of the map, next to the bridge).
+  Note: the playable streets are Manhattan only (up to Harlem). The Bronx,
+  Brooklyn and Queens have no streets, so the "hood" spots are Harlem and
+  East Harlem (the north end of the map, next to the bridge).
 
 DEV MENU: WORLDS & LOCATIONS
   GTA San Andreas   the usual places, plus the San Andreas end of the bridge
