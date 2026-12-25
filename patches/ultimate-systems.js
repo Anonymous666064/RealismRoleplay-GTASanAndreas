@@ -4616,7 +4616,7 @@
           ctx.globalCompositeOperation = 'lighter';
           var g = ctx.createRadialGradient(X, Y, 0, X, Y, R0 * 0.55); g.addColorStop(0, 'rgba(' + warm + ',' + (0.85 * a) + ')'); g.addColorStop(0.18, 'rgba(' + warm + ',' + (0.35 * a) + ')'); g.addColorStop(1, 'rgba(' + warm + ',0)');
           ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-          var pn7 = Perf.name(); if (pn7 === 'auto') pn7 = autoPreset();
+          var pn7 = U.perf && U.perf.name ? U.perf.name() : 'auto'; if (pn7 === 'auto') pn7 = autoPreset();
           if (c.rays && (pn7 === 'high' || pn7 === 'ultra')) {
             var n = 24, rot = t / 60000;
             for (var i = 0; i < n; i++) {

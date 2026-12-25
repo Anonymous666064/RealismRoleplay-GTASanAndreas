@@ -324,11 +324,11 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }`;
 const SKY_VS = `
-uniform float farD;
+uniform float farD; uniform mat4 invProj;
 #include <common>
 #include <logdepthbuf_pars_vertex>
 void main() {
-  vec4 v = projectionMatrixInverse * vec4(position.xy, 0.0, 1.0); v.xyz /= v.w;
+  vec4 v = invProj * vec4(position.xy, 0.0, 1.0); v.xyz /= v.w;
   vec3 p = v.xyz / max(1e-6, -v.z) * farD;
   gl_Position = projectionMatrix * vec4(p, 1.0);
 #include <logdepthbuf_vertex>
@@ -346,7 +346,7 @@ function makeGL() {
       if (ok) {
         renderer.getCurrentViewport(vp); m.uniforms.vp.value.copy(vp);
         const rt = renderer.getRenderTarget(); m.uniforms.lin.value = rt && rt.texture && rt.texture.type !== T.UnsignedByteType ? 1 : 0;
-        if (sky) m.uniforms.farD.value = (camera.far || 3000) * 0.995;
+        if (sky) { m.uniforms.farD.value = (camera.far || 3000) * 0.995; m.uniforms.invProj.value.copy(camera.projectionMatrixInverse); }
       }
       m.uniformsNeedUpdate = true;
     };
@@ -354,7 +354,7 @@ function makeGL() {
   };
   const mat = prep(new T.ShaderMaterial({ uniforms: { map: { value: tex }, vp: { value: new T.Vector4(0, 0, 1, 1) }, on: { value: 0 }, lin: { value: 0 } }, vertexShader: VS, fragmentShader: FS, fog: false, toneMapped: false, side: T.DoubleSide }));
   mat.name = 'RR_NYC_CITY'; mat.userData.rrCity = true;
-  const skyMat = prep(new T.ShaderMaterial({ uniforms: { map: { value: tex }, vp: { value: new T.Vector4(0, 0, 1, 1) }, on: { value: 0 }, lin: { value: 0 }, farD: { value: 2000 } }, vertexShader: SKY_VS, fragmentShader: FS, fog: false, toneMapped: false, depthWrite: false, depthTest: true, depthFunc: T.LessEqualDepth }), true);
+  const skyMat = prep(new T.ShaderMaterial({ uniforms: { map: { value: tex }, vp: { value: new T.Vector4(0, 0, 1, 1) }, on: { value: 0 }, lin: { value: 0 }, farD: { value: 2000 }, invProj: { value: new T.Matrix4() } }, vertexShader: SKY_VS, fragmentShader: FS, fog: false, toneMapped: false, depthWrite: false, depthTest: true, depthFunc: T.LessEqualDepth }), true);
   const sky = new T.Mesh(new T.PlaneGeometry(2, 2), skyMat); sky.name = 'RR_NYC_SKY'; sky.frustumCulled = false; sky.renderOrder = 1e9; sky.matrixAutoUpdate = false;
   // drawn first every frame with the game camera: renders the city for this frame
   const tg = new T.BufferGeometry(); tg.setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3));
