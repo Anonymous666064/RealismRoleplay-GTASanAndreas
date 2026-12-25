@@ -13,12 +13,11 @@ design work in these projects. Their notices must stay with the game.
    for its import paths, in realism/worlds/new-york/slop/js/: the city
    (streets, road paint, buildings and facades, landmarks, boroughs, trees,
    street furniture, storefronts, subway entrances), its lighting, sky and
-   colour grading, and its traffic (cars, taxis, buses, police) and
-   pedestrians. Its player controls, cameras, audio, map and page were left
-   out: the player is still CJ. realism/worlds/new-york/slop-layer.js was
+   colour grading. Since v8.1 its traffic, pedestrians, vehicles and player
+   controls, cameras, audio, map and page are left out: the player is still CJ. realism/worlds/new-york/slop-layer.js was
    written for this game and connects it to the game's camera and player.
-   The classic city (v7.8) also uses slop-newyork's prepared data and the car
-   and clothing palettes, rebuilt in WebGL code written for this game.
+   The game's invisible collision copy of the city (v7.8 code) is built from
+   slop-newyork's prepared data.
 
 2. NYC Open Data  (https://opendata.cityofnewyork.us)
    Data from the City of New York, used under the NYC Open Data terms of use:

@@ -1,4 +1,4 @@
-/* Realism Roleplay: New York City region, world building + streaming (v7.8).
+/* Realism Roleplay: New York City region, world building + streaming (v8.1: invisible collision/depth copy only; the real city draws New York).
  * Global (built once): land, water, sidewalks/blocks, parks, Central Park, piers, ground + sea-floor colliders.
  * Streamed per 250 m chunk: full building geometry, road markings, street trees, building colliders.
  * Far skyline: buildings >= TALL_LOD_MIN_HEIGHT as simple extrusions out to the far radius.
@@ -110,10 +110,8 @@
   function buildDetail(c) {
     var g = N.X.ground, gb = new N.GB();
     c.b.forEach(function (i) { extrude(gb, N.buildings[i], i, g, false); });
-    var mk = new N.GB(); c.r.forEach(function (i) { markings(mk, N.geo.roads[i], g); });
     var T = N.T(), grp = new T.Group(); grp.name = 'nyc-chunk-' + c.k;
     if (!gb.empty()) { var mb = new T.Mesh(gb.geometry(), N.mats.facade); grp.add(mb); c.bp = new Float32Array(gb.p); c.bi = new Uint32Array(gb.i); }
-    if (!mk.empty()) grp.add(new T.Mesh(mk.geometry(), N.mats.plain));
     grp.matrixAutoUpdate = false; grp.children.forEach(function (o) { o.matrixAutoUpdate = false; });
     N.root.add(grp); grp.updateMatrixWorld(true); c.detail = grp;
   }
@@ -183,7 +181,7 @@
     var want = [];
     for (var i = 0; i < S.keys.length; i++) {
       var c = S.chunks[S.keys[i]], d = Math.max(0, Math.hypot(c.cx - sp.x, c.cz - sp.z) - half); c.d = d;
-      var nd = d < P.near, td = d < far, tr = d < P.trees, cl = d < P.colliders;
+      var nd = d < P.near, td = d < far, tr = false, cl = d < P.colliders; // v8.1: no tree copies (the real city draws its own)
       // free what is out of range (15% hysteresis)
       if (c.detail && d > P.near * 1.15) { disposeObj(c.detail); c.detail = null; c.bp = c.bi = null; }
       if (c.trees && d > P.trees * 1.15) { disposeObj(c.trees); c.trees = null; }
@@ -198,7 +196,7 @@
       try {
         if (w.d < P.near && !w.detail) { buildDetail(w); S.built++; if (w.tall && w.tall !== 'none') w.tall.visible = false; }
         else if (w.d < far && !w.tall && w.d >= P.near) buildTall(w);
-        if (w.d < P.trees && !w.trees && w.t.length) { w.trees = buildTrees(w, N.X.ground); if (w.trees) { N.root.add(w.trees); w.trees.matrixAutoUpdate = false; w.trees.updateMatrixWorld(true); } }
+        if (tr && w.d < P.trees && !w.trees && w.t.length) { w.trees = buildTrees(w, N.X.ground); if (w.trees) { N.root.add(w.trees); w.trees.matrixAutoUpdate = false; w.trees.updateMatrixWorld(true); } }
         if (w.d < P.colliders && !w.col && w.b.length) { if (!w.detail) buildDetail(w); buildCollider(w); }
       } catch (e) { N.say('chunk ' + w.k + ': ' + e.message); w.tall = w.tall || 'none'; }
     }

@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   if (window.RRNYC) return;
-  var N = window.RRNYC = { version: '8.0', ready: false, loaded: false, log: [] };
+  var N = window.RRNYC = { version: '8.1', ready: false, loaded: false, log: [] };
   var CFG = N.cfg = window.RRNYC_CONFIG || {};
   var BASE = (function () {
     var s = document.currentScript && document.currentScript.src;
@@ -241,34 +241,16 @@
   N.saGroundAt = function (x, y, z, len) { return N.groundAt(x, y, z, len, true); };
 
   // ---------------- materials (WebGL, shared) ----------------
+  // v8.1: New York is drawn only by the real city (slop-layer.js). The game keeps an invisible copy of
+  // its streets and buildings for collision and depth; these materials write depth but no colour, and
+  // slop-layer.js swaps them for the city picture once the city is ready.
   N.mats = null;
   N.makeMaterials = function () {
     if (N.mats) return N.mats; var T = N.T();
-    // window pattern drawn once on a small canvas, repeated on every facade (u = metres/4, v = metres/3.5)
-    var cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; var x = cv.getContext('2d');
-    x.fillStyle = '#ffffff'; x.fillRect(0, 0, 64, 64);
-    x.fillStyle = '#5b6573'; x.fillRect(8, 10, 48, 34);
-    x.fillStyle = '#8796a8'; x.fillRect(8, 10, 48, 6);
-    x.fillStyle = '#d8d2c6'; x.fillRect(30, 10, 4, 34);
-    var tex = new T.CanvasTexture(cv); tex.wrapS = tex.wrapT = T.RepeatWrapping;
-    if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
-    tex.anisotropy = 2; tex.generateMipmaps = true;
-    N.mats = {
-      facade: new T.MeshBasicMaterial({ vertexColors: true, map: tex, fog: true }),
-      plain: new T.MeshBasicMaterial({ vertexColors: true, fog: true }),
-      water: new T.MeshBasicMaterial({ color: 0x2c4a5a, fog: true, transparent: true, opacity: 0.92, depthWrite: true }),
-      lamp: new T.MeshBasicMaterial({ color: 0xfff1c4, fog: true })
-    };
+    var inv = function () { return new T.MeshBasicMaterial({ colorWrite: false, depthWrite: true }); };
+    N.mats = { facade: inv(), plain: inv(), water: inv(), lamp: new T.MeshBasicMaterial({ color: 0xfff1c4, fog: true }) };
     N.mats.all = [N.mats.facade, N.mats.plain, N.mats.water, N.mats.lamp];
     return N.mats;
   };
-  // follow the game's day/night a little: dim the unlit NYC materials when the sky is dark
-  N.updateLight = function () {
-    var sc = N.scene(), m = N.mats; if (!sc || !m || !m.facade || !m.facade.color || m.facade.isShaderMaterial) return;
-    var k = 1, bg = sc.background;
-    try { if (bg && bg.isColor) { var l = 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b; k = Math.max(0.28, Math.min(1, 0.3 + l * 1.4)); } } catch (e) {}
-    k *= (CFG.CLASSIC_BRIGHTNESS == null ? 0.72 : CFG.CLASSIC_BRIGHTNESS);
-    if (Math.abs((N._light || 1) - k) < 0.02) return; N._light = k;
-    m.facade.color.setScalar(k); m.plain.color.setScalar(k); m.water.color.setRGB(0.17 * k, 0.29 * k, 0.35 * k);
-  };
+  N.updateLight = function () {};
 })();

@@ -1,4 +1,4 @@
-/* Realism Roleplay: New York City region, central settings (v8.0).
+/* Realism Roleplay: New York City region, central settings (v8.1).
  * Change the numbers here instead of editing positions anywhere else. Every NYC object
  * (ground, buildings, trees, markings, bridge, map, routes) is placed from NYC_WORLD_ORIGIN.
  *
@@ -30,7 +30,7 @@
 
     // Named New York spots for the dev menu teleport and the spawn point (source frame: x = grid east,
     // z = grid south, metres). They are street corners from the city data; you land on the avenue next
-    // to the corner. The playable streets are Manhattan up to about 132nd St. The real New York (v8.0)
+    // to the corner. The playable streets are Manhattan up to about 132nd St. The real New York (v8.1)
     // shows Brooklyn, Queens and New Jersey as skyline neighbourhoods without streets, so the "hood"
     // spots are in Harlem.
     SPOTS: [
@@ -47,8 +47,8 @@
       { id: 'wall-st',          name: 'Wall St & Broad St', area: 'Financial District', x: 298.0, z: 5722.7 }
     ],
 
-    // The real New York (v8.0): mrdoob/slop-newyork's city, traffic and people, drawn into the game.
-    // Needs WebGPU; otherwise the classic city below is used. In game: /nyc look real|classic.
+    // The real New York (v8.1): mrdoob/slop-newyork's base map (no traffic, no people), drawn into the game.
+    // Needs WebGPU: without it New York cannot be entered. Teleports wait until it has loaded.
     SLOP: {
       ENABLED: true,
       QUALITY: 'auto',        // low | medium | high | auto (auto = low on Chromebooks, phones and <= 4 GB devices)
@@ -59,7 +59,6 @@
       CLIP_NORTH: true, CLIP_Z: -7150, // hide its Bronx / Upper Manhattan, which would sit inside Los Santos
       VIEW_DISTANCE: 16000
     },
-    CLASSIC_BRIGHTNESS: 0.72, // the classic (non-WebGPU) city is drawn this much darker than v7.9
 
     // Quality presets. 'auto' picks 'low' when Memory saver is on or the device has <= 4 GB.
     QUALITY: 'auto',
@@ -83,31 +82,6 @@
       CLEARANCE: 14,          // extra height in the middle of the span, over the water
       LAND_RAMP: 45,          // metres of road laid on the ground at each end
       LAMP_EVERY: 40, PIER_EVERY: 60
-    },
-
-    // New York vehicles: bodies are set only here in code (players cannot add their own)
-    VEHICLES: {
-      // engine vehicle ids each New York body is fitted onto (the game's own physics, entry/exit, saving)
-      BASE_MODELS: { taxi: 420, sedan: 426, suv: 400, minivan: 418, pickup: 422, van: 482 },
-      STANDS_ENABLED: true,      // parked taxis, Citi Bikes and a helicopter at the Downtown heliport (offline only)
-      AMBIENT_HELICOPTERS: 2,    // helicopters circling Midtown (scenery)
-      DRESS_YAW_DEG: 180, DRESS_LIFT: 0, ENGINE_CAR_FORWARD: '-z'
-    },
-
-    // New York traffic
-    TRAFFIC: {
-      DENSITY: 1.0,              // 0 = none, 1 = normal, 2 = double (on top of the quality preset: low 22, medium 36, high 56 cars)
-      SPAWN_RADIUS: null,        // metres; null = by quality (200 low, 250 otherwise)
-      RETIRE_RADIUS: null,       // metres; null = by quality (300 low, 380 otherwise)
-      COLLIDERS: 6,              // nearest traffic cars that get solid bodies you can hit
-      SIGNAL_CYCLE: 40,          // seconds for one full traffic-light cycle
-      TAKE_KEY: 'KeyF'           // next to a New York car with nothing else close: take it
-    },
-
-    // New York pedestrians
-    PEDESTRIANS: {
-      DENSITY: 1.0,              // 1 = normal (cap 70 low, 130 medium, 200 high)
-      RADIUS: null               // metres around you that are populated; null = by quality
     },
 
     // Water around the city (the San Andreas water stops at the edge of its map)

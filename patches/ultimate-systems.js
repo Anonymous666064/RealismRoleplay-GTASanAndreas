@@ -617,6 +617,7 @@
     function bridge() { var a = window.__WG_API; if (!a) return null; if (!a.population) a.population = { cars: 1, peds: 1 }; return a; }
     function apply() {
       var a = bridge(); if (!a) return;
+      if (window.__RR_SAOFF) { a.population.cars = 0; a.population.peds = 0; return; } // v8.1: in New York, San Andreas traffic and people are off
       var t = mode === 'auto' ? (Perf.name() !== 'auto' ? FIX.high : null) : FIX[mode];
       a.population.cars = t ? t.cars : cur;
       a.population.peds = t ? t.peds : Math.min(1, cur + 0.1);
@@ -1504,7 +1505,7 @@
         (function wait() { var me = pos(); if (me && Math.hypot(me.x - x, me.y - y) < 4 && Math.abs(me.z - z) < 4) { if (isFinite(+bearing)) face(bearing); return cb(true); } if (Date.now() - t0 > 30000) return cb(false); setTimeout(wait, 400); })();
       })();
     }
-    function tp(x, y, z) { var g = G(); if (!g || !g.placePlayer) { toast('Teleport is not connected yet.'); return false; } try { return g.placePlayer(+x, +z, -(+y)); } catch (e) { log('tp error: ' + e.message); return false; } }
+    function tp(x, y, z) { var g = G(); if (!g || !g.placePlayer) { toast('Teleport is not connected yet.'); return false; } try { var NY = window.RRNYC; if (NY && NY.distToNyc && NY.notReady && NY.distToNyc({ x: +x, y: +z, z: -(+y) }) < 40) { var w = NY.notReady(); if (w) { toast(w); return false; } } } catch (e) {} try { return g.placePlayer(+x, +z, -(+y)); } catch (e) { log('tp error: ' + e.message); return false; } }
     function giveMillion() { if (addMoney(1000000)) toast('+$1,000,000', 'Bank of San Andreas'); else toast('Money is not connected yet (reinstall with the v5 installer).'); }
 
     // ---- FiveM style HUD: circular health + armour, cash, location ----
@@ -5536,17 +5537,18 @@
           PLACES.forEach(function (p) { o += row(p[0], p[1], b('Go', function () { Z.devClose(); tp(p[2], p[3], p[4]); })); });
           if (NY && NY.gotoBridge) o += row('Bridge to New York', 'San Andreas end of the bridge', b('Go', function () { Z.devClose(); NY.gotoBridge(); }));
           o += sec('New York City');
-          if (!NY || !NY.goto) { o += '<p class="em">New York is not on this site: its files (realism/worlds/new-york) did not load. Deploy v8.0 again and hard refresh (Ctrl+Shift+R).</p>'; }
+          if (!NY || !NY.goto) { o += '<p class="em">New York is not on this site: its files (realism/worlds/new-york) did not load. Deploy v8.1 again and hard refresh (Ctrl+Shift+R).</p>'; }
           else {
             o += '<p class="em">' + h(NY.statusText ? NY.statusText() : '') + '</p>';
             if (NY.LAYER) {
-              var lk = NY.store && NY.store().look === 'classic' ? 'classic' : 'real';
-              o += row('New York look', h(NY.LAYER.status()), b(ck(lk === 'real') + 'Real (slop-newyork)', function () { NY.store().look = 'real'; NY.saveStore(); NY.LAYER.retryNow(); toast('Real New York on (needs WebGPU).', 'DEV'); render(); }, 'acc') + b(ck(lk === 'classic') + 'Classic', function () { NY.store().look = 'classic'; NY.saveStore(); toast('Classic New York.', 'DEV'); render(); }));
+              var LY = NY.LAYER, rd = LY.ready();
+              o += row('New York city', h(LY.status()), rd ? '' : b(LY.state === 'unsupported' ? 'Needs WebGPU' : 'Load now', function () { if (LY.state === 'unsupported') return toast(NY.notReady(), 'DEV'); LY.request(); toast('Loading New York. Teleports unlock when it is ready.', 'DEV'); render(); }, 'acc'));
+              if (!rd) o += '<p class="em">Teleports into New York unlock once the city has loaded (WebGPU). Reopen this tab to see progress.</p>';
             }
-            NY.spots().forEach(function (sp) { o += row(sp.name, sp.area, b('Go', function () { Z.devClose(); NY.goto(sp); }, 'acc') + b(spf && spf.world === 'new-york' && spf.spot === sp.id ? '\u2713 Start' : 'Start here', function () { NY.setSpawn('new-york', sp.id); toast('New sessions start at ' + sp.name + '.', 'DEV'); render(); })); });
+            NY.spots().forEach(function (sp) { o += row(sp.name, sp.area, b('Go', function () { var w = NY.notReady && NY.notReady(); if (w) return toast(w, 'DEV'); Z.devClose(); NY.goto(sp); }, 'acc') + b(spf && spf.world === 'new-york' && spf.spot === sp.id ? '\u2713 Start' : 'Start here', function () { NY.setSpawn('new-york', sp.id); toast('New sessions start at ' + sp.name + '.', 'DEV'); render(); })); });
             if (NY.loaded && NY.NAV && NY.NAV.places) {
               o += sec('New York landmarks');
-              NY.NAV.places().forEach(function (pl) { o += row(pl.name, 'New York', b('Go', function () { Z.devClose(); NY.goto({ name: pl.name, x: pl.x, z: pl.z }); })); });
+              NY.NAV.places().forEach(function (pl) { o += row(pl.name, 'New York', b('Go', function () { var w = NY.notReady && NY.notReady(); if (w) return toast(w, 'DEV'); Z.devClose(); NY.goto({ name: pl.name, x: pl.x, z: pl.z }); })); });
             } else o += '<p class="em">Landmarks show here once New York has loaded (after your first trip there).</p>';
           }
         }

@@ -1,4 +1,4 @@
-/* Realism Roleplay: New York City region, start-up and main loop (v8.0).
+/* Realism Roleplay: New York City region, start-up and main loop (v8.1).
  * Loads the city data when the player comes within LOAD_WITHIN metres (or starts in New York),
  * builds the ground, bridge and streamed chunks, keeps the HUD/radar/map up to date, and adds the
  * /nyc chat command. Turn the whole region off with /nyc off (saved on this device).
@@ -39,10 +39,9 @@
     return true;
   }
   function teardown() {
-    try { if (N.TR) N.TR.dispose(); if (N.PED) N.PED.dispose(); } catch (e) {}
     try { N.S.unloadAll(); N.S.dropGlobal(); N.B.remove(); } catch (e) {}
     if (N.root && N.root.parent) N.root.parent.remove(N.root);
-    setupDone = false; N.ready = false;
+    setupDone = false; N.ready = false; saWorld(false);
     var pill = document.getElementById('rr-nyc-pill'); if (pill) pill.style.display = 'none';
   }
   N.teardown = teardown;
@@ -50,10 +49,12 @@
   // the engine may swap its physics world (new game / load game): rebuild colliders then
   var lastWorld = null;
   function tick() {
-    if (!ST.enabled) { if (setupDone) teardown(); return; }
+    if (!ST.enabled) { if (setupDone) teardown(); if (saHidden) saWorld(false); return; }
     if (!started()) return;
     var pos = N.pos(); if (!pos) return;
     hold(pos); spawnCheck(pos);
+    var inside = N.ready && N.cityReady() && N.LAYER.on && N.distToNyc(pos) < (CFG.SA_UNLOAD_WITHIN || 25);
+    if (inside || saHidden) saWorld(inside);
     if (!N.loaded) { if (N._lfT && Date.now() - N._lfT < 15000) return; if (N.distToNyc(pos) < (CFG.LOAD_WITHIN || 4500)) N.load().catch(loadFail); return; }
     var w = N.world(); if (lastWorld && w !== lastWorld && setupDone) { N.say('physics world changed, rebuilding'); teardown(); } lastWorld = w;
     if (!setupDone && !setup()) return;
@@ -69,13 +70,39 @@
     var r = N.NAV.region(pos);
     if (r && r.area === 'nyc' && pos.y < (CFG.WATER_LEVEL || 0) - 1.2) { if (!lowSince) lowSince = t; else if (t - lowSince > 4000) { lowSince = 0; toShore(pos); } } else lowSince = 0;
   }
+  // ---------------- switching worlds: San Andreas unloads while you are in New York ----------------
+  // The engine's San Andreas world (its static map, grass and objects) is hidden and its traffic and
+  // pedestrians are stopped; the ocean (the engine's water) is separate and stays. CJ, your cars and
+  // everything you carry are the same. Leaving New York (onto the bridge) brings San Andreas back.
+  var saHidden = null;
+  function saWorld(off) {
+    var Rw = null; try { Rw = window.__RR_WORLD && window.__RR_WORLD(); } catch (e) {}
+    window.__RR_SAOFF = !!off;
+    if (off) {
+      if (Rw && Rw.root) { if (saHidden && saHidden !== Rw.root) saHidden.visible = true; if (Rw.root.visible) Rw.root.visible = false; saHidden = Rw.root; }
+      try { var A = window.__WG_API; if (A) { if (!A.population) A.population = { cars: 1, peds: 1 }; A.population.cars = 0; A.population.peds = 0; } } catch (e) {}
+    } else if (saHidden) { saHidden.visible = true; saHidden = null; try { if (window.__RR_ULTIMATE && window.__RR_ULTIMATE.pop) window.__RR_ULTIMATE.pop.apply(); } catch (e) {} }
+  }
+  N.saWorld = saWorld;
+  N.saHidden = function () { return !!saHidden; };
+
   // a saved game that starts in New York: keep the player where they are until the streets exist
   var held = null;
   N.holdAt = function (x, y, z) { held = { x: x, y: y, z: z }; };
+  var bounced = 0;
   function hold(pos) {
-    if (N.ready) { if (held) { held = null; N.chat('New York loaded.'); } return; }
-    if (N.distToNyc(pos) > 40 && !(held)) return;
-    if (!held) { held = { x: pos.x, y: pos.y, z: pos.z }; N.chat('Loading New York streets...'); return; }
+    var inNyc = N.distToNyc(pos) < 40;
+    if (inNyc && N.LAYER && !N.cityReady()) {
+      var LS = N.LAYER.state;
+      if (LS === 'unsupported' || (LS === 'failed' && !N.LAYER.wantBuild)) {   // cannot be drawn here: back to San Andreas
+        if (Date.now() - bounced > 8000 && N.ready && N.B && N.B.pts) { bounced = Date.now(); held = null; N.chat(N.LAYER.status() + '. Taking you back to the San Andreas end of the bridge.'); N.gotoBridge(true); }
+        return;
+      }
+      N.LAYER.request();
+    }
+    if (N.ready && (!inNyc || N.cityReady() || !N.LAYER)) { if (held) { held = null; N.chat('New York loaded.'); } return; }
+    if (!inNyc && !held) return;
+    if (!held) { held = { x: pos.x, y: pos.y, z: pos.z }; N.chat('Loading New York... you stay here until it is ready.'); return; }
     if (pos.y < held.y - 1.5) { try { var b = N.vbody(); if (b) { b.setTranslation({ x: held.x, y: held.y, z: held.z }, true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); } else { var s0 = N.sim(); if (s0.placePlayerFeet) s0.placePlayerFeet(held.x, held.y, held.z); else window.__game.placePlayer(held.x, held.y, held.z); } } catch (e) {} }
   }
   function toShore(pos) {
@@ -122,6 +149,7 @@
     if (!spot) return Promise.resolve(false);
     if (online()) { N.chat('Teleporting is single player only. Drive over the bridge.'); return Promise.resolve(false); }
     if (!ST.enabled) { ST.enabled = true; N.saveStore(); }
+    var why = N.notReady(); if (why) { N.chat(why); return Promise.resolve(false); }
     if (!quiet) N.chat('Going to ' + spot.name + '...');
     return N.load().then(function () {
       var L = landing(spot.x, spot.z), e = N.s2e(L.x, L.z), y = N.X.ground;
@@ -131,7 +159,7 @@
       return true;
     }, function (err) { loadFail(err); return false; });
   };
-  N.gotoBridge = function () {
+  N.gotoBridge = function (force) {
     if (online()) { N.chat('Teleporting is single player only. Drive over the bridge.'); return; }
     if (!N.ready || !N.B.pts) { N.chat(status()); return; }
     var e2 = N.B.pts[N.B.pts.length - 1]; try { placeAt(e2, e2.y + 0.4); } catch (x) { N.chat('Could not move you: ' + x.message); return; }
@@ -142,11 +170,30 @@
   function spawnCheck(pos) {
     if (spawnDone) return; if (!spawnT0) { spawnT0 = performance.now(); return; }
     if (performance.now() - spawnT0 < 1500) return;      // let the game finish placing the player first
-    spawnDone = true; N.chat('New York v8.0 is installed. /nyc for status, dev menu: Worlds & locations to go there.'); if (online()) return;
+    spawnDone = true; N.chat('New York v8.1 is installed. /nyc for status, dev menu: Worlds & locations to go there.'); if (online()) return;
     var sp = N.spawnPref(); if (sp.world !== 'new-york' || !sp.place) return;
     if (N.distToNyc(pos) < 30) return;                     // a saved game already in New York stays where it is
-    N.goto(sp.place, true).then(function (ok) { if (ok) N.chat('You start in ' + sp.place.name + '. Change it in the dev menu: Worlds & locations.'); });
+    if (!N.LAYER || N.LAYER.state === 'unsupported') { N.chat('You start in San Andreas: ' + (N.LAYER ? N.LAYER.status() : 'the real New York is not installed') + '.'); return; }
+    // wait in San Andreas until the city is ready, then go (no teleport into an unloaded city)
+    N.LAYER.request(); N.chat('Loading New York before taking you to ' + sp.place.name + '...');
+    var t0 = Date.now(), iv = setInterval(function () {
+      var LS = N.LAYER.state;
+      if (N.cityReady() && N.loaded) { clearInterval(iv); N.goto(sp.place, true).then(function (ok) { if (ok) N.chat('You start in ' + sp.place.name + '. Change it in the dev menu: Worlds & locations.'); }); return; }
+      if (!N.loaded && !N._loading) N.load().catch(loadFail);
+      if (LS === 'unsupported' || LS === 'failed' || Date.now() - t0 > 240000) { clearInterval(iv); N.chat('Staying in San Andreas: ' + N.LAYER.status() + '.'); }
+    }, 1000);
   }
+  // New York can be entered only once the real city has loaded (WebGPU). Returns why not, or ''.
+  N.cityReady = function () { return !!(N.LAYER && N.LAYER.ready()); };
+  N.notReady = function () {
+    var LY = N.LAYER;
+    if (!LY) return 'New York is not installed on this copy of the game (slop-layer.js missing). Re-run the installer.';
+    if (LY.state === 'unsupported') return 'New York cannot be opened here: ' + LY.why + '. It needs WebGPU (Chrome or Edge with graphics acceleration on).';
+    if (LY.ready() && N.loaded) return '';
+    if (!N.loaded && !N._loading) N.load().catch(loadFail);
+    LY.request();
+    return 'New York is still loading (' + (LY.ready() ? 'streets' : LY.state === 'failed' ? 'retrying after: ' + LY.why : (LY.pct || 0) + '%') + '). You can teleport there as soon as it says it is ready.';
+  };
 
   // ---------------- /nyc command ----------------
   function online() { try { return !!(window.__RR_ONLINE && window.__RR_ONLINE.live()); } catch (e) { return false; } }
@@ -159,11 +206,12 @@
     return 'New York: ' + (N.ready ? 'loaded' : 'starting') + ', quality ' + (st.preset || '?') + ', ' + (st.detail || 0) + ' areas in full detail, ' + (st.tall || 0) + ' skyline areas, ' + (st.trees || 0) + ' with trees, ' + (st.cols || 0) + ' with building collision. Bridge ' + (N.B.built ? 'up' : 'NOT built') + (e ? ', San Andreas end at ' + e.x.toFixed(0) + ', ' + e.y.toFixed(0) + ' (' + N.B.end.src + ')' : '') + '.' + (N.NAV.where ? ' You are in: ' + N.NAV.where + '.' : '');
   }
   function layerText() { return N.LAYER ? ' ' + N.LAYER.status() + '.' : ''; }
-  N.statusText = function () { return status() + lifeText() + layerText(); };
-  function lifeText() { if (!N.ready || !N.TR) return ''; if (ST.life === false) return ' Traffic and pedestrians are off.'; return ' Around you: ' + N.TR.cars.length + ' cars, ' + N.PED.list.length + ' pedestrians.'; }
+  N.statusText = function () { return status() + layerText() + saText(); };
+  function saText() { return window.__RR_SAOFF ? ' San Andreas is unloaded while you are here.' : ''; }
   function cmd(a) {
     var c = (a[0] || '').toLowerCase(), rest = a.slice(1).join(' ');
-    if (!c || c === 'status') return N.chat(status() + lifeText() + layerText());
+    if (!c || c === 'status') return N.chat(N.statusText());
+    if (c === 'load') { if (!N.LAYER) return N.chat(N.notReady()); N.LAYER.request(); if (!N.loaded && !N._loading) N.load().catch(loadFail); return N.chat(N.LAYER.status() + '.'); }
     if (c === 'on' || c === 'off') { ST.enabled = c === 'on'; N.saveStore(); if (!ST.enabled) teardown(); return N.chat('New York turned ' + c + '.' + (c === 'off' ? ' San Andreas runs exactly as before.' : '')); }
     if (c === 'quality') { var q = (a[1] || '').toLowerCase(); if (['low', 'medium', 'high', 'auto'].indexOf(q) < 0) return N.chat('Use /nyc quality low, medium, high or auto. Now: ' + N.S.preset().name + '.'); ST.quality = q; N.saveStore(); N.S.unloadAll(); return N.chat('New York quality set to ' + q + '.'); }
     if (c === 'map') { if (!N.loaded) return N.chat(status()); return N.NAV.toggleMap(true); }
@@ -192,45 +240,18 @@
         N.goto(sp2); return; }
       N.gotoBridge(); return;
     }
-    if (c === 'life' || c === 'traffic') {
-      var v = (a[1] || '').toLowerCase(); if (v !== 'on' && v !== 'off') return N.chat('Use /nyc life on or /nyc life off (traffic and pedestrians). Now: ' + (ST.life === false ? 'off' : 'on') + '.');
-      ST.life = v === 'on'; N.saveStore(); if (!ST.life && N.TR) { N.TR.clear(); N.PED.clear(); } return N.chat('New York traffic and pedestrians ' + v + '.');
-    }
-    if (c === 'look') {
+    if (c === 'look' || c === 'city') {
       var lv = (a[1] || '').toLowerCase(), LY = N.LAYER;
-      if (!LY) return N.chat('The real New York layer is not installed (slop-layer.js missing). Re-run the installer.');
-      if (lv === 'real' || lv === 'slop') { ST.look = 'real'; N.saveStore(); LY.retryNow(); return N.chat('Using the real New York (needs WebGPU). ' + LY.status() + '.'); }
-      if (lv === 'classic') { ST.look = 'classic'; N.saveStore(); return N.chat('Using the classic New York look. /nyc look real switches back.'); }
-      if (lv === 'quality') { var lq = (a[2] || '').toLowerCase(); if (!LY.setQuality(lq)) return N.chat('Use /nyc look quality low, medium, high or auto.'); return N.chat('Real New York quality: ' + lq + '.'); }
-      if (lv === 'time') { var tv = (a[2] || '').toLowerCase(); if (['game', 'golden', 'midday', 'twilight', 'midnight'].indexOf(tv) < 0) return N.chat('Use /nyc look time game, golden, midday, twilight or midnight.'); LY.setTime(tv); return N.chat('New York lighting: ' + tv + '.'); }
-      return N.chat(LY.status() + '. Use /nyc look real|classic, /nyc look quality low|medium|high|auto, /nyc look time game|golden|midday|twilight|midnight.');
+      if (!LY) return N.chat(N.notReady());
+      if (lv === 'quality') { var lq = (a[2] || '').toLowerCase(); if (!LY.setQuality(lq)) return N.chat('Use /nyc city quality low, medium, high or auto.'); return N.chat('New York quality: ' + lq + '.'); }
+      if (lv === 'time') { var tv = (a[2] || '').toLowerCase(); if (['game', 'golden', 'midday', 'twilight', 'midnight'].indexOf(tv) < 0) return N.chat('Use /nyc city time game, golden, midday, twilight or midnight.'); LY.setTime(tv); return N.chat('New York lighting: ' + tv + '.'); }
+      return N.chat(LY.status() + '. Use /nyc city quality low|medium|high|auto, /nyc city time game|golden|midday|twilight|midnight.');
     }
     if (c === 'debug') { CFG.DEBUG = !CFG.DEBUG; return N.chat('NYC log: ' + N.log.slice(-8).join(' | ')); }
-    N.chat('Use /nyc, /nyc on|off, /nyc map, /nyc places, /nyc route <place>|clear, /nyc quality low|medium|high|auto, /nyc life on|off, /nyc look real|classic, /nyc bridge here|reset, /nyc go [harlem, times square, ...], /nyc debug.');
+    N.chat('Use /nyc, /nyc on|off, /nyc map, /nyc places, /nyc route <place>|clear, /nyc quality low|medium|high|auto, /nyc load, /nyc city quality|time, /nyc bridge here|reset, /nyc go [harlem, times square, ...], /nyc debug.');
   }
   window.__RR_EXTCMDS = window.__RR_EXTCMDS || {};
-  window.__RR_EXTCMDS.nyc = { args: '[on|off|map|places|route <place>|quality|life|look|bridge here|go [spot]]', help: 'New York City: status, map (N), GPS routes, settings', fn: cmd };
-
-  // ---------------- per-frame: traffic, pedestrians, helicopters, vehicle stands ----------------
-  var lastT = 0, farLife = 0, standT = 0;
-  function frame(t) {
-    requestAnimationFrame(frame);
-    var dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0.016; lastT = t;
-    if (!ST.enabled || !N.ready || !N.TR) return;
-    try {
-      var pos = N.pos(); if (!pos) return; var d = N.distToNyc(pos), sp = N.e2s(pos.x, pos.z);
-      if (N.LAYER && N.LAYER.lifeOff) { // the real city has its own traffic and people
-        if (N.TR.cars.length || N.PED.list.length) { N.TR.clear(); N.PED.clear(); } N.VEH.helisTick(dt, false);
-        if (t - standT > 1000) { standT = t; N.VEH.standsTick(pos); } return;
-      }
-      var live = d < (CFG.LIFE_WITHIN || 700) && ST.life !== false;
-      if (!live) { if (!farLife) farLife = t; else if (t - farLife > 8000 && N.TR.cars.length) { N.TR.clear(); N.PED.clear(); } N.VEH.helisTick(dt, d < 3000 && ST.life !== false); return; }
-      farLife = 0; var me = { x: sp.x, z: sp.z, car: !!pos.car };
-      N.TR.frame(dt, sp, me); N.PED.frame(dt, sp, me); N.VEH.helisTick(dt, true);
-      if (t - standT > 1000) { standT = t; N.VEH.standsTick(pos); }
-    } catch (e) { if (!N._ferr) { N._ferr = 1; N.say('frame: ' + e.message); } }
-  }
-  requestAnimationFrame(frame);
+  window.__RR_EXTCMDS.nyc = { args: '[on|off|map|places|route <place>|quality|load|city|bridge here|go [spot]]', help: 'New York City: status, map (N), GPS routes, settings', fn: cmd };
 
   setInterval(function () { try { tick(); } catch (e) { if (!N._err) { N._err = 1; N.say('tick: ' + e.message); } } }, 250);
 })();
