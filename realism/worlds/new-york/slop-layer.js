@@ -83,15 +83,26 @@ async function build() {
     if (R) { try { R.dispose(); } catch (e) {} R = null; world = null; pieces = []; }
     L.errors = 0; lastPreset = '';
     if (!canvas) { canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 360; }
-    R = new THREE.WebGPURenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', reversedDepthBuffer: true });
+    R = new THREE.WebGPURenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance', reversedDepthBuffer: true });
     R.setPixelRatio(1); R.setSize(640, 360, false);
     R.shadowMap.enabled = !!Q.shadows;
     R.lighting = new ClusteredLighting(256, 32, 28, 48);
     await R.init();
+    try { R.setClearColor(0x000000, 0); } catch (e) {}
     if (!R.backend.isWebGPUBackend) { try { R.dispose(); } catch (e) {} L.state = 'unsupported'; say('WebGPU did not start'); N.chat('New York needs WebGPU, and it did not start on this device.'); return false; }
     try { R.onDeviceLost = (info) => { L.state = 'failed'; L.wantBuild = false; building = null; say('graphics device lost: ' + (info && info.message)); setLayer(false); }; } catch (e) {}
     scene = new THREE.Scene();
-    light = new LightingSystem(scene, R); step('renderer + lighting', 12); await breathe();
+    light = new LightingSystem(scene, R);
+    // v8.1.1: the sky is San Andreas' own (its sky dome and day/night). New York's sky dome is only used
+    // to light the city (its reflections); it is never drawn, so the city picture is see-through where
+    // there is no city and the game's sky shows there.
+    if (CFG.OWN_SKY !== true) {
+      const hideSky = () => { if (light.sky && light.sky.parent === scene) scene.remove(light.sky); };
+      const bake = light.bakeEnvironmentMap.bind(light);
+      light.bakeEnvironmentMap = function () { bake(); hideSky(); };
+      hideSky(); scene.background = null;
+    }
+    step('renderer + lighting', 12); await breathe();
     const cityGrid = buildCityGrid(scene); step('streets', 25); await breathe();
     const boroughs = buildBoroughs(scene, { sidewalks: cityGrid.sidewalks }); step('boroughs', 30); await breathe();
     const { colliders: lc } = buildLandmarks(scene); step('landmarks', 31); await breathe();
@@ -117,7 +128,9 @@ async function build() {
     cam = new THREE.PerspectiveCamera(60, 16 / 9, 0.3, 20000); cam.matrixAutoUpdate = false;
     const sp = TSL.pass(scene, cam);
     grade = createPostProcessing(R, sp.getTextureNode('output'), TSL.vec4(0, 0, 0, 0), TSL.float(1));
-    pipe = new THREE.RenderPipeline(R, grade.outputNode);
+    // keep the city's coverage in the alpha channel: 0 where nothing of New York was drawn (the sky)
+    const finalNode = TSL.vec4(grade.outputNode.rgb, sp.getTextureNode('output').a);
+    pipe = new THREE.RenderPipeline(R, finalNode);
     world = { blocks, details, boroughs, updateSceneCulling, clip, scenePass: sp };
     await warmShaders(sp); step('shaders', 96); await breathe();
     setupStreaming(); step('streaming', 100);
@@ -320,7 +333,9 @@ uniform sampler2D map; uniform vec4 vp; uniform float on; uniform float lin;
 void main() {
 #include <logdepthbuf_fragment>
   if (on < 0.5) discard;
-  vec3 c = texture2D(map, (gl_FragCoord.xy - vp.xy) / vp.zw).rgb;
+  vec4 t = texture2D(map, (gl_FragCoord.xy - vp.xy) / vp.zw);
+  if (t.a < 0.5) discard; // no New York here: San Andreas' sky shows through
+  vec3 c = t.rgb;
   if (lin > 0.5) c = pow(c, vec3(2.2));
   gl_FragColor = vec4(c, 1.0);
 }`;
