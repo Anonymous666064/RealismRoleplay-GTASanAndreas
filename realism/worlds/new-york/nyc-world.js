@@ -247,8 +247,9 @@
       if (lv === 'time') { var tv = (a[2] || '').toLowerCase(); if (['game', 'golden', 'midday', 'twilight', 'midnight'].indexOf(tv) < 0) return N.chat('Use /nyc city time game, golden, midday, twilight or midnight.'); LY.setTime(tv); return N.chat('New York lighting: ' + tv + '.'); }
       return N.chat(LY.status() + '. Use /nyc city quality low|medium|high|auto, /nyc city time game|golden|midday|twilight|midnight.');
     }
+    if (c === 'peek') { if (!N.LAYER || !N.LAYER.peek) return N.chat(N.notReady()); return N.chat(N.LAYER.peek()); }
     if (c === 'debug') { CFG.DEBUG = !CFG.DEBUG; return N.chat('NYC log: ' + N.log.slice(-8).join(' | ')); }
-    N.chat('Use /nyc, /nyc on|off, /nyc map, /nyc places, /nyc route <place>|clear, /nyc quality low|medium|high|auto, /nyc load, /nyc city quality|time, /nyc bridge here|reset, /nyc go [harlem, times square, ...], /nyc debug.');
+    N.chat('Use /nyc, /nyc on|off, /nyc map, /nyc places, /nyc route <place>|clear, /nyc quality low|medium|high|auto, /nyc load, /nyc city quality|time, /nyc bridge here|reset, /nyc go [harlem, times square, ...], /nyc peek, /nyc debug.');
   }
   window.__RR_EXTCMDS = window.__RR_EXTCMDS || {};
   window.__RR_EXTCMDS.nyc = { args: '[on|off|map|places|route <place>|quality|load|city|bridge here|go [spot]]', help: 'New York City: status, map (N), GPS routes, settings', fn: cmd };

@@ -20,7 +20,7 @@
  */
 const N = await new Promise((ok) => { const w = () => (window.RRNYC ? ok(window.RRNYC) : setTimeout(w, 200)); w(); });
 const CFG = (N.cfg && N.cfg.SLOP) || {};
-const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '8.1', drawn: 0, total: 0, freedMB: 0 };
+const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '8.1.1', drawn: 0, total: 0, freedMB: 0 };
 const BASE = new URL('./slop/', import.meta.url).href;
 const say = (m) => { L.why = m; N.say('[city] ' + m); };
 
@@ -290,6 +290,7 @@ function renderCity(ec, w, h) {
   if (world.details.update) world.details.update(cam);
   if (now - presetT > 2) { presetT = now; syncTime(now, !lastPreset); }
   light.update(cam.position); grade.update();
+  try { light.sunLight.updateMatrixWorld(true); if (light.hemiLight) light.hemiLight.updateMatrixWorld(true); } catch (e) {}
   world.updateSceneCulling(cam.position);
   stream(cam.position);
   try { pipe.render(); }
@@ -360,17 +361,30 @@ function makeGL() {
   const tg = new T.BufferGeometry(); tg.setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3));
   const trigger = new T.Mesh(tg, new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false }));
   trigger.name = 'RR_NYC_CITY_TRIGGER'; trigger.frustumCulled = false; trigger.renderOrder = -1e9; trigger.matrixAutoUpdate = false;
-  trigger.onBeforeRender = function (renderer, sc, camera) {
-    if (!L.on || doneFid === fid || camera !== main()) return;
-    doneFid = fid;
+  // the city frame is drawn by whichever comes first each frame: the trigger mesh, a city mesh, the sky,
+  // or (if the game never draws any of them with its camera) a timer right after the game's frame
+  const frameNow = (renderer, camera, via) => {
+    if (!L.on || doneFid === fid) return;
+    doneFid = fid; L.via = via;
     try {
-      const sz = renderer.getDrawingBufferSize(new T.Vector2());
-      renderCity(camera, sz.x, sz.y); tex.needsUpdate = true;
+      const sz = renderer ? renderer.getDrawingBufferSize(new T.Vector2()) : new T.Vector2((globalThis.innerWidth || 1280) * (globalThis.devicePixelRatio || 1), (globalThis.innerHeight || 720) * (globalThis.devicePixelRatio || 1));
+      renderCity(camera, sz.x, sz.y); tex.needsUpdate = true; L.drawnFrames = (L.drawnFrames || 0) + 1;
     } catch (e) {
-      const t = Date.now(); if (t - lastErr > 10000) { lastErr = t; N.say('[city] frame: ' + (e && e.message)); }
+      const t = Date.now(); if (t - lastErr > 10000) { lastErr = t; N.say('[city] frame: ' + (e && e.message)); try { console.warn('[NYC] city frame failed:', e); } catch (x) {} }
       L.errors = (L.errors || 0) + 1; if (L.errors > 30) { L.state = 'failed'; L.wantBuild = false; say('too many drawing errors: ' + (e && e.message)); setLayer(false); }
     }
   };
+  trigger.onBeforeRender = function (renderer, sc, camera) { if (camera === main()) frameNow(renderer, camera, 'trigger'); };
+  for (const m of [mat, skyMat]) {
+    const ob = m.onBeforeRender;
+    m.onBeforeRender = function (renderer, sc, camera) { if (camera === main()) frameNow(renderer, camera, m === mat ? 'city mesh' : 'sky'); return ob.apply(this, arguments); };
+  }
+  (function fallback() {
+    requestAnimationFrame(fallback);
+    if (!L.on || doneFid >= fid - 1) return;
+    const c = main(); if (!c) return;
+    c.updateMatrixWorld(); frameNow(null, c, 'timer');
+  })();
   return { T, tex, mat, sky, trigger };
 }
 
@@ -423,7 +437,25 @@ setInterval(() => { try { tick(); } catch (e) { if (!L._te) { L._te = 1; N.say('
 
 L.status = function () {
   const s = { idle: 'not loaded yet', checking: 'checking WebGPU', loading: 'loading ' + (L.pct || 0) + '% (' + (L.step || '...') + ')', ready: L.on ? 'shown' : 'loaded', unsupported: 'unavailable: ' + L.why, failed: 'failed: ' + L.why }[L.state] || L.state;
-  return 'New York: ' + s + (L.state === 'ready' ? ', quality ' + L.quality + (L.ms ? ', ' + L.ms.toFixed(1) + ' ms a frame' : '') + ', ' + L.drawn + ' of ' + L.total + ' pieces in range, ' + L.freedMB + ' of ' + L.cityMB + ' MB released' : '');
+  return 'New York: ' + s + (L.state === 'ready' ? ', quality ' + L.quality + (L.ms ? ', ' + L.ms.toFixed(1) + ' ms a frame' : '') + ', ' + L.drawn + ' of ' + L.total + ' pieces in range, ' + (L.drawnFrames || 0) + ' frames drawn' + (L.via ? ' (via ' + L.via + ')' : '') + ', picture ' + (L.picture || 'not checked yet') + (L.errors ? ', ' + L.errors + ' drawing errors' : '') + ', ' + L.freedMB + ' of ' + L.cityMB + ' MB released' : '');
+};
+// once every 3 s: is the city picture actually there, or blank?
+let probe = null;
+setInterval(() => {
+  if (!L.on || !canvas || !L.drawnFrames) return;
+  try {
+    if (!probe) { probe = document.createElement('canvas'); probe.width = 8; probe.height = 8; }
+    const g = probe.getContext('2d', { willReadFrequently: true }); g.clearRect(0, 0, 8, 8); g.drawImage(canvas, 0, 0, 8, 8);
+    const d = g.getImageData(0, 0, 8, 8).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
+    L.picture = sum > 64 * 6 ? 'ok' : 'blank';
+  } catch (e) { L.picture = 'unreadable (' + e.message + ')'; }
+}, 3000);
+// /nyc peek: show the city's own picture in a corner (to tell a blank picture from a missing one)
+L.peek = function () {
+  if (!canvas) return 'New York has no picture yet.';
+  if (canvas.parentNode) { canvas.parentNode.removeChild(canvas); return 'Peek off.'; }
+  Object.assign(canvas.style, { position: 'fixed', right: '10px', bottom: '10px', width: '320px', height: '180px', zIndex: 99999, border: '2px solid #4cf', pointerEvents: 'none', background: '#f0f' });
+  document.body.appendChild(canvas); return 'Peek on: the box in the bottom right is New York\'s own picture. Type /nyc peek again to hide it.';
 };
 L.retryNow = function () { return L.request(); };
 L.setQuality = function (q) { if (q !== 'auto' && !PRESETS[q]) return false; const st = N.store(); st.slopQuality = q; N.saveStore(); L.quality = qualityName(); if (R) R.shadowMap.enabled = !!PRESETS[L.quality].shadows; return true; };
