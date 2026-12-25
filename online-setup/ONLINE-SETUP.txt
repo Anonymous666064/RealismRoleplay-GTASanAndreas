@@ -1,1 +1,34 @@
-Setup instructions placeholder
+REALISM ROLEPLAY ONLINE MODE: ONE-TIME SETUP (about 10 minutes)
+
+1. Make a free project at https://supabase.com (New project; any name and password).
+2. Open schema.sql and change CHANGE-ME-PLEASE on the LAST line to your own admin password (8+ characters).
+3. Supabase > SQL Editor > New query: paste ALL of schema.sql and press Run.
+   It makes the 4 official servers (Los Santos #1, #2, San Fierro #1, Las Venturas #1, 40 players each).
+   Ran an older schema.sql before? Just run the new one: it updates everything.
+4. Supabase > Authentication > Sign In / Providers: turn ON "Allow anonymous sign-ins".
+   Nobody needs an email, a password or an account to play.
+5. Supabase > Project Settings > API (or the Connect button): copy the Project URL and the
+   Publishable key (sb_publishable_..., or the older "anon public" key) into supabase-config.js.
+   NEVER use the secret / service_role key.
+6. Open admin.html (yoursite.vercel.app/admin.html, or on the Chromebook
+   http://127.0.0.1:48211/RR_Ultimate_Final/admin.html) and type your admin password.
+   It stays unlocked for 12 hours on that browser; press Lock to lock it sooner.
+   To change the password: run only the last line of schema.sql again with the new one.
+
+PLAYING
+- Title screen: Play Online (or Pause > Game > Online servers). Type a name, pick a server.
+- T: chat to everyone on the server.  G next to another player's car: ride as a passenger.  F: get out.
+- Players can make their own server: listed with a code, or private (ID + code).
+
+ADMIN PAGE
+- Pick a server: see who is online; warn, freeze, jail, kick, timeout or ban them.
+- Day and night: lock a server to a time, or back to the normal cycle (1 real second = 1 game minute).
+- Announcement to one server, or (as owner) to every server; shut down or start servers.
+
+LIMITS
+- Supabase's free plan allows about 100 realtime messages a second for the whole project and
+  200 connections. The game sends fewer position updates as more people join, so with more than
+  about 8 players on the free plan movement gets choppy. A paid Supabase plan raises this; then
+  raise messagesPerSecond in supabase-config.js.
+- Cars and players are synced by each player's own game (like FiveM without a server script):
+  someone could cheat their own position or money. Bans and kicks still work.

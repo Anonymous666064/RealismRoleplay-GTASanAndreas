@@ -1,0 +1,44 @@
+Realism Roleplay - third-party notices (New York City region, v7.8)
+=====================================================================
+
+The New York City region in realism/worlds/new-york/ is built from data and
+design work in these projects. Their notices must stay with the game.
+
+1. slop-newyork  (https://github.com/mrdoob/slop-newyork)
+   License: MIT. Copyright (c) 2026 Mr.doob.
+   Full license text: realism/worlds/new-york/data/LICENSE-slop-newyork.txt
+   Used: the prepared city data (building footprints and heights, tree points,
+   streets, avenues, blocks, parks, Central Park, piers, plazas, landmarks,
+   boroughs), and the car body proportions, paint palettes and traffic mix
+   (js/cars.js, js/traffic.js) and pedestrian clothing palettes
+   (js/pedestrians.js). That project's rendering code (Three.js WebGPURenderer
+   and TSL shaders) was NOT copied: the game runs on WebGL, so the city,
+   cars and people are rebuilt from the data in WebGL code written for this
+   game.
+
+2. NYC Open Data  (https://opendata.cityofnewyork.us)
+   Building footprints and street tree data from the City of New York, used
+   under the NYC Open Data terms of use. Source of the building and tree data
+   prepared by slop-newyork.
+
+3. OpenStreetMap  (https://www.openstreetmap.org/copyright)
+   Street, park and landmark data (c) OpenStreetMap contributors, available
+   under the Open Database License (ODbL) 1.0
+   (https://opendatacommons.org/licenses/odbl/1-0/).
+   The files nyc-geo.json (including its "nav" street graph, which was derived
+   from the street centrelines for this game), building-geodata.bin.gz and
+   tree-geodata.bin.gz are a Derivative Database. Under ODbL section 4.4 they
+   are offered under the same ODbL terms: anyone may copy them from the game
+   folder realism/worlds/new-york/data/.
+   In-game attribution: the New York map (key N) shows
+   "(c) OpenStreetMap contributors, NYC Open Data".
+
+4. three.js  (https://github.com/mrdoob/three.js)
+   License: MIT. Copyright (c) 2010-2026 three.js authors.
+   Already part of the game engine; the New York code uses the engine's copy.
+
+5. Rapier physics  (https://rapier.rs)
+   License: Apache-2.0. Already part of the game engine.
+
+Nothing else from slop-newyork's dependencies (fonts, textures, npm packages)
+is included.
