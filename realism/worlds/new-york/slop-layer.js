@@ -131,7 +131,11 @@ async function build() {
     const sp = TSL.pass(scene, cam);
     grade = createPostProcessing(R, sp.getTextureNode('output'), TSL.vec4(0, 0, 0, 0), TSL.float(1));
     // keep the city's coverage in the alpha channel: 0 where nothing of New York was drawn (the sky)
-    const finalNode = TSL.vec4(grade.outputNode.rgb, sp.getTextureNode('output').a);
+    // v8.1.2: coverage comes from the depth buffer (anything solid drawn there), not only from the colour's alpha:
+    // see-through leaves lowered the alpha over buildings, which punched sky-coloured holes and outlines into trees
+    const dN = sp.getTextureNode('depth').r, rev = !!(R.reversedDepthBuffer || (R.backend && R.backend.reversedDepthBuffer));
+    const solid = rev ? TSL.step(TSL.float(1e-7), dN) : TSL.float(1).sub(TSL.step(TSL.float(0.9999999), dN));
+    const finalNode = TSL.vec4(grade.outputNode.rgb, TSL.max(solid, TSL.step(TSL.float(0.5), sp.getTextureNode('output').a)));
     pipe = new THREE.RenderPipeline(R, finalNode);
     world = { blocks, details, boroughs, updateSceneCulling, clip, scenePass: sp };
     try { cityCfg = await import(BASE + 'js/city-config.js'); } catch (e) { N.say('[city] no curb data: ' + e.message); }
@@ -265,7 +269,12 @@ function presetFor(h) {
   if (h < 19.5) return 'golden';
   return 'twilight';
 }
-function gameHour() { try { const c = N.sim().clock; if (c && Number.isFinite(c.hours)) return c.hours + (c.minutes || 0) / 60; } catch (e) {} return null; }
+function gameHour() { // the game keeps its clock in sim.timeMinutes (the HUD clock reads the same)
+  try { const sm = N.sim(); if (sm && Number.isFinite(sm.timeMinutes)) return (sm.timeMinutes % 1440) / 60; } catch (e) {}
+  try { const r = N.RR && N.RR(), c = r && r.runtime && r.runtime.game && r.runtime.game.clock; if (c && Number.isFinite(c.hours)) return c.hours + (c.minutes || 0) / 60; } catch (e) {}
+  try { const c = N.sim().clock; if (c && Number.isFinite(c.hours)) return c.hours + (c.minutes || 0) / 60; } catch (e) {}
+  return null;
+}
 function syncTime(now, instant) {
   const st = N.store && N.store(); const fixed = (st && st.slopTime) || CFG.TIME || 'game';
   let id = fixed;
@@ -590,7 +599,7 @@ setInterval(() => { try { tick(); } catch (e) { if (!L._te) { L._te = 1; N.say('
 
 L.status = function () {
   const s = { idle: 'not loaded yet', checking: 'checking WebGPU', loading: 'loading ' + (L.pct || 0) + '% (' + (L.step || '...') + ')', ready: L.on ? 'shown' : 'loaded', unsupported: 'unavailable: ' + L.why, failed: 'failed: ' + L.why }[L.state] || L.state;
-  return 'New York: ' + s + (L.state === 'ready' ? ', quality ' + L.quality + (L.ms ? ', ' + L.ms.toFixed(1) + ' ms a frame' : '') + ', ' + L.drawn + ' of ' + L.total + ' pieces in range, ' + (L.drawnFrames || 0) + ' frames drawn' + (L.via ? ' (via ' + L.via + ')' : '') + ', picture ' + (L.picture || 'not checked yet') + (L.errors ? ', ' + L.errors + ' drawing errors' : '') + ', sky pieces moved back ' + TAME.sky.size + ', SA sea hidden ' + TAME.sea.size + ', collision ' + (COL.on ? COL.cells.size + ' areas / ' + COL.shapes + ' shapes' : 'off') + ', ' + L.freedMB + ' of ' + L.cityMB + ' MB released' : '');
+  return 'New York: ' + s + (L.state === 'ready' ? ', quality ' + L.quality + (L.ms ? ', ' + L.ms.toFixed(1) + ' ms a frame' : '') + ', ' + L.drawn + ' of ' + L.total + ' pieces in range, ' + (L.drawnFrames || 0) + ' frames drawn' + (L.via ? ' (via ' + L.via + ')' : '') + ', picture ' + (L.picture || 'not checked yet') + (L.errors ? ', ' + L.errors + ' drawing errors' : '') + ', light ' + (lastPreset || '?') + (gameHour() == null ? ' (no game clock)' : ' (game ' + gameHour().toFixed(1) + 'h)') + ', sky pieces moved back ' + TAME.sky.size + ', SA sea hidden ' + TAME.sea.size + ', collision ' + (COL.on ? COL.cells.size + ' areas / ' + COL.shapes + ' shapes' : 'off') + ', ' + L.freedMB + ' of ' + L.cityMB + ' MB released' : '');
 };
 // once every 3 s: is the city picture actually there, or blank?
 let probe = null;
