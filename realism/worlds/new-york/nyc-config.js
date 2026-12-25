@@ -1,4 +1,4 @@
-/* Realism Roleplay: New York City region, central settings (v7.8).
+/* Realism Roleplay: New York City region, central settings (v7.9).
  * Change the numbers here instead of editing positions anywhere else. Every NYC object
  * (ground, buildings, trees, markings, bridge, map, routes) is placed from NYC_WORLD_ORIGIN.
  *
@@ -23,6 +23,28 @@
 
     // If the city looks mirrored or turned the wrong way in-game, flip this (see README-NYC.txt).
     HEADING_CLOCKWISE: true,
+
+    // Where a new session starts. WORLD: 'new-york' or 'san-andreas'. SPOT: an id from SPOTS below.
+    // The dev menu (Worlds & locations) can change this on your own device.
+    SPAWN: { WORLD: 'new-york', SPOT: 'harlem-125-lenox' },
+
+    // Named New York spots for the dev menu teleport and the spawn point (source frame: x = grid east,
+    // z = grid south, metres). They are street corners from the city data; you land on the avenue next
+    // to the corner. The source data is Manhattan up to about 132nd St: the Bronx, Brooklyn and Queens
+    // are only coastline outlines in it (no streets or buildings), so the "hood" spots are in Harlem.
+    SPOTS: [
+      { id: 'harlem-125-lenox', name: 'Harlem: 125th St & Lenox Ave', area: 'Harlem (the hood)', x: -315.8, z: -6722.5 },
+      { id: 'harlem-125-acp',   name: 'Harlem: 125th St & Adam Clayton Powell Jr Blvd', area: 'Harlem (the hood)', x: -575.7, z: -6722.5 },
+      { id: 'harlem-125-fdb',   name: 'Harlem: 125th St & Frederick Douglass Blvd', area: 'Harlem (the hood)', x: -859.7, z: -6722.1 },
+      { id: 'harlem-128-lenox', name: 'Harlem: 128th St & Lenox Ave', area: 'Harlem (the hood)', x: -315.1, z: -6966.3 },
+      { id: 'harlem-116-lenox', name: 'Harlem: 116th St & Lenox Ave', area: 'Harlem (the hood)', x: -317.6, z: -5992.3 },
+      { id: 'east-harlem-116',  name: 'East Harlem: 116th St & Lexington Ave', area: 'East Harlem (the hood)', x: 468.2, z: -5992.5 },
+      { id: 'east-harlem-110',  name: 'East Harlem: 110th St & Lexington Ave', area: 'East Harlem (the hood)', x: 468.1, z: -5507.6 },
+      { id: 'les-delancey',     name: 'Lower East Side: Delancey St & Essex St', area: 'Lower East Side', x: 1342.8, z: 3702.3 },
+      { id: 'chinatown',        name: 'Chinatown: Canal St & Mott St', area: 'Chinatown', x: 729.6, z: 4252.2 },
+      { id: 'times-square',     name: 'Times Square: 7th Ave & W 45th St', area: 'Midtown', x: -585.4, z: -245.7 },
+      { id: 'wall-st',          name: 'Wall St & Broad St', area: 'Financial District', x: 298.0, z: 5722.7 }
+    ],
 
     // Quality presets. 'auto' picks 'low' when Memory saver is on or the device has <= 4 GB.
     QUALITY: 'auto',

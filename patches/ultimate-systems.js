@@ -16,7 +16,7 @@
 (function () {
   'use strict';
   if (window.__RR_ULTIMATE) return;
-  var U = (window.__RR_ULTIMATE = { version: '7.8' });
+  var U = (window.__RR_ULTIMATE = { version: '7.9' });
   // v7.7: overlay timers rest while the tab is hidden (the game itself stops drawing then anyway)
   var setInterval = function (fn, ms) { var a = [].slice.call(arguments, 2); return window.setInterval(function () { if (document.hidden && (ms || 0) < 5000) return; fn.apply(null, a); }, ms); };
   // ---------- v7.6 memory helpers ----------
@@ -5483,7 +5483,7 @@
 
       // ---------------- developer panel ----------------
       var dp = null, tab = 'money', vq = '', acts = [];
-      var TABS = [['money', 'Money', '$'], ['weapons', 'Weapons', '\u25ce'], ['tp', 'Teleport', '\u27a4'], ['fly', 'Fly & player', '\u2708'],
+      var TABS = [['money', 'Money', '$'], ['weapons', 'Weapons', '\u25ce'], ['tp', 'Teleport', '\u27a4'], ['worlds', 'Worlds & locations', '\u25c9'], ['fly', 'Fly & player', '\u2708'],
         ['veh', 'Vehicles', '\u25a3'], ['glb', 'Custom GLB', '\u2605'], ['world', 'Day / night', '\u263c'], ['ui', 'Open any UI', '\u2630']];
       function A(fn) { acts.push(fn); return acts.length - 1; }
       function b(label, fn, cls) { return '<button class="b ' + (cls || '') + '" data-a="' + A(fn) + '">' + label + '</button>'; }
@@ -5525,6 +5525,26 @@
           o += sec('Coordinates') + '<div class="g">' + num('dvx', 'x') + num('dvy', 'y') + num('dvz', 'z') + b('Go', function () { var x = +val('dvx'), y = +val('dvy'), z = val('dvz') === '' ? 30 : +val('dvz'); if (isFinite(x) && isFinite(y)) { Z.devClose(); tp(x, y, z); } }, 'acc') + '</div>';
           o += sec('Places');
           PLACES.forEach(function (p) { o += row(p[0], p[1], b('Go', function () { Z.devClose(); tp(p[2], p[3], p[4]); })); });
+        }
+        else if (tab === 'worlds') {
+          var NY = window.RRNYC, spf = NY && NY.spawnPref ? NY.spawnPref() : null, ck = function (on) { return on ? '\u2713 ' : ''; };
+          o += sec('Start a new session in') + '<div class="g">' +
+            b(ck(spf && spf.world === 'san-andreas') + 'GTA San Andreas', function () { if (!NY || !NY.setSpawn) return toast('New York is not loaded on this site.', 'DEV'); NY.setSpawn('san-andreas'); toast('New sessions start in San Andreas.', 'DEV'); render(); }) +
+            b(ck(spf && spf.world === 'new-york') + 'New York' + (spf && spf.place ? ' (' + h(spf.place.name) + ')' : ''), function () { if (!NY || !NY.setSpawn) return toast('New York is not loaded on this site.', 'DEV'); NY.setSpawn('new-york'); toast('New sessions start in New York.', 'DEV'); render(); }, 'acc') + '</div>';
+          o += '<p class="em">Used the next time the game starts on this device. A saved game that is already in New York stays where it is.</p>';
+          o += sec('GTA San Andreas');
+          PLACES.forEach(function (p) { o += row(p[0], p[1], b('Go', function () { Z.devClose(); tp(p[2], p[3], p[4]); })); });
+          if (NY && NY.gotoBridge) o += row('Bridge to New York', 'San Andreas end of the bridge', b('Go', function () { Z.devClose(); NY.gotoBridge(); }));
+          o += sec('New York City');
+          if (!NY || !NY.goto) { o += '<p class="em">New York is not on this site: its files (realism/worlds/new-york) did not load. Deploy v7.9 again and hard refresh (Ctrl+Shift+R).</p>'; }
+          else {
+            o += '<p class="em">' + h(NY.statusText ? NY.statusText() : '') + '</p>';
+            NY.spots().forEach(function (sp) { o += row(sp.name, sp.area, b('Go', function () { Z.devClose(); NY.goto(sp); }, 'acc') + b(spf && spf.world === 'new-york' && spf.spot === sp.id ? '\u2713 Start' : 'Start here', function () { NY.setSpawn('new-york', sp.id); toast('New sessions start at ' + sp.name + '.', 'DEV'); render(); })); });
+            if (NY.loaded && NY.NAV && NY.NAV.places) {
+              o += sec('New York landmarks');
+              NY.NAV.places().forEach(function (pl) { o += row(pl.name, 'New York', b('Go', function () { Z.devClose(); NY.goto({ name: pl.name, x: pl.x, z: pl.z }); })); });
+            } else o += '<p class="em">Landmarks show here once New York has loaded (after your first trip there).</p>';
+          }
         }
         else if (tab === 'fly') {
           o += sec('Fly') + '<div class="g">' + b('Jetpack on (fly)', function () { jet(true); }, 'acc') + b('Jetpack off', function () { jet(false); }) + '</div>';

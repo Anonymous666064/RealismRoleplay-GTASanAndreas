@@ -1,4 +1,4 @@
-Realism Roleplay v7.8 - New York City
+Realism Roleplay v7.9 - New York City
 =====================================
 
 WHERE IT IS
@@ -10,11 +10,31 @@ WHERE IT IS
   The bridge finds the nearest San Andreas ground by itself. To pin it, set
   BRIDGE.SA_END to { x, y, z } in the same file.
 
+WHERE YOU START (new in v7.9)
+  A new session starts in Harlem, on 125th St at Lenox Ave (single player).
+  A saved game that is already in New York stays where it is. In Online Mode
+  nobody is moved and teleporting is off: drive over the bridge.
+  Change it in-game: dev menu > Worlds & locations > "Start a new session in"
+  (GTA San Andreas or New York, and "Start here" on any New York spot).
+  Default for everyone: SPAWN in realism/worlds/new-york/nyc-config.js.
+  Note: the New York map data is Manhattan only. The Bronx, Brooklyn and
+  Queens are coastline outlines with no streets, so the "hood" spots are
+  Harlem and East Harlem (the north end of the map, next to the bridge).
+
+DEV MENU: WORLDS & LOCATIONS
+  GTA San Andreas   the usual places, plus the San Andreas end of the bridge
+  New York City     Harlem 125th St (Lenox, Adam Clayton Powell, Frederick
+                    Douglass), 128th St, 116th St, East Harlem 116th / 110th,
+                    Lower East Side, Chinatown, Times Square, Wall St:
+                    Go = teleport now, Start here = start spot for new sessions
+  Landmarks         every place on the New York map, once New York has loaded
+
 CONTROLS
   N           New York map (in or near New York)
   F           next to a New York car (taxi, sedan, SUV...): take it, then F to get in
   /nyc               status: area, loaded parts, bridge, cars and people around you
-  /nyc go <place>    route on the map and radar, e.g. /nyc go empire state
+  /nyc go [place]    teleport, e.g. /nyc go harlem, /nyc go chinatown (no place: the bridge)
+  /nyc route <place> route on the map and radar, e.g. /nyc route empire state
   /nyc quality low|medium|high|auto
   /nyc life on|off   traffic and pedestrians
   /nyc off | on      turn the whole region off (frees memory) or back on
