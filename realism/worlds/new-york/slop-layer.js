@@ -20,7 +20,8 @@
  */
 const N = await new Promise((ok) => { const w = () => (window.RRNYC ? ok(window.RRNYC) : setTimeout(w, 200)); w(); });
 const CFG = (N.cfg && N.cfg.SLOP) || {};
-const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '8.6.0', drawn: 0, total: 0, freedMB: 0 };
+const NYC_WATER = CFG.NYC_WATER === true; // v8.7: false = San Andreas' sea is the only water
+const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '8.8.0', drawn: 0, total: 0, freedMB: 0 };
 const BASE = new URL('./slop/', import.meta.url).href;
 const say = (m) => { L.why = m; N.say('[city] ' + m); };
 
@@ -201,6 +202,7 @@ async function build() {
     try { cityCfg = await import(BASE + 'js/city-config.js'); } catch (e) { N.say('[city] no curb data: ' + e.message); }
     await warmShaders(sp); step('shaders', 96); await breathe();
     setupStreaming(); step('streaming', 100);
+    if (!NYC_WATER) { const hw = scene.getObjectByName('NYCHarborWater'); if (hw) { hw.visible = false; L.waterHidden = true; } }
     L.state = 'ready'; L.pct = 100; L.builtMs = Math.round(performance.now() - t0);
     N.chat('New York is ready (' + Math.round(L.builtMs / 1000) + ' s). You can go there now.');
     return true;
@@ -591,9 +593,15 @@ function makeGL() {
 function useCityMats() {
   const m = N.mats; if (!m || !N.root || !GL) return;
   if (!m._classic) m._classic = { facade: m.facade, plain: m.plain, water: m.water };
-  const C = m._classic, from = new Set([C.facade, C.plain, C.water]);
-  N.root.traverse((o) => { if (o.isMesh && o.material && from.has(o.material)) o.material = GL.mat; });
-  m.facade = GL.mat; m.plain = GL.mat; m.water = GL.mat;
+  // v8.7: one water only, San Andreas' own sea. New York's harbour plane is hidden, so the game's stand-in
+  // water would only paint an empty picture over the sea: it stays out of sight too.
+  const C = m._classic, from = new Set(NYC_WATER ? [C.facade, C.plain, C.water] : [C.facade, C.plain]);
+  N.root.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    if (!NYC_WATER && (o.material === C.water || o.name === 'nyc-water')) { o.visible = false; return; }
+    if (from.has(o.material)) o.material = GL.mat;
+  });
+  m.facade = GL.mat; m.plain = GL.mat; m.water = NYC_WATER ? GL.mat : C.water;
 }
 function setLayer(on) {
   if (on && !GL) GL = makeGL();
@@ -726,16 +734,28 @@ function buildPropIndex() {
   // merged meshes (slop merges every static prop of a group into a few big meshes): the triangles near the ground
   // (bottom under 6 m, top over 0.12 m: steps, curbs, planters, benches, walls, booths), binned by 64 m cell
   const triBins = new Map();
+  // v8.7: the ground itself (borough land, Palisades, piers, plazas) is solid too, so nobody falls through land the
+  // game's own ground doesn't cover. Small ground pieces go in the cells; big land sheets in one ground collider.
+  const GROUND_ROOT = /^(Boroughs|ManhattanCityGrid)$/, WATER_Y = ((cityCfg && cityCfg.ISLAND_BOUNDS && cityCfg.ISLAND_BOUNDS.waterLevel) ?? -2.2) + 0.05;
+  const bigGround = { a: new Float32Array(9 * 1024), n: 0 };
+  const rootOf = (o) => { let r = o; while (r && !TRI_ROOTS.test(r.name || '')) r = r.parent; return r ? r.name : ''; };
   const tris = (o) => {
+    const isGround = GROUND_ROOT.test(rootOf(o)) && !/water|harbor|river/i.test(o.name || '');
     const g = o.geometry, P = g.attributes.position; if (!P || !P.array) return;
     const I = g.index ? g.index.array : null, n = I ? (I.length / 3) | 0 : (P.count / 3) | 0, e = o.matrixWorld.elements;
     const W = (i, out, j) => { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); out[j] = e[0] * x + e[4] * y + e[8] * z + e[12]; out[j + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; out[j + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; };
     const t9 = new Float64Array(9);
     for (let t = 0; t < n; t++) {
       W(I ? I[3 * t] : 3 * t, t9, 0); W(I ? I[3 * t + 1] : 3 * t + 1, t9, 3); W(I ? I[3 * t + 2] : 3 * t + 2, t9, 6);
-      const lo = Math.min(t9[1], t9[4], t9[7]), hi = Math.max(t9[1], t9[4], t9[7]); if (lo >= 6.0 || hi <= 0.12) continue;
+      const lo = Math.min(t9[1], t9[4], t9[7]), hi = Math.max(t9[1], t9[4], t9[7]);
+      if (lo >= 6.0) continue;
+      if (hi <= 0.12 && !(isGround && lo > WATER_Y)) continue;          // flat: only real ground, never the water
       const mx = (t9[0] + t9[3] + t9[6]) / 3, mz = (t9[2] + t9[5] + t9[8]) / 3; if (mz < cz) continue;
-      if (Math.max(t9[0], t9[3], t9[6]) - Math.min(t9[0], t9[3], t9[6]) > 60 || Math.max(t9[2], t9[5], t9[8]) - Math.min(t9[2], t9[5], t9[8]) > 60) continue; // huge ground sheets
+      if (Math.max(t9[0], t9[3], t9[6]) - Math.min(t9[0], t9[3], t9[6]) > 60 || Math.max(t9[2], t9[5], t9[8]) - Math.min(t9[2], t9[5], t9[8]) > 60) {
+        if (!isGround || lo <= WATER_Y - 0.05 || hi > 80) continue;        // huge sheets: only land, into the one ground collider
+        if (bigGround.n + 9 > bigGround.a.length) { const na = new Float32Array(bigGround.a.length * 2); na.set(bigGround.a); bigGround.a = na; }
+        bigGround.a.set(t9, bigGround.n); bigGround.n += 9; PROPS.groundTris = (PROPS.groundTris || 0) + 1; continue;
+      }
       const k = key(mx, mz); let b = triBins.get(k); if (!b) triBins.set(k, (b = { a: new Float32Array(9 * 64), n: 0 }));
       if (b.n >= 9 * 16000) continue;
       if (b.n + 9 > b.a.length) { const na = new Float32Array(b.a.length * 2); na.set(b.a); b.a = na; }
@@ -758,6 +778,7 @@ function buildPropIndex() {
     if (ji < jobs.length) { setTimeout(slice, 30); return; }
     for (const [k, b] of triBins) { let l = idx.get(k); if (!l) idx.set(k, (l = [])); l.push({ t: 'tri', a: b.a.slice(0, b.n) }); }
     triBins.clear();
+    PROPS.ground = bigGround.a.slice(0, bigGround.n);
     PROPS.idx = idx; PROPS.state = 'ready'; PROPS.ms = Math.round(performance.now() - t0);
     COL.stale = new Set(COL.cells.keys()); // swapped for cells with the props, a few per tick, nearest first
     N.say('[city] solid props: ' + PROPS.n + ' boxes, ' + (PROPS.tris || 0) + ' triangles (' + PROPS.ms + ' ms)');
@@ -775,29 +796,59 @@ function parkCell() { // Central Park's ground is 1.24 m up
 function colTick() {
   if (CFG.COLLISION === false || L.state !== 'ready' || !colSrc) return;
   const w = N.world(); if (!w || !N.rapier()) return;
-  if (COL.world !== w) { COL.cells.clear(); COL.stale = null; COL.parkCol = null; COL.world = w; COL.shapes = 0; } // a new game made a new physics world
+  if (COL.world !== w) { COL.cells.clear(); COL.stale = null; COL.parkCol = null; COL.groundCol = null; COL.world = w; COL.shapes = 0; } // a new game made a new physics world
   const pos = N.pos(); if (!pos) return;
   if (!G) frameMatrices(THREE);
   const near = N.distToNyc(pos) < 300; COL.on = near; N.slopCollision = near;
   const idx = colIndex(); if (!idx) return;
-  if (!near) { for (const [k, h] of COL.cells) dropCell(h); COL.cells.clear(); if (COL.parkCol) { dropCell(COL.parkCol); COL.parkCol = null; } return; }
-  parkCell();
+  if (!near) { for (const [k, h] of COL.cells) dropCell(h); COL.cells.clear(); if (COL.parkCol) { dropCell(COL.parkCol); COL.parkCol = null; } if (COL.groundCol) { dropCell(COL.groundCol); COL.groundCol = null; } return; }
+  parkCell(); groundCell();
   const sp = toS(pos), R0 = CFG.COLLISION_RADIUS || 150, t0 = performance.now();
   const ix0 = Math.floor((sp.x - R0) / CELL), ix1 = Math.floor((sp.x + R0) / CELL), iz0 = Math.floor((sp.z - R0) / CELL), iz1 = Math.floor((sp.z + R0) / CELL);
   const want = [];
   for (let ix = ix0; ix <= ix1; ix++) for (let iz = iz0; iz <= iz1; iz++) { const k = ix + ',' + iz; if (!COL.cells.has(k)) want.push([Math.hypot((ix + 0.5) * CELL - sp.x, (iz + 0.5) * CELL - sp.z), k]); }
   want.sort((a, b) => a[0] - b[0]);
+  // v8.7: a cell close to the player that isn't solid yet (fast car) gets more time this tick, so nobody outruns it
+  const budget = want.length && want[0][0] < CELL * 1.2 ? 24 : 6;
   if (PROPS.state === 'idle') buildPropIndex();
   if (COL.stale && COL.stale.size) {
     const st = [...COL.stale].map((k) => { const [a, b] = k.split(',').map(Number); return [Math.hypot((a + 0.5) * CELL - sp.x, (b + 0.5) * CELL - sp.z), k]; }).sort((a, b) => a[0] - b[0]);
-    for (const [, k] of st) { if (performance.now() - t0 > 6) break; COL.stale.delete(k); if (!COL.cells.has(k)) continue; const pr = PROPS.idx && PROPS.idx.get(k); const h = buildCell(k, pr ? (idx.get(k) || []).concat(pr) : (idx.get(k) || [])); dropCell(COL.cells.get(k)); COL.cells.set(k, h); }
+    for (const [, k] of st) { if (performance.now() - t0 > budget) break; COL.stale.delete(k); if (!COL.cells.has(k)) continue; const pr = PROPS.idx && PROPS.idx.get(k); const h = buildCell(k, pr ? (idx.get(k) || []).concat(pr) : (idx.get(k) || [])); dropCell(COL.cells.get(k)); COL.cells.set(k, h); }
   }
-  for (const [, k] of want) { if (performance.now() - t0 > 6) break; const pr = PROPS.idx && PROPS.idx.get(k); COL.cells.set(k, buildCell(k, pr ? (idx.get(k) || []).concat(pr) : (idx.get(k) || []))); COL.built++; }
+  for (const [, k] of want) { if (performance.now() - t0 > budget) break; const pr = PROPS.idx && PROPS.idx.get(k); COL.cells.set(k, buildCell(k, pr ? (idx.get(k) || []).concat(pr) : (idx.get(k) || []))); COL.built++; }
   for (const [k, h] of COL.cells) { const [a, b] = k.split(',').map(Number); if (Math.hypot((a + 0.5) * CELL - sp.x, (b + 0.5) * CELL - sp.z) > R0 * 1.4) { dropCell(h); COL.cells.delete(k); } }
+}
+function groundCell() {
+  if (COL.groundCol || !PROPS.ground || !PROPS.ground.length) return;
+  const RP = N.rapier(), w = N.world(); if (!RP || !w) return;
+  const a = PROPS.ground, v = new Float32Array(a.length), ge = G.elements, ix = new Uint32Array(a.length / 3);
+  for (let j = 0; j < a.length; j += 3) { const x = a[j], y = a[j + 1], z = a[j + 2]; v[j] = ge[0] * x + ge[4] * y + ge[8] * z + ge[12]; v[j + 1] = ge[1] * x + ge[5] * y + ge[9] * z + ge[13]; v[j + 2] = ge[2] * x + ge[6] * y + ge[10] * z + ge[14]; }
+  for (let j = 0; j < ix.length; j++) ix[j] = j;
+  try { const rb = w.createRigidBody(RP.RigidBodyDesc.fixed()); const c = w.createCollider(RP.ColliderDesc.trimesh(v, ix).setFriction(0.9), rb); N.own.add(c); COL.groundCol = { rb, cols: [c], w }; COL.shapes++; }
+  catch (e) { COL.groundCol = { rb: null, cols: [], w }; N.say('[city] ground collider: ' + e.message); }
 }
 function toS(pos) { const v = new THREE.Vector3(pos.x, pos.y, pos.z).applyMatrix4(Ginv); return v; }
 setInterval(() => { try { colTick(); } catch (e) { if (!COL._e) { COL._e = 1; N.say('[city] collision: ' + e.message); } } }, 200);
-L.collision = COL; L.props = PROPS;
+// v8.8: buildings near an engine point (for doors into interiors): outline in engine x/z, height, base
+L.buildingsNearE = function (ex, ez, r) {
+  const idx = colIndex(); if (!idx || !G || !Ginv) return [];
+  const sp = toS({ x: ex, y: 0, z: ez }), out = [], seen = new Set();
+  for (let ix = Math.floor((sp.x - r) / CELL) - 1; ix <= Math.floor((sp.x + r) / CELL) + 1; ix++) for (let iz = Math.floor((sp.z - r) / CELL) - 1; iz <= Math.floor((sp.z + r) / CELL) + 1; iz++) {
+    const l = idx.get(ix + ',' + iz); if (!l) continue;
+    for (const it of l) {
+      if (it.t !== 'c') continue; const c = it.c; if (seen.has(c)) continue; seen.add(c);
+      if (c.maxX < sp.x - r || c.minX > sp.x + r || c.maxZ < sp.z - r || c.minZ > sp.z + r) continue;
+      let ring = null;
+      if (c.polygon && c.polygon.outer && c.polygon.outer.length >= 3) ring = c.polygon.outer.map((p) => ({ x: p.x !== undefined ? p.x : p[0], z: p.z !== undefined ? p.z : p[1] }));
+      else if (c.obb) { const o = c.obb, cs = o.cs !== undefined ? o.cs : Math.cos(o.theta || 0), sn = o.sn !== undefined ? o.sn : Math.sin(o.theta || 0), ux = cs, uz = -sn, vx = sn, vz = cs; ring = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map((q) => ({ x: o.cx + ux * o.hx * q[0] + vx * o.hz * q[1], z: o.cz + uz * o.hx * q[0] + vz * o.hz * q[1] })); }
+      else ring = [{ x: c.minX, z: c.minZ }, { x: c.maxX, z: c.minZ }, { x: c.maxX, z: c.maxZ }, { x: c.minX, z: c.maxZ }];
+      const y0 = c.minY || 0, base = toE(ring[0].x, y0, ring[0].z).y;
+      out.push({ id: 's' + Math.round((c.minX + c.maxX) * 2) + '_' + Math.round((c.minZ + c.maxZ) * 2), ring: ring.map((p) => { const e = toE(p.x, y0, p.z); return [e.x, e.z]; }), h: c.maxY - y0, base, src: 'slop' });
+    }
+  }
+  return out;
+};
+L.collision = COL; L.props = PROPS; L._scene = () => scene;
 
 // ---------------------------------------------------------------- San Andreas sky and sea (v8.1.2)
 // San Andreas' sky dome and clouds wrote depth in front of the city picture, so wherever the game had no
@@ -815,7 +866,7 @@ function tameTick() {
     sc.traverse((o) => {
       if (!o.isMesh || !o.material || TAME.sky.has(o) || TAME.sea.has(o) || isOurs(o)) return;
       const nm = (o.name || '') + ' ' + ((o.material && o.material.name) || '');
-      if (SEA_RX.test(nm) && !/rain/i.test(nm)) { if (window.__RR_SAOFF) { TAME.sea.set(o, o.visible); o.visible = false; } return; }
+      if (SEA_RX.test(nm) && !/rain/i.test(nm)) { if (window.__RR_SAOFF && NYC_WATER) { TAME.sea.set(o, o.visible); o.visible = false; } return; }
       let big = false;
       try { const g = o.geometry; if (g) { if (!g.boundingSphere) g.computeBoundingSphere(); const sc2 = o.getWorldScale ? o.getWorldScale(new THREE.Vector3()) : { x: 1 }; big = g.boundingSphere && g.boundingSphere.radius * Math.max(sc2.x, sc2.y || 1, sc2.z || 1) > far * 0.4; } } catch (e) {}
       const backSide = o.material.side === 1;
@@ -852,7 +903,7 @@ function tick() {
   const d = N.distToNyc(pos);
   if (L.state === 'idle' && (L.wantBuild || d < (CFG.BUILD_WITHIN || N.cfg.LOAD_WITHIN || 4500))) { build(); }
   if (L.state !== 'ready') { if (L.on) setLayer(false); N.root.visible = false; return; }
-  const near = d < (CFG.SHOW_WITHIN || 3500);
+  const near = d < (CFG.SHOW_WITHIN || 3500) && !window.RRNYC_INTERIOR;
   L.skyOn = d < (CFG.SKY_WITHIN || 400);
   if (near !== L.on) setLayer(near);
   N.root.visible = L.on;
@@ -863,7 +914,7 @@ setInterval(() => { try { tick(); } catch (e) { if (!L._te) { L._te = 1; N.say('
 
 L.status = function () {
   const s = { idle: 'not loaded yet', checking: 'checking WebGPU', loading: 'loading ' + (L.pct || 0) + '% (' + (L.step || '...') + ')', ready: L.on ? 'shown' : 'loaded', unsupported: 'unavailable: ' + L.why, failed: 'failed: ' + L.why }[L.state] || L.state;
-  return 'New York: ' + s + (L.state === 'ready' ? ', quality ' + L.quality + (L.ms ? ', ' + L.ms.toFixed(1) + ' ms a frame' : '') + ', ' + L.drawn + ' of ' + L.total + ' pieces in range, ' + (L.drawnFrames || 0) + ' frames drawn' + (L.via ? ' (via ' + L.via + ')' : '') + ', picture ' + (L.picture || 'not checked yet') + (L.errors ? ', ' + L.errors + ' drawing errors' : '') + (L.resizes > 1 ? ', picture resized ' + L.resizes + 'x' : '') + ', light ' + (lastPreset || '?') + (gameHour() == null ? ' (no game clock)' : ' (game ' + gameHour().toFixed(1) + 'h)') + ', sky pieces moved back ' + TAME.sky.size + ', SA sea hidden ' + TAME.sea.size + ', collision ' + (COL.on ? COL.cells.size + ' areas / ' + COL.shapes + ' shapes' : 'off') + ', solid props ' + (PROPS.state === 'ready' ? PROPS.n + ' + ' + (PROPS.tris || 0) + ' tris' : PROPS.state) + ', depth ' + (CFG.DEPTH === false || L.depthOff ? 'off' : depthPipe ? (depthBad > 3 ? 'failed' : (L.depthFrames || 0) + ' frames') : 'unavailable') + ', ' + L.freedMB + ' of ' + L.cityMB + ' MB released' : '');
+  return 'New York: ' + s + (L.state === 'ready' ? ', quality ' + L.quality + (L.ms ? ', ' + L.ms.toFixed(1) + ' ms a frame' : '') + ', ' + L.drawn + ' of ' + L.total + ' pieces in range, ' + (L.drawnFrames || 0) + ' frames drawn' + (L.via ? ' (via ' + L.via + ')' : '') + ', picture ' + (L.picture || 'not checked yet') + (L.errors ? ', ' + L.errors + ' drawing errors' : '') + (L.resizes > 1 ? ', picture resized ' + L.resizes + 'x' : '') + ', light ' + (lastPreset || '?') + (gameHour() == null ? ' (no game clock)' : ' (game ' + gameHour().toFixed(1) + 'h)') + ', sky pieces moved back ' + TAME.sky.size + ', SA sea hidden ' + TAME.sea.size + ', collision ' + (COL.on ? COL.cells.size + ' areas / ' + COL.shapes + ' shapes' : 'off') + ', solid props ' + (PROPS.state === 'ready' ? PROPS.n + ' + ' + (PROPS.tris || 0) + ' tris, ground ' + (PROPS.groundTris || 0) + (COL.groundCol ? ' (on)' : '') : PROPS.state) + ', depth ' + (CFG.DEPTH === false || L.depthOff ? 'off' : depthPipe ? (depthBad > 3 ? 'failed' : (L.depthFrames || 0) + ' frames') : 'unavailable') + ', ' + L.freedMB + ' of ' + L.cityMB + ' MB released' : '');
 };
 // once every 3 s: is the city picture actually there, or blank?
 let probe = null;

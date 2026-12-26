@@ -57,7 +57,7 @@
     if (!started()) return;
     var pos = N.pos(); if (!pos) return;
     hold(pos); spawnCheck(pos);
-    var inside = N.ready && N.cityReady() && N.LAYER.on && N.distToNyc(pos) < (CFG.SA_UNLOAD_WITHIN || 25);
+    var inside = (N.ready && N.cityReady() && N.LAYER.on && N.distToNyc(pos) < (CFG.SA_UNLOAD_WITHIN || 25)) || (!!window.RRNYC_INTERIOR && N.distToNyc(pos) < 600);
     // v8.3: far out on the United States land, San Andreas (its map, traffic, people) is hidden too
     var away = !!(N.US && N.US.enabled && N.US.built && N.US.outsideSA(pos.x, pos.z) > ((CFG.US || {}).SA_HIDE_BEYOND || 2500));
     if (inside || away || saHidden) saWorld(inside || away);
@@ -74,6 +74,8 @@
     if (t - lastHook > 1000) { lastHook = t; hookMaps(); }
     // fell into the river or harbour (there is no San Andreas water out here): back to the nearest street
     var r = N.NAV.region(pos);
+    // v8.7: fell through the ground itself (below the river bed): straight back up to the nearest street
+    if (r && r.area === 'nyc' && pos.y < (CFG.SEA_FLOOR == null ? -8 : CFG.SEA_FLOOR) - 3) { lowSince = 0; N.say('fell below the city, back to the street'); toShore(pos); return; }
     if (r && r.area === 'nyc' && pos.y < (CFG.WATER_LEVEL || 0) - 1.2) { if (!lowSince) lowSince = t; else if (t - lowSince > 4000) { lowSince = 0; toShore(pos); } } else lowSince = 0;
   }
   // ---------------- switching worlds: San Andreas unloads while you are in New York ----------------
@@ -264,6 +266,7 @@
       return N.chat(LY.status() + '. Use /nyc city quality low|medium|high|auto, /nyc city time game|golden|midday|twilight|midnight.');
     }
     if (c === 'depth') { if (!N.LAYER) return N.chat(N.notReady()); var v = (a[1] || '').toLowerCase(); N.LAYER.depthOff = v === 'off' ? true : v === 'on' ? false : !N.LAYER.depthOff; return N.chat('City depth ' + (N.LAYER.depthOff ? 'off: CJ sorts against the rough city again.' : 'on: CJ sorts against every step, kiosk and bench.')); }
+    if (c === 'interiors' || c === 'inside') { if (!N.INT) return N.chat('Interiors are off.'); if (a && a[1] === 'leave' && N.INT.active) { N.INT.leave(); return; } return N.chat(N.INT.status()); }
     if (c === 'ads') { if (!N.LAYER || !N.LAYER.adStatus) return N.chat(N.notReady()); return N.chat(N.LAYER.adStatus()); }
     if (c === 'peek') { if (!N.LAYER || !N.LAYER.peek) return N.chat(N.notReady()); return N.chat(N.LAYER.peek()); }
     if (c === 'debug') { CFG.DEBUG = !CFG.DEBUG; return N.chat('NYC log: ' + N.log.slice(-8).join(' | ')); }

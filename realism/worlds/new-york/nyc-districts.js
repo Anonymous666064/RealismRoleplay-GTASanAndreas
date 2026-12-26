@@ -339,8 +339,67 @@
     }
     // collider (one box per building)
     colBox(B, x0, g0(), z0, x1, ytop, z1);
-    D.stats.buildings++;
+    D.stats.buildings++; reg(x0, z0, x1, z1, y0, ytop - y0, b.style, gf, b.front);
     return ytop;
+  }
+  // v8.8: every building is registered so nyc-interiors.js can find its doors
+  D.bmap = new Map();
+  function reg(x0, z0, x1, z1, y0, h, style, gf, front) { var k = Math.round(x0 * 2) + ',' + Math.round(z0 * 2); if (!D.bmap.has(k)) D.bmap.set(k, { id: 'd' + k, x0: x0, z0: z0, x1: x1, z1: z1, y0: y0, h: h, style: style, gf: gf, front: front }); }
+  // v8.8: detached houses (siding, gable roof, porch, yard, picket fence)
+  var HOUSE_COLS = [[0.86, 0.84, 0.78], [0.62, 0.72, 0.80], [0.78, 0.70, 0.55], [0.70, 0.78, 0.66], [0.86, 0.80, 0.62], [0.74, 0.62, 0.58], [0.92, 0.92, 0.90], [0.55, 0.58, 0.62]];
+  var ROOF_COLS = [[0.28, 0.27, 0.28], [0.40, 0.25, 0.20], [0.22, 0.26, 0.32], [0.35, 0.33, 0.30]];
+  function quadPts(gb, P, c) { var b = gb.v(P[0][0], P[0][1], P[0][2], c[0], c[1], c[2]); for (var i = 1; i < 4; i++) gb.v(P[i][0], P[i][1], P[i][2], c[0], c[1], c[2]); gb.quad(b, b + 1, b + 2, b + 3); }
+  function triPts(gb, P, c) { var b = gb.v(P[0][0], P[0][1], P[0][2], c[0], c[1], c[2]); gb.v(P[1][0], P[1][1], P[1][2], c[0], c[1], c[2]); gb.v(P[2][0], P[2][1], P[2][2], c[0], c[1], c[2]); gb.tri(b, b + 1, b + 2); }
+  function gable(gb, x0, z0, x1, z1, ye, yr, alongX, c, wallC) { // roof over the rectangle, ridge along x (alongX) or z
+    var o = 0.45, X0 = x0 - o, X1 = x1 + o, Z0 = z0 - o, Z1 = z1 + o, k1 = shade(c, 0.92), k2 = shade(c, 0.75);
+    if (alongX) { var zm = (z0 + z1) / 2;
+      quadPts(gb, [[X0, ye, Z0], [X0, yr, zm], [X1, yr, zm], [X1, ye, Z0]], k1); quadPts(gb, [[X0, yr, zm], [X0, ye, Z1], [X1, ye, Z1], [X1, yr, zm]], k2);
+      triPts(gb, [[x0, ye, z1], [x0, yr, zm], [x0, ye, z0]], shade(wallC, 0.8)); triPts(gb, [[x1, ye, z0], [x1, yr, zm], [x1, ye, z1]], shade(wallC, 0.85));
+    } else { var xm = (x0 + x1) / 2;
+      quadPts(gb, [[X0, ye, Z0], [X0, ye, Z1], [xm, yr, Z1], [xm, yr, Z0]], k1); quadPts(gb, [[xm, yr, Z0], [xm, yr, Z1], [X1, ye, Z1], [X1, ye, Z0]], k2);
+      triPts(gb, [[x0, ye, z0], [xm, yr, z0], [x1, ye, z0]], shade(wallC, 0.86)); triPts(gb, [[x1, ye, z1], [xm, yr, z1], [x0, ye, z1]], shade(wallC, 0.9));
+    }
+  }
+  function house(B, lx0, lz0, lx1, lz1, side, R) {
+    var y = g0() + Y_WALK, alongX = side === 'n' || side === 's', set = 4.5 + R() * 1.5, dep = 9 + R() * 2.5;
+    var wl = (alongX ? lx1 - lx0 : lz1 - lz0) - 4.2, x0, x1, z0, z1;
+    if (alongX) { x0 = lx0 + 1.2; x1 = x0 + wl; if (side === 'n') { z0 = lz0 + set; z1 = z0 + dep; } else { z1 = lz1 - set; z0 = z1 - dep; } }
+    else { z0 = lz0 + 1.2; z1 = z0 + wl; if (side === 'w') { x0 = lx0 + set; x1 = x0 + dep; } else { x1 = lx1 - set; x0 = x1 - dep; } }
+    var fl = R() < 0.3 ? 1 : 2, H = fl * 3.0 + 0.5, wc = HOUSE_COLS[Math.floor(R() * HOUSE_COLS.length)], rc = ROOF_COLS[Math.floor(R() * ROOF_COLS.length)], trim = [0.93, 0.93, 0.9];
+    box(B.solid, x0, y, z0, x1, y + 0.5, z1, [0.55, 0.53, 0.5]); box(B.solid, x0, y + 0.5, z0, x1, y + H, z1, wc);
+    gable(B.solid, x0, z0, x1, z1, y + H, y + H + 2.4 + R() * 0.8, alongX, rc, wc);
+    // front face: door, windows, porch
+    var fx, fz, ux, uz, nx, nz; // front centre line, along-front unit, outward normal
+    if (side === 'n') { fz = z0; ux = 1; uz = 0; nx = 0; nz = -1; } else if (side === 's') { fz = z1; ux = 1; uz = 0; nx = 0; nz = 1; } else if (side === 'w') { fx = x0; ux = 0; uz = 1; nx = -1; nz = 0; } else { fx = x1; ux = 0; uz = 1; nx = 1; nz = 0; }
+    var a0 = alongX ? x0 : z0, a1 = alongX ? x1 : z1, L = a1 - a0, dpos = a0 + L * (R() < 0.5 ? 0.3 : 0.7);
+    function at(a, off) { return alongX ? [a, fz + nz * off] : [fx + nx * off, a]; }
+    function pane(a, yb, w, h, c, off) { var p = at(a, off || 0.06), hw = w / 2; if (alongX) box(B.solid, p[0] - hw, yb, Math.min(p[1], fz), p[0] + hw, yb + h, Math.max(p[1], fz), c); else box(B.solid, Math.min(p[0], fx), yb, p[1] - hw, Math.max(p[0], fx), yb + h, p[1] + hw, c); }
+    pane(dpos, y + 0.5, 1.3, 2.3, trim, 0.05); pane(dpos, y + 0.55, 1.0, 2.1, [0.35 + R() * 0.3, 0.18, 0.12], 0.09);
+    for (var f = 0; f < fl; f++) for (var wi = 0; wi < 3; wi++) { var a = a0 + L * (wi + 0.5) / 3; if (f === 0 && Math.abs(a - dpos) < 1.6) continue; var yb = y + 1.4 + f * 3.0; pane(a, yb - 0.08, 1.4, 1.66, trim, 0.05); pane(a, yb, 1.2, 1.5, [0.16, 0.2, 0.26], 0.08); }
+    // porch slab, steps, posts and roof
+    var pw = 3.6, pd = 2.2, pc = at(dpos, pd / 2), q0 = alongX ? pc[0] - pw / 2 : pc[0] - pd / 2, q1 = alongX ? pc[0] + pw / 2 : pc[0] + pd / 2, r0 = alongX ? pc[1] - pd / 2 : pc[1] - pw / 2, r1 = alongX ? pc[1] + pd / 2 : pc[1] + pw / 2;
+    box(B.solid, q0, y, r0, q1, y + 0.45, r1, [0.6, 0.58, 0.55]);
+    var st = at(dpos, pd + 0.45); box(B.solid, st[0] - (alongX ? 0.9 : 0.4), y, st[1] - (alongX ? 0.4 : 0.9), st[0] + (alongX ? 0.9 : 0.4), y + 0.22, st[1] + (alongX ? 0.4 : 0.9), [0.6, 0.58, 0.55]);
+    [-1, 1].forEach(function (sg) { var pp = at(dpos + sg * (pw / 2 - 0.2), pd - 0.2); box(B.solid, pp[0] - 0.1, y + 0.45, pp[1] - 0.1, pp[0] + 0.1, y + 3.1, pp[1] + 0.1, trim); });
+    box(B.solid, q0 - 0.1, y + 3.1, r0 - 0.1, q1 + 0.1, y + 3.3, r1 + 0.1, rc);
+    // walk to the sidewalk, picket fence along the front with a gate gap
+    var e0 = at(dpos, pd + 0.9), e1 = at(dpos, set - 0.2);
+    top(B.ground, Math.min(e0[0], e1[0]) - (alongX ? 0.7 : 0), Math.min(e0[1], e1[1]) - (alongX ? 0 : 0.7), Math.max(e0[0], e1[0]) + (alongX ? 0.7 : 0), Math.max(e0[1], e1[1]) + (alongX ? 0 : 0.7), g0() + Y_LOT + 0.02, COL.path);
+    var fcol = R() < 0.6 ? trim : [0.45, 0.33, 0.22], la0 = alongX ? lx0 : lz0, la1 = alongX ? lx1 : lz1;
+    for (var pa = la0 + 0.3; pa < la1 - 0.2; pa += 0.32) { if (Math.abs(pa - dpos) < 0.9) continue; var fp = at(pa, set - 0.4); box(B.solid, fp[0] - 0.05, y, fp[1] - 0.05, fp[0] + 0.05, y + 0.95, fp[1] + 0.05, fcol); }
+    if (R() < 0.6) { var tp = at(a0 + (dpos < a0 + L / 2 ? L * 0.85 : L * 0.15), set * 0.5); tree(B, tp[0], tp[1], 0.8 + R() * 0.4, false, R); }
+    colBox(B, x0, g0(), z0, x1, y + H + 1.2, z1);
+    D.stats.buildings++; D.stats.houses = (D.stats.houses || 0) + 1;
+    reg(x0, z0, x1, z1, y, H, 'house', 'house', side);
+  }
+  function houseRow(B, A, lot, side, R) {
+    var dep = Math.min(24, (lot.z1 - lot.z0) / 2 - 1), p = lot.x0;
+    while (p < lot.x1 - 11) {
+      var w = 12 + R() * 5; if (lot.x1 - (p + w) < 11) w = lot.x1 - p;
+      var z0 = side === 'n' ? lot.z0 : lot.z1 - dep, z1 = z0 + dep;
+      if (!inKeepOut(A, p, z0, p + w, z1, 3)) { if (R() < 0.08) top(B.ground, p + 0.3, z0 + 0.3, p + w - 0.3, z1 - 0.3, g0() + Y_LOT + 0.01, COL.grassDead); else house(B, p, z0, p + w, z1, side, R); }
+      p += w;
+    }
   }
   function waterTower(B, x, z, y) {
     for (var i = 0; i < 4; i++) { var lx = x + (i % 2 ? 1.6 : -1.6), lz = z + (i < 2 ? 1.6 : -1.6); box(B.solid, lx - 0.15, y, lz - 0.15, lx + 0.15, y + 4, lz + 0.15, COL.metal); }
@@ -458,7 +517,11 @@
     var ct = B.cols.tri; top(ct, cr.x0, cr.z0, cr.x1, cr.z1, y + Y_WALK, cc); wallQ(ct, cr.x0, cr.z0, cr.x1, cr.z0, y, y + Y_WALK, cc); wallQ(ct, cr.x1, cr.z0, cr.x1, cr.z1, y, y + Y_WALK, cc); wallQ(ct, cr.x1, cr.z1, cr.x0, cr.z1, y, y + Y_WALK, cc); wallQ(ct, cr.x0, cr.z1, cr.x0, cr.z0, y, y + Y_WALK, cc);
     var lot = { x0: cr.x0 + SW, z0: cr.z0 + SW, x1: cr.x1 - SW, z1: cr.z1 - SW };
     var type = A.typeOf(i, j, R, cr);
-    if (type === 'rows' || type === 'mixed' || type === 'tenements') {
+    if ((type === 'rows' || type === 'vacant') && DC.HOUSES !== false && hash(A.seed + 911, i, j) % 100 < (typeof DC.HOUSES === 'number' ? DC.HOUSES : 35) && lot.z1 - lot.z0 > 24 && lot.x1 - lot.x0 > 26) type = 'houses';
+    if (type === 'houses') {
+      top(B.ground, lot.x0, lot.z0, lot.x1, lot.z1, y + Y_LOT, mix(COL.grass, COL.grassDead, R() * 0.4));
+      houseRow(B, A, lot, 'n', R); houseRow(B, A, lot, 's', R);
+    } else if (type === 'rows' || type === 'mixed' || type === 'tenements') {
       var o = type === 'tenements' ? { minW: 16, maxW: 26, f0: 5, f1: 6, gap: 0.08, burnt: 0.08, store: 0.25, styles: ['brown', 'grey', 'red', 'redBad'] }
         : type === 'mixed' ? { minW: 7, maxW: 12, f0: 3, f1: 5, gap: 0.12, burnt: 0.1, store: 0.55, styles: ['red', 'grey', 'brown', 'redBad'] }
           : { minW: 6, maxW: 9, f0: 3, f1: 4, gap: 0.14, burnt: 0.09, store: 0.12, styles: A.id === 'west' ? ['siding', 'red', 'redBad', 'grey'] : ['red', 'brown', 'redBad', 'siding'] };
