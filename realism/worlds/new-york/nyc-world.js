@@ -16,7 +16,9 @@
 
   N.distToNyc = function (pos) {
     var s = N.e2s(pos.x, pos.z), cut = (N.geo && N.geo.frame.cutZ) || -7090;
-    var dz = Math.max(0, cut - s.z, s.z - 9000), dx = Math.max(0, -2300 - s.x, s.x - 4000);
+    var bx0 = -2300, bx1 = 4000, bz1 = 9000, DA = CFG.DISTRICTS; // v8.4: the rebuilt sides count as New York
+    if (DA && DA.ENABLED !== false) (DA.AREAS || []).forEach(function (a) { bx0 = Math.min(bx0, a.x0); bx1 = Math.max(bx1, a.x1); bz1 = Math.max(bz1, a.z1); });
+    var dz = Math.max(0, cut - s.z, s.z - bz1), dx = Math.max(0, bx0 - s.x, s.x - bx1);
     return Math.hypot(dx, dz);
   };
   // San Andreas overlay hooks ask this so they never put a "safety ground" over New York or the bridge

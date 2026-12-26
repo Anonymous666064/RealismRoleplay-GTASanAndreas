@@ -20,7 +20,7 @@
  */
 const N = await new Promise((ok) => { const w = () => (window.RRNYC ? ok(window.RRNYC) : setTimeout(w, 200)); w(); });
 const CFG = (N.cfg && N.cfg.SLOP) || {};
-const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '8.3.0', drawn: 0, total: 0, freedMB: 0 };
+const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '8.4.0', drawn: 0, total: 0, freedMB: 0 };
 const BASE = new URL('./slop/', import.meta.url).href;
 const say = (m) => { L.why = m; N.say('[city] ' + m); };
 

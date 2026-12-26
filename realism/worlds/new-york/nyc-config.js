@@ -73,6 +73,28 @@
       { id: 'wall-st',          name: 'Wall St & Broad St', area: 'Financial District', x: 298.0, z: 5722.7 }
     ],
 
+    // v8.4: the sides of the map. Manhattan (the middle) stays as it is. On the New Jersey side (west, across the
+    // Hudson) and the Brooklyn/Queens side (east, across the East River) the old skyline blocks are gone, and the game
+    // builds its own run-down neighbourhoods: a street grid, walk-ups, tenements, projects, vacant lots, warehouses,
+    // street lights, power lines and trees, with Parkway Gardens (a bigger copy of the Chicago complex) on the east
+    // side. A bridge on 34th St links Manhattan to the west side; the East River bridges land on the east side's grid.
+    // Source frame (x = grid east, z = grid south, metres).
+    DISTRICTS: {
+      ENABLED: true,
+      VIEW: 1500,            // build what is within this many metres (low quality: 1000)
+      COLLIDE: 260,          // solid within this many metres
+      CHUNK: 400,
+      GRID: { SX: 150, SZ: 100, STREET: 12, AVENUE: 20, AVE_EVERY: 4, BLVD_EVERY: 6, SIDEWALK: 4 },
+      AREAS: [
+        { id: 'west', name: 'Westside Bottoms', side: 'New Jersey side', lands: ['newJersey'], x0: -6400, x1: -1300, z0: -7080, z1: 7600, xAlign: 0, zAlign: 640.5 },
+        { id: 'east', name: 'Eastbank', side: 'Brooklyn/Queens side', lands: ['brooklyn', 'queens'], x0: 800, x1: 6600, z0: -7080, z1: 9800, xAlign: 0, zAlign: 0 }
+      ],
+      // the bridge across the Hudson on 34th St (z of W 34th St), 4 lanes
+      HUDSON_BRIDGE: { z: 640.5, WIDTH: 18, HEIGHT: 24, GRADE: 0.06 },
+      // Parkway Gardens: the Chicago complex, laid out bigger (about 2x), on the east side
+      PARKWAY_GARDENS: { ENABLED: true, area: 'east', cx: 4350, cz: 6400, w: 840, d: 560 }
+    },
+
     // The real New York (v8.1): mrdoob/slop-newyork's base map (no traffic, no people), drawn into the game.
     // Needs WebGPU: without it New York cannot be entered. Teleports wait until it has loaded.
     SLOP: {
@@ -131,4 +153,6 @@
     var ex = E.x, ez = -E.y, ax = ex + pv.x * c - pv.z * s, az = ez + pv.x * s + pv.z * c;
     o.x = Math.round(ax * 100) / 100; o.y = Math.round(-az * 100) / 100;
   }
+  // v8.4: tell the city picture which side areas the game rebuilds (their old buildings are left out)
+  if (C.DISTRICTS && C.DISTRICTS.ENABLED !== false) window.RRNYC_SLOP_CLEAR = (C.DISTRICTS.AREAS || []).map(function (a) { return { x0: a.x0, x1: a.x1, z0: a.z0, z1: a.z1 }; });
 })();

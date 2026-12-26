@@ -2435,6 +2435,7 @@ function createSignMaterial(tex, nightGlow) {
  */
 function buildBoroughLandmarks(parts, mats, list, group) {
   const rand = mulberry32(1963);
+  if (!slopCleared(LANDMARK_SITES.bigAllis.x, LANDMARK_SITES.bigAllis.z)) {
   // --- Ravenswood Generating Station ("Big Allis") ---
   const A = LANDMARK_SITES.bigAllis;
   list.push({ x: A.x + 18, y: 0, z: A.z, w: 50, h: 38, d: 120, rot: 0, tint: [0.52, 0.5, 0.46], style: 2, seed: 3 });
@@ -2445,6 +2446,8 @@ function buildBoroughLandmarks(parts, mats, list, group) {
     parts.add(mats.stack, stack, parts.matrixOf(A.x - 8, h * 0.5, A.z - 45 + k * 30, 1, h, 1));
   }
 
+  }
+  if (!slopCleared(LANDMARK_SITES.eggs.x, LANDMARK_SITES.eggs.z)) {
   // --- Newtown Creek Wastewater Treatment Plant digester eggs ---
   const E = LANDMARK_SITES.eggs;
   const egg = new THREE.SphereGeometry(1, 18, 12);
@@ -2458,13 +2461,16 @@ function buildBoroughLandmarks(parts, mats, list, group) {
   parts.box(mats.darkSteel, E.x, 44, E.z + 15, 96, 1.4, 2.6);
   list.push({ x: E.x, y: 0, z: E.z + 52, w: 100, h: 12, d: 20, rot: 0, tint: [0.55, 0.53, 0.5], style: 2, seed: 11 });
 
+  }
+  const pg = new THREE.PlaneGeometry(1, 1);
+  if (!slopCleared(LANDMARK_SITES.pepsi.x, LANDMARK_SITES.pepsi.z)) {
   // --- Pepsi-Cola sign (Gantry Plaza State Park), facing Manhattan ---
   const P = LANDMARK_SITES.pepsi;
   const pepsiTex = makeSignTexture('Pepsi-Cola', { font: 'italic bold 190px "Snell Roundhand", "Brush Script MT", "Segoe Script", cursive', color: '#ff2a2a', glow: '#7a0505' });
   const pepsiMat = createSignMaterial(pepsiTex, 4.0);
   const signW = 34;
   const signH = 9;
-  const pg = new THREE.PlaneGeometry(1, 1);
+  // (pg declared above: shared with the Domino sign)
   const pm = new THREE.Mesh(pg, pepsiMat);
   pm.position.set(P.x - 1, 10.5 + signH * 0.5, P.z);
   pm.rotation.y = -Math.PI / 2;
@@ -2481,6 +2487,8 @@ function buildBoroughLandmarks(parts, mats, list, group) {
     parts.box(mats.darkSteel, P.x + 1, 20, gz, 16, 3.2, 10);
   }
 
+  }
+  if (!slopCleared(LANDMARK_SITES.domino.x, LANDMARK_SITES.domino.z)) {
   // --- Domino Sugar refinery & sign (Williamsburg) ---
   const D = LANDMARK_SITES.domino;
   list.push({ x: D.x - 2, y: 0, z: D.z, w: 30, h: 40, d: 60, rot: 0, tint: [0.45, 0.25, 0.18], style: 2, seed: 19 });
@@ -2494,12 +2502,16 @@ function buildBoroughLandmarks(parts, mats, list, group) {
   group.add(dm);
   parts.box(mats.darkSteel, D.x - 16.8, 40, D.z, 0.6, 1.2, 36);
 
+  }
+  if (!slopCleared(LANDMARK_SITES.yankee.x, LANDMARK_SITES.yankee.z)) {
   // --- Yankee Stadium (limestone facade ring, seating bowl, field) ---
   const Y = LANDMARK_SITES.yankee;
   parts.add(mats.limestone, new THREE.CylinderGeometry(1, 1, 1, 48, 1, true), parts.matrixOf(Y.x, 15, Y.z, 118, 30, 98, 0, 0.5, 0));
   parts.add(mats.seats, new THREE.CylinderGeometry(0.97, 0.5, 1, 48, 1, true), parts.matrixOf(Y.x, 15.5, Y.z, 118, 29, 98, 0, 0.5, 0));
   parts.add(mats.field, new THREE.CircleGeometry(1, 40), parts.matrixOf(Y.x, 1.2, Y.z, 60, 1, 50, -Math.PI / 2, 0, 0));
 
+  }
+  if (!slopCleared(LANDMARK_SITES.hoboken.x, LANDMARK_SITES.hoboken.z)) {
   // --- Hoboken Terminal (Lackawanna) with its clock tower and ferry slips on the Hudson ---
   const H = LANDMARK_SITES.hoboken;
   parts.box(mats.limestone, H.x, 0, H.z, 26, 15, 100);
@@ -2507,6 +2519,7 @@ function buildBoroughLandmarks(parts, mats, list, group) {
   parts.box(mats.limestone, H.x - 3, 0, H.z + 54, 9, 50, 9);
   parts.add(mats.copper, new THREE.ConeGeometry(5.8, 11, 4), parts.matrixOf(H.x - 3, 55.5, H.z + 54, 1, 1, 1, 0, Math.PI / 4, 0));
   for (let k = 0; k < 6; k++) parts.box(mats.copper, H.x + 21, 0, H.z - 40 + k * 16, 16, 6 + rand(), 11);
+  }
 }
 
 // =====================================================================================================================
@@ -2903,7 +2916,7 @@ function buildBrooklynBridge(group, parts, spec, mats) {
   const [t1, t2] = spec.towers;
   const sideSpan = spec.sideSpan / f.L;
   const anchor1 = t1 - sideSpan;
-  const anchor2 = t2 + sideSpan;
+  const anchor2 = Math.min(0.86, t2 + sideSpan); // v8.4: ramp down before the Brooklyn landing (was past the end, deck ended in the air)
   const profile = makeDeckProfile(spec, anchor1, anchor2, 0.84);
   const trussH = 5;
   buildDeck(B, spec, f, profile, mats, steel, { trussH, trussFrom: anchor1, trussTo: anchor2 });
@@ -3237,6 +3250,19 @@ function createLandmarkMaterials() {
  * columns stand only on blocks. Returns the colliders of the bridge parts standing on Manhattan (anchorages, piers,
  * columns, deck ends too low to drive under).
  */
+// Realism Roleplay v8.4: the game rebuilds the neighbourhoods either side of Manhattan itself (nyc-districts.js);
+// it lists them in window.RRNYC_SLOP_CLEAR (source-frame rectangles), and the generic buildings and landmarks on
+// New Jersey and Brooklyn/Queens land inside them are left out of the picture here.
+function slopCleared(x, z) {
+  const R = (typeof window !== 'undefined' && window.RRNYC_SLOP_CLEAR) || null;
+  if (!R || !R.length) return false;
+  let hit = false;
+  for (const r of R) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) { hit = true; break; }
+  if (!hit) return false;
+  const land = landAt(x, z);
+  return !!(land && !land.filler && (land.id === 'nj' || land.id === 'li'));
+}
+
 function buildBoroughs(scene, { sidewalks = [] } = {}) {
   const t0 = performance.now();
   const group = new THREE.Group();
@@ -3264,6 +3290,9 @@ function buildBoroughs(scene, { sidewalks = [] } = {}) {
   buildGovernorsIsland(parts, lm, list, landMat, group);
   buildBoroughLandmarks(parts, lm, list, group);
   const buildingMat = createBoroughBuildingMaterial();
+  const kept = list.filter((b) => !slopCleared(b.x, b.z));
+  stats.cleared = list.length - kept.length;
+  list.length = 0; for (const b of kept) list.push(b);
   for (const mesh of buildBuildingChunks(list, buildingMat, 1200, 'BoroughBuildings')) group.add(mesh);
   parts.build(group);
 

@@ -15,6 +15,8 @@
     if (!pos || !N.loaded) return null;
     var s = N.e2s(pos.x, pos.z), cut = N.geo.frame.cutZ || -7090;
     if (N.B && N.B.pts) { var nb = N.B.near(pos.x, pos.z); if (nb.d < (N.B.width || 24) && nb.p && !nb.p.land) return { area: 'bridge', name: 'San Andreas - New York Bridge', s: s }; if (nb.d < 30 && nb.p && nb.p.land === 'sa') return { area: 'bridge', name: 'Bridge approach (San Andreas)', s: s }; }
+    var dn = N.D && N.D.where ? N.D.where(s) : null; // v8.4: the rebuilt sides and their bridges
+    if (dn) return { area: 'nyc', name: dn, s: s };
     if (s.z < cut - 5 || s.z > 9500 || s.x < -4000 || s.x > 6000) return null;
     return { area: 'nyc', name: 'New York City', s: s };
   };
@@ -144,6 +146,7 @@
     try {
       ctx.fillStyle = 'rgba(70,72,78,.9)'; ctx.beginPath(); (N.S.lands || []).forEach(function (r) { polyPx(ctx, r, toPx); }); ctx.fill();
       ctx.fillStyle = 'rgba(150,148,140,.95)'; ctx.beginPath(); blocksNear(s, 500).forEach(function (i) { polyPx(ctx, N.geo.blocks[i], toPx); }); ctx.fill();
+      if (N.D && N.D.mapDraw) N.D.mapDraw(ctx, function (sx, sz) { var e = N.s2e(sx, sz), q = toPx({ x: e.x, z: e.z }); return q ? [q.x, q.y] : [-9999, -9999]; }, 1, { x0: s.x - 500, x1: s.x + 500, z0: s.z - 500, z1: s.z + 500 }); // v8.4 sides
       if (N.B && N.B.pts) { ctx.strokeStyle = 'rgba(210,210,200,.95)'; ctx.lineWidth = 4; ctx.beginPath(); N.B.pts.forEach(function (p, i) { var q = toPx({ x: p.x, z: p.z }); if (!q) return; if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }); ctx.stroke(); }
       if (V.route) { ctx.strokeStyle = '#c63df0'; ctx.lineWidth = 3.5; ctx.beginPath(); var p = V.route.pts, f = true; for (var i = 0; i < p.length; i += 2) { var e = N.s2e(p[i], p[i + 1]), q = toPx({ x: e.x, z: e.z }); if (!q) continue; if (f) { ctx.moveTo(q.x, q.y); f = false; } else ctx.lineTo(q.x, q.y); } ctx.stroke(); }
     } catch (e) {}
@@ -203,6 +206,7 @@
     x.fillStyle = '#1c2a33'; x.fillRect(0, 0, W, H);
     (N.S.lands || []).forEach(function (f) { poly(f, '#3b3d42'); });
     var G = N.geo; G.blocks.forEach(function (f) { poly(f, '#8c8a84'); });
+    if (N.D && N.D.mapDraw) N.D.mapDraw(x, P, z, { x0: M.cx - W / 2 / z, x1: M.cx + W / 2 / z, z0: M.cz - H / 2 / z, z1: M.cz + H / 2 / z }); // v8.4 sides
     (G.parks || []).forEach(function (p) { (p[2] || []).forEach(function (f) { poly(f, '#4f7a42'); }); });
     if (G.centralPark) { if (G.centralPark.outline) poly(G.centralPark.outline, '#4f7a42'); (G.centralPark.water || []).forEach(function (w) { if (w.ring) poly(w.ring, '#2b5266'); }); }
     if (z > 0.35) { x.strokeStyle = '#ffffff22'; x.lineWidth = 1; G.roads.forEach(function (rd) { var p = rd[4]; x.beginPath(); for (var i = 0; i < p.length; i += 2) { var q = P(p[i], p[i + 1]); if (!i) x.moveTo(q[0], q[1]); else x.lineTo(q[0], q[1]); } x.stroke(); }); }
