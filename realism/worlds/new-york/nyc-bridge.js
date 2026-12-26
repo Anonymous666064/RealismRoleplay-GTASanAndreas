@@ -13,17 +13,20 @@
   function store() { return window.RRNYC_STORE || {}; }
 
   // ---------------- path ----------------
-  function dirUp() { return { x: N.X.s, z: -N.X.c }; } // heading direction in engine x/z
+  // v8.3: the bridge runs from the blank United States land (N.US) into San Andreas; without it, from New York's anchor
+  function start() { var u = N.US && N.US.enabled && N.US.bridgeStart ? N.US.bridgeStart() : null; return u || { x: N.X.ax, y: N.X.ground, z: N.X.az, d: { x: N.X.s, z: -N.X.c } }; }
+  function dirUp() { return start().d; } // direction from the start into San Andreas, engine x/z
   B.saEnd = function () {
     var st = store();
-    if (st.bridgeEnd) return { x: st.bridgeEnd.x, y: st.bridgeEnd.y, z: st.bridgeEnd.z, src: st.bridgeEnd.src || 'saved' };
+    if (st.usBridgeEnd) return { x: st.usBridgeEnd.x, y: st.usBridgeEnd.y, z: st.usBridgeEnd.z, src: st.usBridgeEnd.src || 'saved' };
+    if (N.US && N.US.enabled) return N.US.bridgeFallback();
     if (BC.SA_END) { var e = N.gta2e(BC.SA_END); return { x: e.x, y: e.y, z: e.z, src: 'config' }; }
     var f = N.gta2e(BC.FALLBACK_SA_END || { x: 681.1, y: -2047.5, z: 4 }); return { x: f.x, y: f.y, z: f.z, src: 'fallback' };
   };
   // look for dry land along the heading (San Andreas collision only exists near the player, so this runs when close)
   B.search = function () {
-    var d = dirUp(), a = { x: N.X.ax, z: N.X.az }, run = 0, first = null;
-    for (var s = BC.SEARCH_FROM || 250; s <= (BC.SEARCH_TO || 1800); s += 10) {
+    var S0 = start(), d = S0.d, a = { x: S0.x, z: S0.z }, run = 0, first = null, us = N.US && N.US.enabled;
+    for (var s = us ? 30 : (BC.SEARCH_FROM || 250); s <= (us ? 900 : (BC.SEARCH_TO || 1800)); s += 10) {
       var x = a.x + d.x * s, z = a.z + d.z * s, y = N.saGroundAt(x, 400, z, 800);
       if (y != null && y > 0.8) { if (!run) first = s; run++; if (run >= 3) { var s2 = first + 25, ex = a.x + d.x * s2, ez = a.z + d.z * s2, ey = N.saGroundAt(ex, 400, ez, 800); return { x: ex, y: (ey != null ? ey : y), z: ez, src: 'found' }; } }
       else run = 0;
@@ -33,14 +36,14 @@
   function bez(p0, p1, p2, p3, t) { var u = 1 - t; return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3; }
   // sampled centreline: [{x,y,z,tx,tz,s}] every ~5 m, NYC inland ramp -> water span -> SA inland ramp
   B.path = function (E) {
-    var d = dirUp(), A = { x: N.X.ax, y: N.X.ground, z: N.X.az }, ramp = BC.LAND_RAMP || 45, pts = [];
+    var S0 = start(), d = S0.d, A = { x: S0.x, y: S0.y, z: S0.z }, ramp = BC.LAND_RAMP || 45, pts = [];
     var L = Math.hypot(E.x - A.x, E.z - A.z), ux = (E.x - A.x) / L, uz = (E.z - A.z) / L;
     // the SA end arrives along a blend of the heading and the straight line, so a sideways offset becomes a gentle curve
     var ex = d.x * 0.5 + ux * 0.5, ez = d.z * 0.5 + uz * 0.5, el = Math.hypot(ex, ez); ex /= el; ez /= el;
     var c1 = { x: A.x + d.x * L / 3, z: A.z + d.z * L / 3 }, c2 = { x: E.x - ex * L / 3, z: E.z - ez * L / 3 };
     var step = 5, i;
     for (i = Math.round(ramp / step); i > 0; i--) pts.push({ x: A.x - d.x * i * step, z: A.z - d.z * i * step, y: A.y, land: 'nyc' });
-    var n = Math.max(20, Math.round(L / step)), clr = BC.CLEARANCE == null ? 14 : BC.CLEARANCE;
+    var n = Math.max(20, Math.round(L / step)), clr = Math.min(BC.CLEARANCE == null ? 14 : BC.CLEARANCE, L * 0.05); // a short span gets a low arch
     for (i = 0; i <= n; i++) {
       var t = i / n, x = bez(A.x, c1.x, c2.x, E.x, t), z = bez(A.z, c1.z, c2.z, E.z, t), sm = t * t * (3 - 2 * t), sn = Math.sin(Math.PI * t);
       pts.push({ x: x, z: z, y: A.y + (E.y - A.y) * sm + clr * sn * sn, span: true });
@@ -136,8 +139,9 @@
     [deck, mk, fx].forEach(function (g) { if (!g.empty()) grp.add(new T.Mesh(g.geometry(), mat)); });
     // gantries: entering New York (seen from San Andreas) and entering San Andreas (seen from New York)
     var sg = new N.GB(), iSA = pts.length - Math.round((BC.LAND_RAMP || 45) / 5) - 2, iNY = Math.round((BC.LAND_RAMP || 45) / 5) + 2;
-    gantry(grp, sg, pts[Math.max(0, iSA)], hw, ['NEW YORK CITY', 'Manhattan  \u2193  Harlem / Midtown'], 1);
-    gantry(grp, sg, pts[Math.min(pts.length - 1, iNY)], hw, ['SAN ANDREAS', 'Los Santos  \u2191  Santa Maria Beach'], -1);
+    var usB = N.US && N.US.enabled;
+    gantry(grp, sg, pts[Math.max(0, iSA)], hw, usB ? ['UNITED STATES', 'New York City  \u2192  east'] : ['NEW YORK CITY', 'Manhattan  \u2193  Harlem / Midtown'], 1);
+    gantry(grp, sg, pts[Math.min(pts.length - 1, iNY)], hw, usB ? ['SAN ANDREAS', 'Las Venturas  \u2190  Los Santos'] : ['SAN ANDREAS', 'Los Santos  \u2191  Santa Maria Beach'], -1);
     if (!sg.empty()) grp.add(new T.Mesh(sg.geometry(), mat));
     sc.add(grp); grp.children.forEach(function (o) { o.matrixAutoUpdate = false; o.updateMatrix(); }); grp.updateMatrixWorld(true);
     B.group = grp; B.pts = pts; B.end = E; B.width = hw * 2;
@@ -157,10 +161,10 @@
   };
   // auto-find the San Andreas landing once San Andreas collision is loaded near it
   B.maybeSearch = function (pos) {
-    var st = store(); if (st.bridgeEnd || BC.SA_END || B.searched) return;
+    var st = store(); if (st.usBridgeEnd || (BC.SA_END && !(N.US && N.US.enabled)) || B.searched) return;
     var f = B.saEnd(); if (Math.hypot(pos.x - f.x, pos.z - f.z) > 500) return;
     B.tries = (B.tries || 0) + 1; var r = B.search();
-    if (r) { B.searched = true; st.bridgeEnd = r; N.saveStore(); N.say('bridge landing found on San Andreas at GTA ' + JSON.stringify(N.e2gta(r))); if (Math.hypot(r.x - B.end.x, r.z - B.end.z) > 5 || Math.abs(r.y - B.end.y) > 1) B.build(r); }
+    if (r) { B.searched = true; st.usBridgeEnd = r; N.saveStore(); N.say('bridge landing found on San Andreas at GTA ' + JSON.stringify(N.e2gta(r))); if (Math.hypot(r.x - B.end.x, r.z - B.end.z) > 5 || Math.abs(r.y - B.end.y) > 1) B.build(r); }
     else if (B.tries > 40) B.searched = true;
   };
 })();

@@ -1,4 +1,4 @@
-/* Realism Roleplay: New York City region, central settings (v8.1).
+/* Realism Roleplay: New York City region, central settings (v8.3).
  * Change the numbers here instead of editing positions anywhere else. Every NYC object
  * (ground, buildings, trees, markings, bridge, map, routes) is placed from NYC_WORLD_ORIGIN.
  *
@@ -10,7 +10,33 @@
   window.RRNYC_CONFIG = {
     // The anchor: where New York's road network meets the bridge (the north end of Frederick Douglass
     // Blvd / 8th Ave on the source map's northern edge). It is NOT the spawn point.
-    NYC_WORLD_ORIGIN: { x: 451.34, y: -2969.32, z: -1.95, heading: 14 },
+    // v8.3: New York sits where it is in real life on a 1:100 map of the United States (see US below);
+    // the anchor is worked out from NYC_REAL at the bottom of this file. heading 29.02 = Manhattan's real grid.
+    NYC_WORLD_ORIGIN: { x: 451.34, y: -2969.32, z: -1.95, heading: 29.02 },
+    // the source city's origin (5th Ave & 42nd St) in real life
+    NYC_REAL: { lat: 40.7527, lon: -73.9817 },
+
+    // v8.3: the United States. San Andreas stays exactly where it is and stands in for California; every other
+    // place is put where it is in real life, 1 game metre = SCALE real metres. Blank flat land (built in
+    // three.js, with collision) fills the lower 48 states between the worlds; ocean around it. Add a state:
+    // give it a REAL lat/lon and project it with RRNYC_CONFIG.usProject(lat, lon).
+    US: {
+      ENABLED: true,
+      SCALE: 100,                                  // real metres per game metre (San Andreas itself is about 1:100)
+      REF_LAT: 39,                                 // map projection: equirectangular, true scale at 39 N
+      LA_REAL: { lat: 34.0522, lon: -118.2437 },   // downtown Los Angeles...
+      LA_GTA: { x: 1500, y: -1300 },               // ...is downtown Los Santos
+      SA_BOX: { x0: -3000, y0: -3000, x1: 3000, y1: 3000 }, // the San Andreas map: no blank land or ocean inside it
+      NYC_HOLE: { x0: -9000, x1: 9000, z1: 12000 }, // New York's own water (source frame), from its northern cut south
+      NYC_LAND: { x0: -14000, x1: 30000, z0: -14000, z1: 22000 }, // land around New York's real-size world (source frame)
+      CELL: 500,                                   // grid size of the blank land (metres)
+      LAND_DROP: 0.15,                             // blank land sits this far below New York's streets (2.05 m -> 1.9 m)
+      WATER_LEVEL: -0.12, SEA_FLOOR: -8,
+      OCEAN_MARGIN: 6000,                          // ocean this far beyond the coasts
+      SA_HIDE_BEYOND: 2500,                        // San Andreas (its map, traffic, people) is hidden this far outside it
+      // the road out of San Andreas: a bridge from Las Venturas' east shore (Linden Side) to the blank land, heading east
+      BRIDGE_AT: { x: 3060, y: 1300 }, BRIDGE_SA_FALLBACK: { x: 2905, y: 1300, z: 10 }
+    },
 
     // Which point of the source city sits on the anchor, in the source's own frame
     // (metres, x = Manhattan-grid east, z = grid south, origin = 5th Ave & 42nd St).
@@ -92,4 +118,17 @@
     MAP_KEY: 'KeyN',           // opens the New York map while you are in or near New York
     DEBUG: false
   };
+  // ---- v8.3: real-world placement ----
+  var C = window.RRNYC_CONFIG, U = C.US || {};
+  C.usProject = function (lat, lon) {
+    var R = 6371000, k = Math.PI / 180, S = U.SCALE || 100, la = U.LA_REAL || { lat: 34.0522, lon: -118.2437 }, g = U.LA_GTA || { x: 1500, y: -1300 };
+    return { x: g.x + R * (lon - la.lon) * k * Math.cos((U.REF_LAT || 39) * k) / S, y: g.y + R * (lat - la.lat) * k / S };
+  };
+  if (U.ENABLED !== false && C.NYC_REAL) {
+    // put the source origin (5th Ave & 42nd St) on its real spot: solve the anchor from the pivot and heading
+    var o = C.NYC_WORLD_ORIGIN, pv = C.SOURCE_PIVOT, E = C.usProject(C.NYC_REAL.lat, C.NYC_REAL.lon);
+    var th = o.heading * Math.PI / 180 * (C.HEADING_CLOCKWISE === false ? -1 : 1), c = Math.cos(th), s = Math.sin(th);
+    var ex = E.x, ez = -E.y, ax = ex + pv.x * c - pv.z * s, az = ez + pv.x * s + pv.z * c;
+    o.x = Math.round(ax * 100) / 100; o.y = Math.round(-az * 100) / 100;
+  }
 })();

@@ -20,7 +20,7 @@
  */
 const N = await new Promise((ok) => { const w = () => (window.RRNYC ? ok(window.RRNYC) : setTimeout(w, 200)); w(); });
 const CFG = (N.cfg && N.cfg.SLOP) || {};
-const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '8.1.2', drawn: 0, total: 0, freedMB: 0 };
+const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '8.3.0', drawn: 0, total: 0, freedMB: 0 };
 const BASE = new URL('./slop/', import.meta.url).href;
 const say = (m) => { L.why = m; N.say('[city] ' + m); };
 
@@ -352,6 +352,16 @@ void main() {
   if (lin > 0.5) c = pow(c, vec3(2.2));
   gl_FragColor = vec4(c, 1.0);
 }`;
+const FS_FB = `
+uniform sampler2D map; uniform vec4 vp; uniform float on; uniform float lin; uniform vec3 fb;
+#include <logdepthbuf_pars_fragment>
+void main() {
+#include <logdepthbuf_fragment>
+  vec3 c = fb;
+  if (on > 0.5) { vec4 t = texture2D(map, (gl_FragCoord.xy - vp.xy) / vp.zw); if (t.a >= 0.5) c = t.rgb; }
+  if (lin > 0.5) c = pow(c, vec3(2.2));
+  gl_FragColor = vec4(c, 1.0);
+}`;
 const SKY_VS = `
 uniform float farD; uniform mat4 invProj;
 #include <common>
@@ -385,6 +395,13 @@ function makeGL() {
   };
   const mat = prep(new T.ShaderMaterial({ uniforms: { map: { value: tex }, vp: { value: new T.Vector4(0, 0, 1, 1) }, on: { value: 0 }, lin: { value: 0 } }, vertexShader: VS, fragmentShader: FS, fog: false, toneMapped: false, side: T.DoubleSide }));
   mat.name = 'RR_NYC_CITY'; mat.userData.rrCity = true;
+  // v8.3: the blank United States land around New York shows the city picture too, and its own colour where
+  // the city draws nothing (instead of a hole)
+  const extra = [];
+  L.pictureMat = (rgb) => {
+    const m = prep(new T.ShaderMaterial({ uniforms: { map: { value: tex }, vp: { value: new T.Vector4(0, 0, 1, 1) }, on: { value: 0 }, lin: { value: 0 }, fb: { value: new T.Vector3(rgb[0], rgb[1], rgb[2]) } }, vertexShader: VS, fragmentShader: FS_FB, fog: false, toneMapped: false, side: T.DoubleSide }));
+    m.name = 'RR_US_PICTURE'; extra.push(m); return m;
+  };
   const skyMat = prep(new T.ShaderMaterial({ uniforms: { map: { value: tex }, vp: { value: new T.Vector4(0, 0, 1, 1) }, on: { value: 0 }, lin: { value: 0 }, farD: { value: 2000 }, invProj: { value: new T.Matrix4() } }, vertexShader: SKY_VS, fragmentShader: FS, fog: false, toneMapped: false, transparent: true, blending: T.NoBlending, depthWrite: false, depthTest: true, depthFunc: T.LessEqualDepth }), true); // drawn after everything, also after a see-through sky
   const sky = new T.Mesh(new T.PlaneGeometry(2, 2), skyMat); sky.name = 'RR_NYC_SKY'; sky.frustumCulled = false; sky.renderOrder = 1e9; sky.matrixAutoUpdate = false;
   // drawn first every frame with the game camera: renders the city for this frame
@@ -404,7 +421,7 @@ function makeGL() {
       if (canvas.width !== texW || canvas.height !== texH) {
         const old = tex; tex = new T.CanvasTexture(canvas); tex.generateMipmaps = false; tex.minFilter = T.LinearFilter; tex.magFilter = T.LinearFilter;
         if ('colorSpace' in tex) tex.colorSpace = T.NoColorSpace || '';
-        mat.uniforms.map.value = tex; skyMat.uniforms.map.value = tex; texW = canvas.width; texH = canvas.height; L.resizes = (L.resizes || 0) + 1;
+        mat.uniforms.map.value = tex; skyMat.uniforms.map.value = tex; extra.forEach((m) => { m.uniforms.map.value = tex; }); texW = canvas.width; texH = canvas.height; L.resizes = (L.resizes || 0) + 1;
         try { old.dispose(); } catch (x) {}
       }
       tex.needsUpdate = true; L.drawnFrames = (L.drawnFrames || 0) + 1;

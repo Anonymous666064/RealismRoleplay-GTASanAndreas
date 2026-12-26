@@ -21,7 +21,9 @@
   };
   // San Andreas overlay hooks ask this so they never put a "safety ground" over New York or the bridge
   window.__RR_NYC_HERE = function () {
-    if (!ST.enabled || !N.ready) return false; var p = N.pos(); if (!p) return false;
+    if (!ST.enabled) return false; var p = N.pos(); if (!p) return false;
+    if (N.US && N.US.enabled && N.US.here(p)) return true;               // v8.3: the blank United States land and its bridge
+    if (!N.ready) return false;
     if (N.distToNyc(p) < 60) return true; if (N.B && N.B.pts) return N.B.near(p.x, p.z).d < 40; return false;
   };
 
@@ -34,12 +36,12 @@
     N.setupWhy = '';
     N.makeMaterials(); N.makeRoot(); N.S.index(); N.S.buildGlobal();
     if (!N.S.globalDone) { N.say('ground collider failed; will retry'); return false; }
-    try { N.B.build(); } catch (e) { N.say('bridge: ' + e.message); }
+    if (!(N.US && N.US.enabled)) { try { N.B.build(); } catch (e) { N.say('bridge: ' + e.message); } } // v8.3: the US land builds it
     setupDone = true; N.ready = true; N.say('New York ready');
     return true;
   }
   function teardown() {
-    try { N.S.unloadAll(); N.S.dropGlobal(); N.B.remove(); } catch (e) {}
+    try { N.S.unloadAll(); N.S.dropGlobal(); if (!(N.US && N.US.enabled)) N.B.remove(); } catch (e) {}
     if (N.root && N.root.parent) N.root.parent.remove(N.root);
     setupDone = false; N.ready = false; saWorld(false);
     var pill = document.getElementById('rr-nyc-pill'); if (pill) pill.style.display = 'none';
@@ -54,7 +56,9 @@
     var pos = N.pos(); if (!pos) return;
     hold(pos); spawnCheck(pos);
     var inside = N.ready && N.cityReady() && N.LAYER.on && N.distToNyc(pos) < (CFG.SA_UNLOAD_WITHIN || 25);
-    if (inside || saHidden) saWorld(inside);
+    // v8.3: far out on the United States land, San Andreas (its map, traffic, people) is hidden too
+    var away = !!(N.US && N.US.enabled && N.US.built && N.US.outsideSA(pos.x, pos.z) > ((CFG.US || {}).SA_HIDE_BEYOND || 2500));
+    if (inside || away || saHidden) saWorld(inside || away);
     if (!N.loaded) { if (N._lfT && Date.now() - N._lfT < 15000) return; if (N.distToNyc(pos) < (CFG.LOAD_WITHIN || 4500)) N.load().catch(loadFail); return; }
     var w = N.world(); if (lastWorld && w !== lastWorld && setupDone) { N.say('physics world changed, rebuilding'); teardown(); } lastWorld = w;
     if (!setupDone && !setup()) return;
@@ -62,7 +66,7 @@
     var d = N.distToNyc(pos), P = N.S.preset();
     if (d < P.far + 600) { farSince = 0; N.S.tick(N.e2s(pos.x, pos.z)); }
     else { if (!farSince) farSince = performance.now(); else if (performance.now() - farSince > 60000) N.S.unloadAll(); }
-    if (N.B) N.B.maybeSearch(pos);
+    if (N.B && !(N.US && N.US.enabled)) N.B.maybeSearch(pos);
     try { N.NAV.hud(pos); } catch (e) { N.say('hud: ' + e.message); }
     var t = performance.now(); if (t - lastLight > 2000) { lastLight = t; N.updateLight(); }
     if (t - lastHook > 1000) { lastHook = t; hookMaps(); }
@@ -163,7 +167,7 @@
     if (online()) { N.chat('Teleporting is single player only. Drive over the bridge.'); return; }
     if (!N.ready || !N.B.pts) { N.chat(status()); return; }
     var e2 = N.B.pts[N.B.pts.length - 1]; try { placeAt(e2, e2.y + 0.4); } catch (x) { N.chat('Could not move you: ' + x.message); return; }
-    N.chat('You are at the San Andreas end of the bridge. New York is straight ahead.');
+    N.chat(N.US && N.US.enabled ? 'You are at the San Andreas end of the bridge in Las Venturas. Cross it and head east across the country to reach New York.' : 'You are at the San Andreas end of the bridge. New York is straight ahead.');
   };
   // start spot: once per page load, the first time the player is in the world
   var spawnDone = false, spawnT0 = 0;
@@ -174,7 +178,7 @@
     if (gm && ('title' in gm.dataset || 'mobileTitle' in gm.dataset) && gm.getClientRects().length) { spawnT0 = 0; return; }
     if (!spawnT0) { spawnT0 = performance.now(); return; }
     if (performance.now() - spawnT0 < 1500) return;      // let the game finish placing the player first
-    spawnDone = true; N.chat('New York v8.2 is installed. /nyc for status, dev menu: Worlds & locations to go there.'); if (online()) return;
+    spawnDone = true; N.chat('New York v8.3 is installed (United States map). /nyc for status, dev menu: Worlds & locations to go there.'); if (online()) return;
     var sp = N.spawnPref();
     if (window.__RR_GLOBE_MENU) {                         // the title-screen globe decides, and only for a new game
       var pend = null; try { pend = JSON.parse(localStorage.getItem('rrSpawnPending') || 'null'); localStorage.removeItem('rrSpawnPending'); } catch (e) {}
@@ -237,10 +241,10 @@
       if (a[1] === 'here') {
         var pos = N.pos(); if (!pos) return; var gy = N.groundAt(pos.x, pos.y + 3, pos.z, 20);
         if (N.distToNyc(pos) < 200) return N.chat('Stand on a San Andreas road (not in New York) and try again.');
-        ST.bridgeEnd = { x: pos.x, y: gy != null ? gy : pos.y - (pos.car ? 0.7 : 0.9), z: pos.z, src: 'set by you' }; N.saveStore(); N.B.build();
+        ST.usBridgeEnd = { x: pos.x, y: gy != null ? gy : pos.y - (pos.car ? 0.7 : 0.9), z: pos.z, src: 'set by you' }; N.saveStore(); N.B.build();
         return N.chat('The bridge now lands where you stand. /nyc bridge reset goes back to the automatic landing.');
       }
-      if (a[1] === 'reset') { delete ST.bridgeEnd; N.saveStore(); N.B.searched = false; N.B.tries = 0; N.B.build(); return N.chat('Bridge landing reset; it is found again when you are near the San Andreas end.'); }
+      if (a[1] === 'reset') { delete ST.usBridgeEnd; N.saveStore(); N.B.searched = false; N.B.tries = 0; N.B.build(); return N.chat('Bridge landing reset; it is found again when you are near the San Andreas end.'); }
       return N.chat('Use /nyc bridge here (stand on the San Andreas road it should start from) or /nyc bridge reset.');
     }
     if (c === 'go') {
