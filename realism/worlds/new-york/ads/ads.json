@@ -1,7 +1,13 @@
 {
-  "_help": "Put your .mp4/.webm videos or .png/.jpg/.webp images in this ads folder, then list them under ads. Screen design 1 shows the first ad, 2 the second, and so on (up to 16). Reload the game after editing. Type /nyc ads in game to check them. See README-ADS.txt.",
+  "_help": "Times Square billboard ads. Files live in this ads folder. Reload the game after editing; type /nyc ads in game to check them.",
   "enabled": true,
-  "keepBuiltIn": true,
+  "keepBuiltIn": false,
   "fit": "cover",
-  "ads": []
+  "ads": [
+    { "file": "iPear(ad).png" },
+    { "file": "DeFro(ad).png" },
+    { "file": "RAGE-energy(ad).png" },
+    { "file": "doggy-coin(ad).png" },
+    { "file": "Dodge(ad).png" }
+  ]
 }
