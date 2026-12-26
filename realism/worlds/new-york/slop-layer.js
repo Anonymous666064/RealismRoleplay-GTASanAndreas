@@ -20,7 +20,7 @@
  */
 const N = await new Promise((ok) => { const w = () => (window.RRNYC ? ok(window.RRNYC) : setTimeout(w, 200)); w(); });
 const CFG = (N.cfg && N.cfg.SLOP) || {};
-const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '8.4.0', drawn: 0, total: 0, freedMB: 0 };
+const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '8.5.0', drawn: 0, total: 0, freedMB: 0 };
 const BASE = new URL('./slop/', import.meta.url).href;
 const say = (m) => { L.why = m; N.say('[city] ' + m); };
 
@@ -51,6 +51,7 @@ function limits() {
 
 // ---------------------------------------------------------------- WebGPU side
 let THREE = null, TSL = null, R = null, scene = null, cam = null, pipe = null, grade = null, light = null;
+let depthPipe = null, depthNF = null, depthBad = 0; // v8.5: the city's depth picture
 let world = null; // { blocks, details, boroughs, updateSceneCulling, clip, scenePass }
 let colSrc = null, cityCfg = null;
 let canvas = null, building = null, lastPreset = '', presetT = 0, elapsed = 0, lastT = 0;
@@ -137,6 +138,22 @@ async function build() {
     const solid = rev ? TSL.step(TSL.float(1e-7), dN) : TSL.float(1).sub(TSL.step(TSL.float(0.9999999), dN));
     const finalNode = TSL.vec4(grade.outputNode.rgb, TSL.max(solid, TSL.step(TSL.float(0.5), sp.getTextureNode('output').a)));
     pipe = new THREE.RenderPipeline(R, finalNode);
+    // v8.5: one picture, one depth. A second, cheap pass writes the city's depth (metres from the camera, 24 bits in
+    // RGB) into the same canvas right after the colour, so the game can sort CJ, cars and San Andreas against every
+    // step, kiosk and bench of the city instead of against its rough invisible copy. It reads the depth texture the
+    // colour pass already made: the city is not drawn twice.
+    try {
+      if (CFG.DEPTH !== false) {
+        const dT = sp.getTexture('depth'), nU = TSL.uniform(0.3), fU = TSL.uniform(20000);
+        const d = TSL.texture(dT).r;
+        const z = rev ? nU.mul(fU).div(d.mul(fU.sub(nU)).add(nU)) : nU.mul(fU).div(fU.sub(d.mul(fU.sub(nU))));
+        const sky = rev ? TSL.float(1).sub(TSL.step(TSL.float(1e-7), d)) : TSL.step(TSL.float(0.9999999), d);
+        const v = TSL.mix(TSL.min(TSL.floor(z.mul(1024)), TSL.float(16777214)), TSL.float(16777215), sky);
+        const r = TSL.floor(v.div(65536)), g = TSL.floor(v.sub(r.mul(65536)).div(256)), b = v.sub(r.mul(65536)).sub(g.mul(256));
+        depthPipe = new THREE.RenderPipeline(R, TSL.vec4(r.div(255), g.div(255), b.div(255), TSL.float(1)));
+        depthPipe.outputColorTransform = false; depthNF = { nU, fU };
+      }
+    } catch (e) { depthPipe = null; N.say('[city] no depth picture (' + e.message + '): CJ sorts against the rough city'); }
     world = { blocks, details, boroughs, updateSceneCulling, clip, scenePass: sp };
     try { cityCfg = await import(BASE + 'js/city-config.js'); } catch (e) { N.say('[city] no curb data: ' + e.message); }
     await warmShaders(sp); step('shaders', 96); await breathe();
@@ -327,6 +344,12 @@ function renderCity(ec, w, h) {
   L.frames++; const ms = performance.now() - t0; L.ms = L.ms ? L.ms * 0.95 + ms * 0.05 : ms;
 }
 
+// v8.5: the depth picture, drawn into the canvas over the colour one (call after the colour was copied out)
+function renderDepth() {
+  if (!depthPipe || depthBad > 3) return false;
+  try { depthNF.nU.value = cam.near; depthNF.fU.value = cam.far; depthPipe.render(); return true; }
+  catch (e) { depthBad++; if (depthBad > 3) N.say('[city] depth picture off: ' + (e && e.message)); return false; }
+}
 // ---------------------------------------------------------------- WebGL side (the game)
 let GL = null; // { tex, mat, sky, trigger, T }
 let fid = 0, doneFid = -1, lastErr = 0;
@@ -348,6 +371,68 @@ void main() {
   if (on < 0.5) discard;
   vec4 t = texture2D(map, (gl_FragCoord.xy - vp.xy) / vp.zw);
   if (t.a < 0.5) discard; // no New York here: San Andreas' sky shows through
+  vec3 c = t.rgb;
+  if (lin > 0.5) c = pow(c, vec3(2.2));
+  gl_FragColor = vec4(c, 1.0);
+}`;
+// v8.5: the city's own depth (metres, 24 bits in RGB, 1/1024 m steps) turned into this renderer's depth value
+const DEPTH_GLSL = `
+uniform highp sampler2D dmap; uniform float dOn; uniform vec2 dSize; uniform mat4 pm;
+float rrCityZ() { // metres from the camera along its axis, or -1 where the city drew nothing
+  vec2 u = clamp((gl_FragCoord.xy - vp.xy) / vp.zw, 0.0, 0.99999);
+  vec3 e = floor(texelFetch(dmap, ivec2(u * dSize), 0).rgb * 255.0 + 0.5);
+  float v = e.r * 65536.0 + e.g * 256.0 + e.b;
+  return v > 16777214.5 ? -1.0 : v / 1024.0;
+}
+float rrDepth(float z) {
+  z = z * 1.0015 + 0.03; // a hair behind the city's surface, so feet on the ground or a step don't sink into it
+#if defined( USE_LOGARITHMIC_DEPTH_BUFFER )
+  return log2(1.0 + z) * logDepthBufFC * 0.5;
+#else
+  vec4 c = pm * vec4(0.0, 0.0, -z, 1.0); float n = clamp(c.z / c.w, -1.0, 1.0);
+  #ifdef USE_REVERSED_DEPTH_BUFFER
+  return clamp(n, 0.0, 1.0);
+  #else
+  return n * 0.5 + 0.5;
+  #endif
+#endif
+}`;
+// the game's rough invisible copy of New York: the picture's colour, and the picture's own depth where it has one
+const FS_CITY = `
+uniform sampler2D map; uniform vec4 vp; uniform float on; uniform float lin;
+#include <logdepthbuf_pars_fragment>
+${DEPTH_GLSL}
+void main() {
+#include <logdepthbuf_fragment>
+#if !defined( USE_LOGARITHMIC_DEPTH_BUFFER )
+  gl_FragDepth = gl_FragCoord.z;
+#endif
+  if (on < 0.5) discard;
+  vec4 t = texture2D(map, (gl_FragCoord.xy - vp.xy) / vp.zw);
+  if (t.a < 0.5) discard;
+  if (dOn > 0.5) { float z = rrCityZ(); if (z > 0.0) gl_FragDepth = rrDepth(z); }
+  vec3 c = t.rgb;
+  if (lin > 0.5) c = pow(c, vec3(2.2));
+  gl_FragColor = vec4(c, 1.0);
+}`;
+// a full-screen layer drawn before everything solid of the game: the city's colour at the city's depth, so every
+// step, rail, kiosk, bench and tree hides CJ and cars exactly where it is in front of them
+const FRONT_VS = `
+#include <common>
+#include <logdepthbuf_pars_vertex>
+void main() { gl_Position = vec4(position.xy, 0.0, 1.0);
+#include <logdepthbuf_vertex>
+}`;
+const FS_FRONT = `
+uniform sampler2D map; uniform vec4 vp; uniform float on; uniform float lin;
+#include <logdepthbuf_pars_fragment>
+${DEPTH_GLSL}
+void main() {
+  if (on < 0.5 || dOn < 0.5) discard;
+  vec4 t = texture2D(map, (gl_FragCoord.xy - vp.xy) / vp.zw);
+  if (t.a < 0.5) discard;
+  float z = rrCityZ(); if (z <= 0.0) discard;
+  gl_FragDepth = rrDepth(z);
   vec3 c = t.rgb;
   if (lin > 0.5) c = pow(c, vec3(2.2));
   gl_FragColor = vec4(c, 1.0);
@@ -379,7 +464,11 @@ function makeGL() {
   let texW = canvas.width, texH = canvas.height;
   let tex = new T.CanvasTexture(canvas); tex.generateMipmaps = false; tex.minFilter = T.LinearFilter; tex.magFilter = T.LinearFilter;
   if ('colorSpace' in tex) tex.colorSpace = T.NoColorSpace || '';
+  // v8.5: the depth picture (same canvas, uploaded right after the colour; read texel by texel, never blended)
+  const mkD = () => { const d = new T.CanvasTexture(canvas); d.generateMipmaps = false; d.minFilter = T.NearestFilter; d.magFilter = T.NearestFilter; if ('colorSpace' in d) d.colorSpace = T.NoColorSpace || ''; return d; };
+  let dtex = mkD(); const dState = { on: 0 };
   const vp = new T.Vector4(), main = () => N.camera();
+  const dUni = () => ({ dmap: { value: dtex }, dOn: { value: 0 }, dSize: { value: new T.Vector2(texW, texH) }, pm: { value: new T.Matrix4() } });
   const prep = (m, sky) => {
     m.onBeforeRender = function (renderer, sc, camera) {
       const ok = L.on && camera === main() && (!sky || L.skyOn);
@@ -388,12 +477,17 @@ function makeGL() {
         renderer.getCurrentViewport(vp); m.uniforms.vp.value.copy(vp);
         const rt = renderer.getRenderTarget(); m.uniforms.lin.value = rt && rt.texture && rt.texture.type !== T.UnsignedByteType ? 1 : 0;
         if (sky) { m.uniforms.farD.value = (camera.far || 3000) * 0.995; m.uniforms.invProj.value.copy(camera.projectionMatrixInverse); }
-      }
+        if (m.uniforms.dOn) { m.uniforms.dOn.value = dState.on; m.uniforms.dmap.value = dtex; m.uniforms.dSize.value.set(texW, texH); m.uniforms.pm.value.copy(camera.projectionMatrix); }
+      } else if (m.uniforms.dOn) m.uniforms.dOn.value = 0;
       m.uniformsNeedUpdate = true;
     };
     return m;
   };
-  const mat = prep(new T.ShaderMaterial({ uniforms: { map: { value: tex }, vp: { value: new T.Vector4(0, 0, 1, 1) }, on: { value: 0 }, lin: { value: 0 } }, vertexShader: VS, fragmentShader: FS, fog: false, toneMapped: false, side: T.DoubleSide }));
+  const mat = prep(new T.ShaderMaterial({ uniforms: { map: { value: tex }, vp: { value: new T.Vector4(0, 0, 1, 1) }, on: { value: 0 }, lin: { value: 0 }, ...dUni() }, vertexShader: VS, fragmentShader: CFG.DEPTH === false ? FS : FS_CITY, fog: false, toneMapped: false, side: T.DoubleSide }));
+  // v8.5: the city layer in front (see FS_FRONT): first of everything solid the game draws, after its sky
+  const frontMat = prep(new T.ShaderMaterial({ uniforms: { map: { value: tex }, vp: { value: new T.Vector4(0, 0, 1, 1) }, on: { value: 0 }, lin: { value: 0 }, ...dUni() }, vertexShader: FRONT_VS, fragmentShader: FS_FRONT, fog: false, toneMapped: false, depthTest: true, depthWrite: true }));
+  frontMat.name = 'RR_NYC_FRONT';
+  const front = new T.Mesh(new T.PlaneGeometry(2, 2), frontMat); front.name = 'RR_NYC_FRONT'; front.frustumCulled = false; front.renderOrder = -5e7; front.matrixAutoUpdate = false;
   mat.name = 'RR_NYC_CITY'; mat.userData.rrCity = true;
   // v8.3: the blank United States land around New York shows the city picture too, and its own colour where
   // the city draws nothing (instead of a hole)
@@ -421,19 +515,25 @@ function makeGL() {
       if (canvas.width !== texW || canvas.height !== texH) {
         const old = tex; tex = new T.CanvasTexture(canvas); tex.generateMipmaps = false; tex.minFilter = T.LinearFilter; tex.magFilter = T.LinearFilter;
         if ('colorSpace' in tex) tex.colorSpace = T.NoColorSpace || '';
-        mat.uniforms.map.value = tex; skyMat.uniforms.map.value = tex; extra.forEach((m) => { m.uniforms.map.value = tex; }); texW = canvas.width; texH = canvas.height; L.resizes = (L.resizes || 0) + 1;
+        mat.uniforms.map.value = tex; skyMat.uniforms.map.value = tex; frontMat.uniforms.map.value = tex; { const od = dtex; dtex = mkD(); try { od.dispose(); } catch (x) {} } extra.forEach((m) => { m.uniforms.map.value = tex; }); texW = canvas.width; texH = canvas.height; L.resizes = (L.resizes || 0) + 1;
         try { old.dispose(); } catch (x) {}
       }
       tex.needsUpdate = true; L.drawnFrames = (L.drawnFrames || 0) + 1;
+      // v8.5: copy the colour out now, then draw the depth picture into the canvas and copy that too
+      dState.on = 0;
+      if (depthPipe && renderer && renderer.initTexture && CFG.DEPTH !== false && !L.depthOff) {
+        renderer.initTexture(tex);
+        if (renderDepth()) { dtex.needsUpdate = true; renderer.initTexture(dtex); dState.on = 1; L.depthFrames = (L.depthFrames || 0) + 1; }
+      }
     } catch (e) {
       const t = Date.now(); if (t - lastErr > 10000) { lastErr = t; N.say('[city] frame: ' + (e && e.message)); try { console.warn('[NYC] city frame failed:', e); } catch (x) {} }
       L.errors = (L.errors || 0) + 1; if (L.errors > 30) { L.state = 'failed'; L.wantBuild = false; say('too many drawing errors: ' + (e && e.message)); setLayer(false); }
     }
   };
   trigger.onBeforeRender = function (renderer, sc, camera) { if (camera === main()) frameNow(renderer, camera, 'trigger'); };
-  for (const m of [mat, skyMat]) {
+  for (const m of [mat, skyMat, frontMat]) {
     const ob = m.onBeforeRender;
-    m.onBeforeRender = function (renderer, sc, camera) { if (camera === main()) frameNow(renderer, camera, m === mat ? 'city mesh' : 'sky'); return ob.apply(this, arguments); };
+    m.onBeforeRender = function (renderer, sc, camera) { if (camera === main()) frameNow(renderer, camera, m === mat ? 'city mesh' : m === frontMat ? 'front' : 'sky'); return ob.apply(this, arguments); };
   }
   (function fallback() {
     requestAnimationFrame(fallback);
@@ -441,7 +541,7 @@ function makeGL() {
     const c = main(); if (!c) return;
     c.updateMatrixWorld(); frameNow(null, c, 'timer');
   })();
-  return { T, get tex() { return tex; }, mat, sky, trigger };
+  return { T, get tex() { return tex; }, mat, sky, trigger, front, dState };
 }
 
 // every mesh of the game's invisible copy of New York shows the city picture (there is no classic look any more)
@@ -459,8 +559,8 @@ function setLayer(on) {
   L.on = on; L._root = N.root;
   if (on) useCityMats();
   const sc = N.scene();
-  if (on && sc) { sc.add(GL.trigger); sc.add(GL.sky); }
-  if (!on) { if (GL.trigger.parent) GL.trigger.parent.remove(GL.trigger); if (GL.sky.parent) GL.sky.parent.remove(GL.sky); }
+  if (on && sc) { sc.add(GL.trigger); sc.add(GL.sky); if (CFG.DEPTH !== false) sc.add(GL.front); }
+  if (!on) { if (GL.trigger.parent) GL.trigger.parent.remove(GL.trigger); if (GL.sky.parent) GL.sky.parent.remove(GL.sky); if (GL.front.parent) GL.front.parent.remove(GL.front); }
   N.say('[city] ' + (on ? 'New York shown' : 'New York hidden'));
 }
 L.set = setLayer;
@@ -521,6 +621,14 @@ function buildCell(k, items) {
       } else if (it.t === 't') {
         const p = it.p, r = 0.22 * (p.scale || 1), c = toE(p.x, (p.y || 0) + 2, p.z);
         cols.push(w.createCollider(RP.ColliderDesc.cylinder(2, r).setTranslation(c.x, c.y, c.z), rb));
+      } else if (it.t === 'tri') {
+        const a = it.a, vb = mesh.v.length / 3, ge = G.elements;
+        for (let j = 0; j < a.length; j += 3) { const x = a[j], y = a[j + 1], z = a[j + 2]; mesh.v.push(ge[0] * x + ge[4] * y + ge[8] * z + ge[12], ge[1] * x + ge[5] * y + ge[9] * z + ge[13], ge[2] * x + ge[6] * y + ge[10] * z + ge[14]); }
+        for (let j = 0; j < a.length / 3; j++) mesh.i.push(vb + j);
+      } else if (it.t === 'p') {
+        const c = toE(it.x, it.y, it.z), qp = new THREE.Quaternion(it.q[0], it.q[1], it.q[2], it.q[3]), qe = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -N.X.theta).multiply(qp);
+        const d = RP.ColliderDesc.cuboid(Math.max(0.03, it.hx), Math.max(0.03, it.hy), Math.max(0.03, it.hz)).setTranslation(c.x, c.y, c.z).setRotation({ x: qe.x, y: qe.y, z: qe.z, w: qe.w }).setFriction(0.9);
+        cols.push(w.createCollider(d, rb));
       } else if (it.t === 'b') {
         prism(it.b.poly, -0.3, (cityCfg.ISLAND_BOUNDS && cityCfg.ISLAND_BOUNDS.sidewalkHeight) || 0.22, mesh);
       }
@@ -531,6 +639,86 @@ function buildCell(k, items) {
   }
   for (const c of cols) N.own.add(c);
   COL.shapes += cols.length; return { rb, cols, w };
+}
+// v8.5: every solid little thing the city draws near the ground (steps, rails, kiosks, newsstands, benches,
+// planters, booths, statues, bollards, bus shelters...) gets a box of its own, from the real mesh: its own box
+// shape, turned like the mesh. Built once in slices after New York is ready, then streamed with the cells above.
+const PROPS = { idx: null, state: 'idle', n: 0, ms: 0 };
+const TRI_ROOTS = /^(ManhattanCityGrid|ManhattanLandmarks|ManhattanCityBlocks|ManhattanStreetDetails|Boroughs)$/; // their merged meshes give triangles
+const PROP_SKIP = /tree|leaf|leaves|foliage|canopy|water|harbor|river|road|paint|marking|stripe|lane|crosswalk|light ?pool|glow|halo|beam|sky|cloud|shadow|decal|window ?light/i;
+function buildPropIndex() {
+  if (PROPS.state !== 'idle' || !scene || CFG.PROP_COLLISION === false) return;
+  PROPS.state = 'building'; const t0 = performance.now();
+  const idx = new Map(), key = (x, z) => Math.floor(x / CELL) + ',' + Math.floor(z / CELL), cz = CFG.CLIP_Z == null ? -7150 : CFG.CLIP_Z;
+  const jobs = [];
+  scene.traverse((o) => {
+    if (!o.isMesh || !o.geometry || underTrees(o)) return;
+    const mt = Array.isArray(o.material) ? o.material[0] : o.material; if (!mt) return;
+    if (mt.transparent && mt.depthWrite === false) return;
+    const nm = (o.name || '') + ' ' + (mt.name || '') + ' ' + (o.parent && o.parent.name || '');
+    if (PROP_SKIP.test(nm)) return;
+    const g = o.geometry; try { if (!g.boundingBox) { if (!g.attributes || !g.attributes.position || !g.attributes.position.array) return; g.computeBoundingBox(); } } catch (e) { return; }
+    if (!g.boundingBox || !Number.isFinite(g.boundingBox.max.x)) return;
+    if (!o.isInstancedMesh) { let r = o; while (r && !TRI_ROOTS.test(r.name || '')) r = r.parent; if (!r) return; } // merged pieces: only these groups
+    jobs.push(o);
+  });
+  const mw = new THREE.Matrix4(), mi = new THREE.Matrix4(), pos = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), lc = new THREE.Vector3(), ls = new THREE.Vector3();
+  const add = (o, m) => {
+    const bb = o.geometry.boundingBox; bb.getCenter(lc); bb.getSize(ls);
+    m.decompose(pos, q, sc);
+    const hx = Math.abs(ls.x * sc.x) / 2, hy = Math.abs(ls.y * sc.y) / 2, hz = Math.abs(ls.z * sc.z) / 2;
+    const c = lc.clone().applyMatrix4(m);
+    // world-aligned extent of the turned box
+    const e = new THREE.Matrix4().makeRotationFromQuaternion(q).elements;
+    const ex = Math.abs(e[0]) * hx + Math.abs(e[4]) * hy + Math.abs(e[8]) * hz, ey = Math.abs(e[1]) * hx + Math.abs(e[5]) * hy + Math.abs(e[9]) * hz, ez = Math.abs(e[2]) * hx + Math.abs(e[6]) * hy + Math.abs(e[10]) * hz;
+    if (c.y - ey > 2.0 || ey * 2 < 0.12) return;                       // overhead (awnings, signs) or flat
+    if (ex > 20 || ez > 20) return;                                     // big pieces: buildings and ground have their own
+    if (Math.min(hx, hz, hy) < 0.02) return;                            // paper-thin (posters, glass sheets)
+    const isBox = !!(o.geometry.type === 'BoxGeometry' || o.geometry.parameters && o.geometry.parameters.depth != null && o.geometry.parameters.height != null);
+    if (ey * 2 < 0.35 && !isBox && Math.max(ex, ez) > 3) return;      // paved slabs and plazas (walkable, done by the cells)
+    if (c.z < cz) return;
+    const k = key(c.x, c.z); let l = idx.get(k); if (!l) idx.set(k, (l = []));
+    if (l.length < 1500) { l.push({ t: 'p', x: c.x, y: c.y, z: c.z, hx, hy, hz, q: [q.x, q.y, q.z, q.w] }); PROPS.n++; }
+  };
+  // merged meshes (slop merges every static prop of a group into a few big meshes): the triangles near the ground
+  // (bottom under 6 m, top over 0.12 m: steps, curbs, planters, benches, walls, booths), binned by 64 m cell
+  const triBins = new Map();
+  const tris = (o) => {
+    const g = o.geometry, P = g.attributes.position; if (!P || !P.array) return;
+    const I = g.index ? g.index.array : null, n = I ? (I.length / 3) | 0 : (P.count / 3) | 0, e = o.matrixWorld.elements;
+    const W = (i, out, j) => { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); out[j] = e[0] * x + e[4] * y + e[8] * z + e[12]; out[j + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; out[j + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; };
+    const t9 = new Float64Array(9);
+    for (let t = 0; t < n; t++) {
+      W(I ? I[3 * t] : 3 * t, t9, 0); W(I ? I[3 * t + 1] : 3 * t + 1, t9, 3); W(I ? I[3 * t + 2] : 3 * t + 2, t9, 6);
+      const lo = Math.min(t9[1], t9[4], t9[7]), hi = Math.max(t9[1], t9[4], t9[7]); if (lo >= 6.0 || hi <= 0.12) continue;
+      const mx = (t9[0] + t9[3] + t9[6]) / 3, mz = (t9[2] + t9[5] + t9[8]) / 3; if (mz < cz) continue;
+      if (Math.max(t9[0], t9[3], t9[6]) - Math.min(t9[0], t9[3], t9[6]) > 60 || Math.max(t9[2], t9[5], t9[8]) - Math.min(t9[2], t9[5], t9[8]) > 60) continue; // huge ground sheets
+      const k = key(mx, mz); let b = triBins.get(k); if (!b) triBins.set(k, (b = { a: new Float32Array(9 * 64), n: 0 }));
+      if (b.n >= 9 * 16000) continue;
+      if (b.n + 9 > b.a.length) { const na = new Float32Array(b.a.length * 2); na.set(b.a); b.a = na; }
+      b.a.set(t9, b.n); b.n += 9; PROPS.tris = (PROPS.tris || 0) + 1;
+    }
+  };
+  let ji = 0, ii = 0;
+  (function slice() {
+    const t1 = performance.now();
+    try {
+      while (ji < jobs.length && performance.now() - t1 < 8) {
+        const o = jobs[ji];
+        if (o.isInstancedMesh) {
+          const n = o.count || 0;
+          for (; ii < n && performance.now() - t1 < 8; ii++) { o.getMatrixAt(ii, mi); mw.multiplyMatrices(o.matrixWorld, mi); add(o, mw); }
+          if (ii < n) break; ii = 0; ji++;
+        } else { tris(o); ji++; }
+      }
+    } catch (e) { ji++; ii = 0; }
+    if (ji < jobs.length) { setTimeout(slice, 30); return; }
+    for (const [k, b] of triBins) { let l = idx.get(k); if (!l) idx.set(k, (l = [])); l.push({ t: 'tri', a: b.a.slice(0, b.n) }); }
+    triBins.clear();
+    PROPS.idx = idx; PROPS.state = 'ready'; PROPS.ms = Math.round(performance.now() - t0);
+    COL.stale = new Set(COL.cells.keys()); // swapped for cells with the props, a few per tick, nearest first
+    N.say('[city] solid props: ' + PROPS.n + ' boxes, ' + (PROPS.tris || 0) + ' triangles (' + PROPS.ms + ' ms)');
+  })();
 }
 function dropCell(h) { if (!h) return; for (const c of h.cols) N.own.delete(c); try { h.w.removeRigidBody(h.rb); } catch (e) {} COL.shapes -= h.cols.length; }
 function parkCell() { // Central Park's ground is 1.24 m up
@@ -544,7 +732,7 @@ function parkCell() { // Central Park's ground is 1.24 m up
 function colTick() {
   if (CFG.COLLISION === false || L.state !== 'ready' || !colSrc) return;
   const w = N.world(); if (!w || !N.rapier()) return;
-  if (COL.world !== w) { COL.cells.clear(); COL.parkCol = null; COL.world = w; COL.shapes = 0; } // a new game made a new physics world
+  if (COL.world !== w) { COL.cells.clear(); COL.stale = null; COL.parkCol = null; COL.world = w; COL.shapes = 0; } // a new game made a new physics world
   const pos = N.pos(); if (!pos) return;
   if (!G) frameMatrices(THREE);
   const near = N.distToNyc(pos) < 300; COL.on = near; N.slopCollision = near;
@@ -556,12 +744,17 @@ function colTick() {
   const want = [];
   for (let ix = ix0; ix <= ix1; ix++) for (let iz = iz0; iz <= iz1; iz++) { const k = ix + ',' + iz; if (!COL.cells.has(k)) want.push([Math.hypot((ix + 0.5) * CELL - sp.x, (iz + 0.5) * CELL - sp.z), k]); }
   want.sort((a, b) => a[0] - b[0]);
-  for (const [, k] of want) { if (performance.now() - t0 > 6) break; COL.cells.set(k, buildCell(k, idx.get(k) || [])); COL.built++; }
+  if (PROPS.state === 'idle') buildPropIndex();
+  if (COL.stale && COL.stale.size) {
+    const st = [...COL.stale].map((k) => { const [a, b] = k.split(',').map(Number); return [Math.hypot((a + 0.5) * CELL - sp.x, (b + 0.5) * CELL - sp.z), k]; }).sort((a, b) => a[0] - b[0]);
+    for (const [, k] of st) { if (performance.now() - t0 > 6) break; COL.stale.delete(k); if (!COL.cells.has(k)) continue; const pr = PROPS.idx && PROPS.idx.get(k); const h = buildCell(k, pr ? (idx.get(k) || []).concat(pr) : (idx.get(k) || [])); dropCell(COL.cells.get(k)); COL.cells.set(k, h); }
+  }
+  for (const [, k] of want) { if (performance.now() - t0 > 6) break; const pr = PROPS.idx && PROPS.idx.get(k); COL.cells.set(k, buildCell(k, pr ? (idx.get(k) || []).concat(pr) : (idx.get(k) || []))); COL.built++; }
   for (const [k, h] of COL.cells) { const [a, b] = k.split(',').map(Number); if (Math.hypot((a + 0.5) * CELL - sp.x, (b + 0.5) * CELL - sp.z) > R0 * 1.4) { dropCell(h); COL.cells.delete(k); } }
 }
 function toS(pos) { const v = new THREE.Vector3(pos.x, pos.y, pos.z).applyMatrix4(Ginv); return v; }
 setInterval(() => { try { colTick(); } catch (e) { if (!COL._e) { COL._e = 1; N.say('[city] collision: ' + e.message); } } }, 200);
-L.collision = COL;
+L.collision = COL; L.props = PROPS;
 
 // ---------------------------------------------------------------- San Andreas sky and sea (v8.1.2)
 // San Andreas' sky dome and clouds wrote depth in front of the city picture, so wherever the game had no
@@ -627,7 +820,7 @@ setInterval(() => { try { tick(); } catch (e) { if (!L._te) { L._te = 1; N.say('
 
 L.status = function () {
   const s = { idle: 'not loaded yet', checking: 'checking WebGPU', loading: 'loading ' + (L.pct || 0) + '% (' + (L.step || '...') + ')', ready: L.on ? 'shown' : 'loaded', unsupported: 'unavailable: ' + L.why, failed: 'failed: ' + L.why }[L.state] || L.state;
-  return 'New York: ' + s + (L.state === 'ready' ? ', quality ' + L.quality + (L.ms ? ', ' + L.ms.toFixed(1) + ' ms a frame' : '') + ', ' + L.drawn + ' of ' + L.total + ' pieces in range, ' + (L.drawnFrames || 0) + ' frames drawn' + (L.via ? ' (via ' + L.via + ')' : '') + ', picture ' + (L.picture || 'not checked yet') + (L.errors ? ', ' + L.errors + ' drawing errors' : '') + (L.resizes > 1 ? ', picture resized ' + L.resizes + 'x' : '') + ', light ' + (lastPreset || '?') + (gameHour() == null ? ' (no game clock)' : ' (game ' + gameHour().toFixed(1) + 'h)') + ', sky pieces moved back ' + TAME.sky.size + ', SA sea hidden ' + TAME.sea.size + ', collision ' + (COL.on ? COL.cells.size + ' areas / ' + COL.shapes + ' shapes' : 'off') + ', ' + L.freedMB + ' of ' + L.cityMB + ' MB released' : '');
+  return 'New York: ' + s + (L.state === 'ready' ? ', quality ' + L.quality + (L.ms ? ', ' + L.ms.toFixed(1) + ' ms a frame' : '') + ', ' + L.drawn + ' of ' + L.total + ' pieces in range, ' + (L.drawnFrames || 0) + ' frames drawn' + (L.via ? ' (via ' + L.via + ')' : '') + ', picture ' + (L.picture || 'not checked yet') + (L.errors ? ', ' + L.errors + ' drawing errors' : '') + (L.resizes > 1 ? ', picture resized ' + L.resizes + 'x' : '') + ', light ' + (lastPreset || '?') + (gameHour() == null ? ' (no game clock)' : ' (game ' + gameHour().toFixed(1) + 'h)') + ', sky pieces moved back ' + TAME.sky.size + ', SA sea hidden ' + TAME.sea.size + ', collision ' + (COL.on ? COL.cells.size + ' areas / ' + COL.shapes + ' shapes' : 'off') + ', solid props ' + (PROPS.state === 'ready' ? PROPS.n + ' + ' + (PROPS.tris || 0) + ' tris' : PROPS.state) + ', depth ' + (CFG.DEPTH === false || L.depthOff ? 'off' : depthPipe ? (depthBad > 3 ? 'failed' : (L.depthFrames || 0) + ' frames') : 'unavailable') + ', ' + L.freedMB + ' of ' + L.cityMB + ' MB released' : '');
 };
 // once every 3 s: is the city picture actually there, or blank?
 let probe = null;
