@@ -168,17 +168,27 @@
   // start spot: once per page load, the first time the player is in the world
   var spawnDone = false, spawnT0 = 0;
   function spawnCheck(pos) {
-    if (spawnDone) return; if (!spawnT0) { spawnT0 = performance.now(); return; }
+    if (spawnDone) return;
+    // v8.2: while the title screen (spawn globe) is up, the game has not started yet: wait
+    var gm = document.getElementById('game-menu');
+    if (gm && ('title' in gm.dataset || 'mobileTitle' in gm.dataset) && gm.getClientRects().length) { spawnT0 = 0; return; }
+    if (!spawnT0) { spawnT0 = performance.now(); return; }
     if (performance.now() - spawnT0 < 1500) return;      // let the game finish placing the player first
-    spawnDone = true; N.chat('New York v8.1 is installed. /nyc for status, dev menu: Worlds & locations to go there.'); if (online()) return;
-    var sp = N.spawnPref(); if (sp.world !== 'new-york' || !sp.place) return;
+    spawnDone = true; N.chat('New York v8.2 is installed. /nyc for status, dev menu: Worlds & locations to go there.'); if (online()) return;
+    var sp = N.spawnPref();
+    if (window.__RR_GLOBE_MENU) {                         // the title-screen globe decides, and only for a new game
+      var pend = null; try { pend = JSON.parse(localStorage.getItem('rrSpawnPending') || 'null'); localStorage.removeItem('rrSpawnPending'); } catch (e) {}
+      if (!pend || Date.now() - (pend.t || 0) > 15 * 60 * 1000 || pend.world !== 'new-york') return;
+      sp = { world: 'new-york', spot: (CFG.SPAWN || {}).SPOT, place: N.spot((CFG.SPAWN || {}).SPOT) || sp.place || N.spot(sp.spot) };
+    }
+    if (sp.world !== 'new-york' || !sp.place) return;
     if (N.distToNyc(pos) < 30) return;                     // a saved game already in New York stays where it is
     if (!N.LAYER || N.LAYER.state === 'unsupported') { N.chat('You start in San Andreas: ' + (N.LAYER ? N.LAYER.status() : 'the real New York is not installed') + '.'); return; }
     // wait in San Andreas until the city is ready, then go (no teleport into an unloaded city)
     N.LAYER.request(); N.chat('Loading New York before taking you to ' + sp.place.name + '...');
     var t0 = Date.now(), iv = setInterval(function () {
       var LS = N.LAYER.state;
-      if (N.cityReady() && N.loaded) { clearInterval(iv); N.goto(sp.place, true).then(function (ok) { if (ok) N.chat('You start in ' + sp.place.name + '. Change it in the dev menu: Worlds & locations.'); }); return; }
+      if (N.cityReady() && N.loaded) { clearInterval(iv); N.goto(sp.place, true).then(function (ok) { if (ok) N.chat('You start in ' + sp.place.name + '. Pick your start on the title screen globe: Select Spawn Location.'); }); return; }
       if (!N.loaded && !N._loading) N.load().catch(loadFail);
       if (LS === 'unsupported' || LS === 'failed' || Date.now() - t0 > 240000) { clearInterval(iv); N.chat('Staying in San Andreas: ' + N.LAYER.status() + '.'); }
     }, 1000);
