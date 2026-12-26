@@ -2725,6 +2725,61 @@ function createCurbMaterial() {
  */
 const _billboardCache = new Map();
 
+// Realism Roleplay v8.6: your own ads. realism/worlds/new-york/ads/ads.json (read by slop-layer.js before the city is
+// built) sets globalThis.RRNYC_ADS = [{ src, kind: 'image'|'video', fit }] and RRNYC_AD_SLOTS. Screen n shows ad n;
+// screens with no ad keep the built-in posters (or a plain black screen when keepBuiltIn is false).
+const _adState = (globalThis.RRNYC_AD_STATE = globalThis.RRNYC_AD_STATE || { loaded: 0, failed: [], videos: [], playing: 0 });
+function billboardSlots() {
+  const n = Number(globalThis.RRNYC_AD_SLOTS) || 6;
+  return Math.max(1, Math.min(16, Math.floor(n)));
+}
+function drawFit(ctx, src, sw, sh, fit) {
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  if (!sw || !sh) return;
+  if (fit === 'stretch') { ctx.drawImage(src, 0, 0, W, H); return; }
+  const k = fit === 'contain' ? Math.min(W / sw, H / sh) : Math.max(W / sw, H / sh);
+  const w = sw * k, h = sh * k;
+  if (fit === 'contain') { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
+  ctx.drawImage(src, (W - w) / 2, (H - h) / 2, w, h);
+}
+let _adTimer = null;
+function startAdVideoLoop() {
+  if (_adTimer || typeof setInterval !== 'function') return;
+  // ~15 frames a second is plenty for a billboard; videos pause while New York isn't on screen
+  _adTimer = setInterval(() => {
+    const on = globalThis.RRNYC_ADS_ACTIVE !== false && (typeof document === 'undefined' || document.visibilityState !== 'hidden');
+    let playing = 0;
+    for (const v of _adState.videos) {
+      if (!on) { if (!v.el.paused) v.el.pause(); continue; }
+      if (v.el.paused) { const pr = v.el.play(); if (pr && pr.catch) pr.catch(() => {}); }
+      if (v.el.readyState >= 2) { drawFit(v.ctx, v.el, v.el.videoWidth, v.el.videoHeight, v.fit); v.tex.needsUpdate = true; playing++; }
+    }
+    _adState.playing = playing;
+  }, 66);
+}
+function loadCustomAd(ad, ctx, tex) {
+  const fail = (why) => { _adState.failed.push((ad.name || ad.src) + ': ' + why); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); tex.needsUpdate = true; };
+  if (typeof document === 'undefined') return fail('no page');
+  if (ad.kind === 'video') {
+    const el = document.createElement('video');
+    el.muted = true; el.loop = true; el.playsInline = true; el.autoplay = true; el.preload = 'auto';
+    el.setAttribute('muted', ''); el.setAttribute('playsinline', '');
+    el.crossOrigin = 'anonymous';
+    el.onerror = () => fail('could not play this video (use an H.264 .mp4 or a .webm)');
+    el.onloadeddata = () => { _adState.loaded++; };
+    el.src = ad.src;
+    _adState.videos.push({ el, ctx, tex, fit: ad.fit });
+    const pr = el.play && el.play(); if (pr && pr.catch) pr.catch(() => {});
+    startAdVideoLoop();
+  } else {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => { drawFit(ctx, img, img.naturalWidth, img.naturalHeight, ad.fit); tex.needsUpdate = true; _adState.loaded++; };
+    img.onerror = () => fail('could not load this image');
+    img.src = ad.src;
+  }
+}
+
 function createBillboardCanvasTexture(themeKey) {
   const c = document.createElement('canvas');
   c.width = 512;
@@ -3034,12 +3089,45 @@ function createBillboardCanvasTexture(themeKey) {
   return tex;
 }
 
+function createCustomAdTexture(ad) {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, 1024, 512);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = ad.kind !== 'video';
+  tex.needsUpdate = true;
+  loadCustomAd(ad, ctx, tex);
+  return tex;
+}
+
 function createBillboardMaterial(themeIndex = 0) {
-  const key = ((themeIndex % 6) + 6) % 6;
+  const slots = billboardSlots();
+  const key = ((themeIndex % slots) + slots) % slots;
   if (_billboardCache.has(key)) return _billboardCache.get(key);
 
   const mat = new THREE.MeshBasicNodeMaterial();
-  const canvasTex = createBillboardCanvasTexture(key);
+  const ads = Array.isArray(globalThis.RRNYC_ADS) ? globalThis.RRNYC_ADS : [];
+  const ad = ads[key];
+  if (ad || globalThis.RRNYC_ADS_BUILTIN === false) {
+    // your own ad: shown as it is, with only a faint LED grid and the screen's dark bezel
+    const adTex = ad ? createCustomAdTexture(ad) : null;
+    mat.colorNode = Fn(() => {
+      const p = uv();
+      const base = adTex ? texture(adTex, p).xyz : vec3(0.0, 0.0, 0.0);
+      const ledScanX = sin(p.x.mul(720.0)).mul(0.02).add(0.98);
+      const ledScanY = sin(p.y.mul(400.0)).mul(0.025).add(0.975);
+      const borderMask = smoothstep(0.0, 0.01, p.x).mul(smoothstep(0.0, 0.01, p.y))
+        .mul(float(1.0).sub(smoothstep(0.99, 1.0, p.x))).mul(float(1.0).sub(smoothstep(0.99, 1.0, p.y)));
+      return base.mul(1.08).mul(ledScanX).mul(ledScanY).mul(borderMask);
+    })();
+    _billboardCache.set(key, mat);
+    return mat;
+  }
+  const canvasTex = createBillboardCanvasTexture(key % 6);
 
   mat.colorNode = Fn(() => {
     const p = uv();

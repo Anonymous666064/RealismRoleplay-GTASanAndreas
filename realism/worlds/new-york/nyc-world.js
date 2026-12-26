@@ -264,9 +264,10 @@
       return N.chat(LY.status() + '. Use /nyc city quality low|medium|high|auto, /nyc city time game|golden|midday|twilight|midnight.');
     }
     if (c === 'depth') { if (!N.LAYER) return N.chat(N.notReady()); var v = (a[1] || '').toLowerCase(); N.LAYER.depthOff = v === 'off' ? true : v === 'on' ? false : !N.LAYER.depthOff; return N.chat('City depth ' + (N.LAYER.depthOff ? 'off: CJ sorts against the rough city again.' : 'on: CJ sorts against every step, kiosk and bench.')); }
+    if (c === 'ads') { if (!N.LAYER || !N.LAYER.adStatus) return N.chat(N.notReady()); return N.chat(N.LAYER.adStatus()); }
     if (c === 'peek') { if (!N.LAYER || !N.LAYER.peek) return N.chat(N.notReady()); return N.chat(N.LAYER.peek()); }
     if (c === 'debug') { CFG.DEBUG = !CFG.DEBUG; return N.chat('NYC log: ' + N.log.slice(-8).join(' | ')); }
-    N.chat('Use /nyc, /nyc on|off, /nyc map, /nyc places, /nyc route <place>|clear, /nyc quality low|medium|high|auto, /nyc load, /nyc city quality|time, /nyc bridge here|reset, /nyc go [harlem, times square, ...], /nyc peek, /nyc depth on|off, /nyc debug.');
+    N.chat('Use /nyc, /nyc on|off, /nyc map, /nyc places, /nyc route <place>|clear, /nyc quality low|medium|high|auto, /nyc load, /nyc city quality|time, /nyc bridge here|reset, /nyc go [harlem, times square, ...], /nyc peek, /nyc depth on|off, /nyc ads, /nyc debug.');
   }
   window.__RR_EXTCMDS = window.__RR_EXTCMDS || {};
   window.__RR_EXTCMDS.nyc = { args: '[on|off|map|places|route <place>|quality|load|city|bridge here|go [spot]]', help: 'New York City: status, map (N), GPS routes, settings', fn: cmd };

@@ -20,9 +20,51 @@
  */
 const N = await new Promise((ok) => { const w = () => (window.RRNYC ? ok(window.RRNYC) : setTimeout(w, 200)); w(); });
 const CFG = (N.cfg && N.cfg.SLOP) || {};
-const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '8.5.0', drawn: 0, total: 0, freedMB: 0 };
+const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '8.6.0', drawn: 0, total: 0, freedMB: 0 };
 const BASE = new URL('./slop/', import.meta.url).href;
 const say = (m) => { L.why = m; N.say('[city] ' + m); };
+
+// ---------------------------------------------------------------- your own billboard ads (v8.6)
+// ads/ads.json next to this file: { "enabled": true, "keepBuiltIn": true, "ads": ["my-ad.mp4", { "file": "poster.png", "fit": "contain" }] }
+const ADS_URL = new URL('./ads/ads.json', import.meta.url).href;
+const ADS = L.ads = { state: 'not read', list: [], slots: 6, builtIn: true, why: '' };
+async function loadAds() {
+  window.RRNYC_ADS = []; window.RRNYC_AD_SLOTS = 6; window.RRNYC_ADS_BUILTIN = true;
+  if (CFG.ADS === false) { ADS.state = 'off'; return; }
+  let j;
+  try {
+    const r = await fetch(ADS_URL, { cache: 'no-cache' });
+    if (!r.ok) { ADS.state = 'no ads.json (built-in ads)'; return; }
+    const txt = await r.text();
+    try { j = JSON.parse(txt); } catch (e) { ADS.state = 'ads.json has a mistake: ' + e.message; N.chat('[ads] ads.json has a typo (' + e.message + '). Showing the built-in ads.'); return; }
+  } catch (e) { ADS.state = 'could not read ads.json'; return; }
+  if (!j || j.enabled === false) { ADS.state = 'turned off in ads.json'; return; }
+  const VID = /\.(mp4|webm|m4v|mov|ogv)(\?|#|$)/i, IMG = /\.(png|jpe?g|webp|gif|avif|bmp)(\?|#|$)/i;
+  const list = [];
+  for (const raw of (Array.isArray(j.ads) ? j.ads : [])) {
+    const e = typeof raw === 'string' ? { file: raw } : (raw || {});
+    if (e.enabled === false) continue;
+    const ref = e.url || e.file;
+    if (!ref || typeof ref !== 'string') continue;
+    const src = /^(https?:|data:|blob:)/i.test(ref) ? ref : new URL(ref.replace(/^\.?\//, ''), ADS_URL).href;
+    const kind = e.type === 'video' || e.type === 'image' ? e.type : VID.test(ref) ? 'video' : IMG.test(ref) ? 'image' : null;
+    if (!kind) { ADS.why += (ADS.why ? '; ' : '') + ref + ': not an image or video file'; continue; }
+    const fit = ['cover', 'contain', 'stretch'].includes(e.fit) ? e.fit : (j.fit || 'cover');
+    list.push({ src, kind, fit, name: ref });
+    if (list.length >= 16) break;
+  }
+  const builtIn = j.keepBuiltIn !== false;
+  ADS.list = list; ADS.builtIn = builtIn;
+  ADS.slots = builtIn ? Math.max(6, list.length) : Math.max(1, list.length);
+  window.RRNYC_ADS = list; window.RRNYC_AD_SLOTS = ADS.slots; window.RRNYC_ADS_BUILTIN = builtIn;
+  ADS.state = list.length ? list.length + ' of your ads on ' + ADS.slots + ' screen designs' : (builtIn ? 'built-in ads' : 'blank screens');
+}
+L.adStatus = function () {
+  const st = window.RRNYC_AD_STATE || { loaded: 0, failed: [], playing: 0 };
+  return 'Billboards: ' + ADS.state + (ADS.list.length ? ', ' + st.loaded + ' loaded, ' + (st.playing || 0) + ' videos playing' : '') +
+    (st.failed.length ? '. Problems: ' + st.failed.slice(0, 4).join('; ') : '') + (ADS.why ? '. Skipped: ' + ADS.why : '') +
+    '. Edit realism/worlds/new-york/ads/ads.json, then reload the page.';
+};
 
 // ---------------------------------------------------------------- settings
 // near: ordinary pieces (low/mid-rise blocks, props); far: skyline (taller than 45 m); flat: streets,
@@ -73,6 +115,7 @@ async function build() {
     L.state = 'loading'; const t0 = performance.now();
     const step = (m, pct) => { L.step = m; L.pct = pct; N.say('[city] ' + m + ' ' + Math.round(performance.now() - t0) + 'ms'); };
     N.chat('Loading New York...');
+    await loadAds();
     THREE = await import(BASE + 'three/build/three.webgpu.js');
     TSL = await import(BASE + 'three/build/three.tsl.js');
     const [{ ClusteredLighting }, { LightingSystem }, { buildCityGrid }, { buildBoroughs }, { buildLandmarks }, { buildCityBlocks },
@@ -556,7 +599,7 @@ function setLayer(on) {
   if (on && !GL) GL = makeGL();
   if (N.root) N.root.visible = !!(on && GL);
   if (on === L.on || !GL) return;
-  L.on = on; L._root = N.root;
+  L.on = on; L._root = N.root; window.RRNYC_ADS_ACTIVE = !!on;
   if (on) useCityMats();
   const sc = N.scene();
   if (on && sc) { sc.add(GL.trigger); sc.add(GL.sky); if (CFG.DEPTH !== false) sc.add(GL.front); }

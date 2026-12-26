@@ -1,0 +1,7 @@
+{
+  "_help": "Put your .mp4/.webm videos or .png/.jpg/.webp images in this ads folder, then list them under ads. Screen design 1 shows the first ad, 2 the second, and so on (up to 16). Reload the game after editing. Type /nyc ads in game to check them. See README-ADS.txt.",
+  "enabled": true,
+  "keepBuiltIn": true,
+  "fit": "cover",
+  "ads": []
+}

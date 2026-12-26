@@ -435,7 +435,7 @@ function buildCityBlocks(scene, landmarkColliders = []) {
               w: pw,
               h,
               rotY: Math.atan2(nx, nz),
-              variant: Math.floor(hash(cx + i, cz + tier) * 6)
+              variant: Math.floor(hash(cx + i, cz + tier) * Math.max(1, Math.min(16, Math.floor(Number(globalThis.RRNYC_AD_SLOTS) || 6))))
             });
           }
           y += h + 1.2;
