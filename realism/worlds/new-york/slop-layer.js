@@ -300,7 +300,8 @@ function renderCity(ec, w, h) {
   const now = t0 / 1000, dt = lastT ? Math.min(0.05, Math.max(0.001, now - lastT)) : 1 / 60; lastT = now; elapsed += dt;
   if (!G) frameMatrices(THREE);
   const Q = PRESETS[L.quality] || PRESETS.low, lim = limits();
-  const sw = Math.max(64, Math.round(w * Q.scale)), sh = Math.max(64, Math.round(h * Q.scale));
+  // sizes snap to 64 px steps so the game's changing resolution (x0.85 etc.) doesn't resize the picture every frame
+  const sw = Math.max(64, Math.round(w * Q.scale / 64) * 64), sh = Math.max(64, Math.round(h * Q.scale / 64) * 64);
   if (canvas.width !== sw || canvas.height !== sh) R.setSize(sw, sh, false);
   // camera: same lens (field of view), same pose, in the city's frame; it sees no further than the load radius
   cam.fov = ec.fov; cam.aspect = ec.aspect || sw / sh; cam.zoom = ec.zoom || 1;
@@ -365,7 +366,8 @@ void main() {
 
 function makeGL() {
   const T = N.T(); if (!T) return null;
-  const tex = new T.CanvasTexture(canvas); tex.generateMipmaps = false; tex.minFilter = T.LinearFilter; tex.magFilter = T.LinearFilter;
+  let texW = canvas.width, texH = canvas.height;
+  let tex = new T.CanvasTexture(canvas); tex.generateMipmaps = false; tex.minFilter = T.LinearFilter; tex.magFilter = T.LinearFilter;
   if ('colorSpace' in tex) tex.colorSpace = T.NoColorSpace || '';
   const vp = new T.Vector4(), main = () => N.camera();
   const prep = (m, sky) => {
@@ -396,7 +398,16 @@ function makeGL() {
     doneFid = fid; L.via = via;
     try {
       const sz = renderer ? renderer.getDrawingBufferSize(new T.Vector2()) : new T.Vector2((globalThis.innerWidth || 1280) * (globalThis.devicePixelRatio || 1), (globalThis.innerHeight || 720) * (globalThis.devicePixelRatio || 1));
-      renderCity(camera, sz.x, sz.y); tex.needsUpdate = true; L.drawnFrames = (L.drawnFrames || 0) + 1;
+      renderCity(camera, sz.x, sz.y);
+      // v8.2.1: WebGL can't copy a bigger or smaller picture into the old texture ("Offset overflows texture
+      // dimensions"), which froze the city on its last good frame. A new size gets a new texture.
+      if (canvas.width !== texW || canvas.height !== texH) {
+        const old = tex; tex = new T.CanvasTexture(canvas); tex.generateMipmaps = false; tex.minFilter = T.LinearFilter; tex.magFilter = T.LinearFilter;
+        if ('colorSpace' in tex) tex.colorSpace = T.NoColorSpace || '';
+        mat.uniforms.map.value = tex; skyMat.uniforms.map.value = tex; texW = canvas.width; texH = canvas.height; L.resizes = (L.resizes || 0) + 1;
+        try { old.dispose(); } catch (x) {}
+      }
+      tex.needsUpdate = true; L.drawnFrames = (L.drawnFrames || 0) + 1;
     } catch (e) {
       const t = Date.now(); if (t - lastErr > 10000) { lastErr = t; N.say('[city] frame: ' + (e && e.message)); try { console.warn('[NYC] city frame failed:', e); } catch (x) {} }
       L.errors = (L.errors || 0) + 1; if (L.errors > 30) { L.state = 'failed'; L.wantBuild = false; say('too many drawing errors: ' + (e && e.message)); setLayer(false); }
@@ -413,7 +424,7 @@ function makeGL() {
     const c = main(); if (!c) return;
     c.updateMatrixWorld(); frameNow(null, c, 'timer');
   })();
-  return { T, tex, mat, sky, trigger };
+  return { T, get tex() { return tex; }, mat, sky, trigger };
 }
 
 // every mesh of the game's invisible copy of New York shows the city picture (there is no classic look any more)
@@ -599,7 +610,7 @@ setInterval(() => { try { tick(); } catch (e) { if (!L._te) { L._te = 1; N.say('
 
 L.status = function () {
   const s = { idle: 'not loaded yet', checking: 'checking WebGPU', loading: 'loading ' + (L.pct || 0) + '% (' + (L.step || '...') + ')', ready: L.on ? 'shown' : 'loaded', unsupported: 'unavailable: ' + L.why, failed: 'failed: ' + L.why }[L.state] || L.state;
-  return 'New York: ' + s + (L.state === 'ready' ? ', quality ' + L.quality + (L.ms ? ', ' + L.ms.toFixed(1) + ' ms a frame' : '') + ', ' + L.drawn + ' of ' + L.total + ' pieces in range, ' + (L.drawnFrames || 0) + ' frames drawn' + (L.via ? ' (via ' + L.via + ')' : '') + ', picture ' + (L.picture || 'not checked yet') + (L.errors ? ', ' + L.errors + ' drawing errors' : '') + ', light ' + (lastPreset || '?') + (gameHour() == null ? ' (no game clock)' : ' (game ' + gameHour().toFixed(1) + 'h)') + ', sky pieces moved back ' + TAME.sky.size + ', SA sea hidden ' + TAME.sea.size + ', collision ' + (COL.on ? COL.cells.size + ' areas / ' + COL.shapes + ' shapes' : 'off') + ', ' + L.freedMB + ' of ' + L.cityMB + ' MB released' : '');
+  return 'New York: ' + s + (L.state === 'ready' ? ', quality ' + L.quality + (L.ms ? ', ' + L.ms.toFixed(1) + ' ms a frame' : '') + ', ' + L.drawn + ' of ' + L.total + ' pieces in range, ' + (L.drawnFrames || 0) + ' frames drawn' + (L.via ? ' (via ' + L.via + ')' : '') + ', picture ' + (L.picture || 'not checked yet') + (L.errors ? ', ' + L.errors + ' drawing errors' : '') + (L.resizes > 1 ? ', picture resized ' + L.resizes + 'x' : '') + ', light ' + (lastPreset || '?') + (gameHour() == null ? ' (no game clock)' : ' (game ' + gameHour().toFixed(1) + 'h)') + ', sky pieces moved back ' + TAME.sky.size + ', SA sea hidden ' + TAME.sea.size + ', collision ' + (COL.on ? COL.cells.size + ' areas / ' + COL.shapes + ' shapes' : 'off') + ', ' + L.freedMB + ' of ' + L.cityMB + ' MB released' : '');
 };
 // once every 3 s: is the city picture actually there, or blank?
 let probe = null;
