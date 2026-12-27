@@ -95,6 +95,47 @@ function limits() {
   return { near: Math.min(Q.near, obj), far, flat, view: Math.min(CFG.VIEW_DISTANCE || 16000, Math.max(far, flat) + 40) };
 }
 // v9.3: distance and density settings (dev menu sliders, /nyc dist)
+// v9.5: streetlight colour by neighbourhood: crisp white LED in the well-kept parts of Manhattan, warm sodium yellow
+// in the older and rougher parts (Harlem and up, the Lower East Side and Chinatown, the other boroughs), with a few
+// odd ones out either way like the real city.
+const LAMP_LED = 0xe4ecff, LAMP_SODIUM = 0xffb060;
+function lampTone(s) {
+  const h = Math.abs(Math.sin(s.x * 12.9898 + s.z * 78.233) * 43758.5453) % 1;
+  let rich = false;
+  try {
+    const onGrid = !!(cityCfg.blockAt && (cityCfg.blockAt(s.x, s.z) || cityCfg.blockAt(s.x + 12, s.z) || cityCfg.blockAt(s.x - 12, s.z) || cityCfg.blockAt(s.x, s.z + 12) || cityCfg.blockAt(s.x, s.z - 12)));
+    const z96 = cityCfg.streetZ(96), z14 = cityCfg.streetZ(14), x2 = cityCfg.avenueX(2);
+    if (onGrid && s.z >= z96) rich = !(s.z > z14 && s.x > x2);
+    else if (!onGrid && s.z > z14) rich = s.x < x2 - 150; // below the grid: the Financial District and the West Village are LED
+  } catch (e) { rich = true; }
+  return rich ? (h < 0.86 ? LAMP_LED : LAMP_SODIUM) : (h < 0.8 ? LAMP_SODIUM : LAMP_LED);
+}
+// v9.5: smoother crowds and traffic. The frame rate is watched; when it sags, fewer people and cars are kept around
+// you (and fewer drivers are drawn) until it recovers. People and cars far away stop casting shadows.
+const PERF = { fps: 60, scale: 1, low: 0, high: 0, drops: 0, rises: 0, driverR: 65, shadowOff: 0, lastLod: 0 };
+(function () { let last = 0; const f = (t) => { requestAnimationFrame(f); if (last) { const dt = t - last; if (dt > 0 && dt < 500) PERF.fps = PERF.fps * 0.94 + (1000 / dt) * 0.06; } last = t; }; requestAnimationFrame(f); })();
+setInterval(() => {
+  if (DST().auto === false || !L.on || L.state !== 'ready' || (typeof document !== 'undefined' && document.hidden)) { if (DST().auto === false) PERF.scale = 1; PERF.low = PERF.high = 0; return; }
+  if (PERF.fps < 28) { PERF.low++; PERF.high = 0; } else if (PERF.fps > 44) { PERF.high++; PERF.low = 0; } else { PERF.low = 0; PERF.high = 0; }
+  if (PERF.low >= 2) { PERF.low = 0; if (PERF.scale > 0.35) { PERF.scale = Math.max(0.35, +(PERF.scale - 0.1).toFixed(2)); PERF.drops++; } }
+  if (PERF.high >= 5) { PERF.high = 0; if (PERF.scale < 1) { PERF.scale = Math.min(1, +(PERF.scale + 0.05).toFixed(2)); PERF.rises++; } }
+}, 1000);
+const perfScale = () => (DST().auto === false ? 1 : PERF.scale);
+function objOf(v) { // the drawn object (Three.js) of a game car or person, found once
+  if (!v) return null; if (v._rrObj !== undefined) return v._rrObj;
+  let o = null;
+  const tries = [v.root, v.view && v.view.root, v.car && v.car.root, v.car && v.car.view && v.car.view.root, v.visual && v.visual.root, v.car && v.car.visual && v.car.visual.root, v.model && v.model.root, v.object, v.group];
+  for (const t of tries) if (t && t.isObject3D) { o = t; break; }
+  if (!o) for (const k of Object.keys(v)) { const t = v[k]; if (t && t.isObject3D && t.parent) { o = t; break; } }
+  try { Object.defineProperty(v, '_rrObj', { value: o, writable: true, enumerable: false, configurable: true }); } catch (e) {}
+  return o;
+}
+function lodShadow(v, on) { // shadows only for things close to you
+  const o = objOf(v); if (!o || o._rrSh === on) return; o._rrSh = on;
+  try { o.traverse((m) => { if (m.isMesh) { if (m._rrSh0 === undefined) m._rrSh0 = !!m.castShadow; m.castShadow = on ? m._rrSh0 : false; } }); } catch (e) {}
+  if (!on) PERF.shadowOff++;
+}
+L.perf = PERF;
 function DST() { return window.__RR_DIST || { cull: 400, objects: 400, peds: 1, cars: 1, fog: true }; }
 
 // ---------------------------------------------------------------- WebGPU side
@@ -160,6 +201,7 @@ async function build() {
     const blocks = buildCityBlocks(scene, lc); step('buildings', 55); await breathe();
     let all = [...lc, ...blocks.colliders, ...boroughs.colliders, ...(cityGrid.colliders || [])];
     const details = buildStreetDetails(scene, all); step('street details', 75); await breathe();
+    try { if (details.setLampTone) details.setLampTone(lampTone); } catch (e) { N.say('[city] streetlight tones: ' + e.message); }
     colSrc = { colliders: [...all], footprints: details.footprints || [], trees: details.treeField && details.treeField.sites ? [...details.treeField.sites] : [] };
     // the road paint follows slop's drivable road network (built here without any traffic)
     let network = buildRoadNetwork(cityGrid.sidewalks, [...cityGrid.footprints, ...details.footprints, ...all.filter((c) => !c.obb && (c.minY ?? 0) < 3.5)], details.signalIntersections);
@@ -1167,7 +1209,9 @@ function pedTick() {
     if (p.dead) continue;
     const ped = p.ped; if (!ped || ped.health <= 0 || ped.removed) { if (!p.deadAt) p.deadAt = now; if (now - p.deadAt > 15000) pedDrop(p); continue; }
     const q = pedPos(p); if (!q) continue;
-    if (Math.hypot(q.x - me.x, q.z - me.z) > PEDC.RADIUS + 35) { PEDS.gone = (PEDS.gone || 0) + 1; pedDrop(p); continue; }
+    const pd = Math.hypot(q.x - me.x, q.z - me.z);
+    if (pd > PEDC.RADIUS * (0.7 + 0.3 * perfScale()) + 35) { PEDS.gone = (PEDS.gone || 0) + 1; pedDrop(p); continue; }
+    lodShadow(ped, pd < 32);
     if (pedPanicTick(p, q, now)) continue;
     if (ped.flee > 0 || ped.wanted) continue; // scared off by the player: the game's own ped brain has it
     // v9.4: something within 5 m ahead (a sign, a pole, a hydrant, a car): walk around it, then carry on
@@ -1202,7 +1246,7 @@ function pedTick() {
   }
   PEDS.list = PEDS.list.filter((p) => !p.dead);
   if (window.RRNYC_INTERIOR) return; // no new people while the player is indoors
-  const want = Math.round(PEDS.count * (PEDS.inTS ? PEDC.TIMES_SQUARE : 1) * Math.max(0, Math.min(2, DST().peds == null ? 1 : +DST().peds)));
+  const want = Math.round(PEDS.count * (PEDS.inTS ? PEDC.TIMES_SQUARE : 1) * Math.max(0, Math.min(2, DST().peds == null ? 1 : +DST().peds)) * perfScale());
   if (PEDS.list.length > want + 1) { let far = null, fd = -1; for (const p of PEDS.list) { const q = pedPos(p); if (!q) continue; const dd = Math.hypot(q.x - me.x, q.z - me.z); if (dd > fd) { fd = dd; far = p; } } if (far) pedDrop(far); }
   if (PEDS.list.length + PEDS.spawning < want && PEDS.spawning < 2) pedSpawn(me.x, me.z);
 }
@@ -1398,7 +1442,7 @@ function trSpawn(me, parked) {
     else i = (Math.random() * e.lanes.length) | 0;
     trLanePos(e, i, s, trTmp); const x = trTmp.x + e.rx * off, z = trTmp.z + e.rz * off, d = Math.hypot(x - me.x, z - me.z);
     if (d < rMin || d > rMax) continue;
-    if (TR.list.concat(TR.parked).some((o) => !o.dead && Math.hypot(o.x - x, o.z - z) < 12)) continue;
+    if (TR.list.some((o) => !o.dead && Math.hypot(o.x - x, o.z - z) < 12) || TR.parked.some((o) => !o.dead && Math.hypot(o.x - x, o.z - z) < 12)) continue;
     const big = e.axis === 'ave' || e.lanes.length >= 3, model = trModel(parked, big), g = toE(x, 0, z), f = toE(x + e.dx, 0, z + e.dz);
     const c = { e, i, s, x, z, fdx: e.dx, fdz: e.dz, mode: 'edge', v: 0, model, parked, off: 0.9, cruise: model === 431 ? 9 : e.axis === 'ave' ? 12 : e.axis === 'st' ? 8.5 : 10.5 };
     c.cruise *= 0.85 + Math.random() * 0.3;
@@ -1426,6 +1470,10 @@ function trPhaseOk(c) { // may this car drive into the intersection ahead?
 function trNextMove(c) {
   const e = c.e, i = c.i; const ms = (e.moves || []).filter((m) => m.out && m.out[i] >= 0 && m.to && m.to.lanes && m.to.lanes.length);
   if (!ms.length) return null;
+  if (c.cop && c.tgt) { // police: take the turn that heads toward where you are (or were last seen); a little randomness avoids loops
+    let best = null, bd = Infinity; for (const m of ms) { const t = m.to, ex = t.sx + t.dx * t.len, ez = t.sz + t.dz * t.len, mx = t.sx + t.dx * t.len * 0.5, mz = t.sz + t.dz * t.len * 0.5; const dd = Math.min(Math.hypot(ex - c.tgt.x, ez - c.tgt.z), Math.hypot(mx - c.tgt.x, mz - c.tgt.z)) + Math.random() * 6; if (dd < bd) { bd = dd; best = m; } }
+    if (best) return best;
+  }
   const st = ms.filter((m) => m.turn === 'S'); const m = st.length && Math.random() < 0.7 ? st[0] : ms[(Math.random() * ms.length) | 0];
   return m;
 }
@@ -1435,7 +1483,6 @@ function trFrame(t) {
   const dt = trLast ? Math.min(0.1, (t - trLast) / 1000) : 0; trLast = t; if (!dt || !TR.list.length) return;
   const F = trFleet(); if (!F || !TR.net) return;
   const pos = N.pos(); const me = pos && G ? toS(pos) : null;
-  const all = TR.list.concat(TR.parked);
   for (const c of TR.list) {
     if (c.dead) continue;
     const veh = c.veh; if (!veh || veh.disposed) { c.dead = true; continue; }
@@ -1443,7 +1490,7 @@ function trFrame(t) {
     // what is ahead: the light, other cars, the player
     let gap = Infinity;
     if (c.mode === 'edge' && !trPhaseOk(c)) { gap = Math.min(gap, c.e.len - c.s - 0.8); c.red = true; } else c.red = false;
-    for (const o of all) { if (o === c || o.dead) continue; const dx = o.x - c.x, dz = o.z - c.z, al = dx * c.fdx + dz * c.fdz; if (al <= 0 || al > 32) continue; const lat = Math.abs(dx * c.fdz - dz * c.fdx); if (lat < 2.0) gap = Math.min(gap, al - 7); }
+    for (let k = 0, A = TR.list; k < 3; k++, A = k === 1 ? TR.parked : COPS.cars) for (let j = 0; j < A.length; j++) { const o = A[j]; if (o === c || o.dead) continue; const dx = o.x - c.x, dz = o.z - c.z; if (dx > 32 || dx < -32 || dz > 32 || dz < -32) continue; const al = dx * c.fdx + dz * c.fdz; if (al <= 0 || al > 32) continue; const lat = Math.abs(dx * c.fdz - dz * c.fdx); if (lat < 2.0) gap = Math.min(gap, al - 7); }
     if (me) { const dx = me.x - c.x, dz = me.z - c.z, al = dx * c.fdx + dz * c.fdz; if (al > 0 && al < 30 && Math.abs(dx * c.fdz - dz * c.fdx) < 2.4) gap = Math.min(gap, al - 6); }
     const want = Math.min(c.cruise, Math.sqrt(2 * 5.5 * Math.max(0, gap)));
     c.v = c.v < want ? Math.min(want, c.v + 2.6 * dt) : Math.max(want, c.v - 7 * dt); if (gap < 0.3) c.v = 0;
@@ -1465,18 +1512,25 @@ requestAnimationFrame(trFrame);
 function trTick() {
   const F = trFleet();
   if (TR.handed && TR.handed.length) TR.handed = TR.handed.filter((h) => { if (!h.v || h.v.disposed || h.r.gone) return false; if (h.v.occupied && performance.now() - h.t > 6000) { if (h.r.seat === 'driver' && !h.r.exitingSeat) trNoDriver({ rider: h.r }); return false; } return performance.now() - h.t < 60000; });
-  for (const c of TR.list) if (!c.dead && !c.rider && !c.riderAsk) trDriver(c);
   const clear = () => { if (TR.list.length || TR.parked.length) { TR.list.forEach(trDrop); TR.parked.forEach(trDrop); TR.list = []; TR.parked = []; } };
   if (!TR.on || !F || L.state !== 'ready' || !TR.net || !G) { clear(); TR.why = !F ? 'no car engine' : !TR.on ? 'off' : 'city not ready'; return; }
   const pos = N.pos(); if (!pos) return;
   if (!(L.on && N.distToNyc(pos) < 250)) { clear(); TR.why = 'not in New York'; return; }
   TR.why = ''; const me = toS(pos);
-  for (const c of TR.parked) { if (c.dead) continue; const v = c.veh; if (!v || v.disposed) { c.dead = true; continue; } if (v.occupied || F.occupied === v || v.wrecked) { trRelease(c, 'player'); continue; } if (Math.hypot(c.x - me.x, c.z - me.z) > TRC.PARK_RADIUS + 45) trDrop(c); else trPlace(c, c.x, c.z, c.fdx, c.fdz); }
+  for (const c of TR.parked) { if (c.dead) continue; const v = c.veh; if (!v || v.disposed) { c.dead = true; continue; } if (v.occupied || F.occupied === v || v.wrecked) { trRelease(c, 'player'); continue; } const pd = Math.hypot(c.x - me.x, c.z - me.z); if (pd > TRC.PARK_RADIUS + 45) trDrop(c); else { lodShadow(v, pd < 45); const nw = performance.now(); if (!c.pt || nw - c.pt > 4000) { c.pt = nw; c.gx0 = null; trPlace(c, c.x, c.z, c.fdx, c.fdz); } } }
   for (const c of TR.list) { if (!c.dead && Math.hypot(c.x - me.x, c.z - me.z) > TRC.RADIUS + 40) trDrop(c); }
   TR.list = TR.list.filter((c) => !c.dead); TR.parked = TR.parked.filter((c) => !c.dead);
+  // v9.5: drivers only in the cars near you (a driver is a whole person to draw and animate)
+  { const ps = perfScale(), dR = PERF.driverR = Math.round((TRC.DRIVER_R || 65) * (0.6 + 0.4 * ps)), cap = Math.max(3, Math.round((TRC.DRIVER_MAX || 10) * ps));
+    let nd = 0; const byD = [];
+    for (const c of TR.list) { if (c.dead) continue; c.pd = Math.hypot(c.x - me.x, c.z - me.z); lodShadow(c.veh, c.pd < 55);
+      if (c.rider && !c.cop && c.pd > dR + 15) { trNoDriver(c); c.riderAsk = false; TR.lodOff = (TR.lodOff || 0) + 1; }
+      if (c.rider) nd++; else if (!c.riderAsk && c.pd <= dR) byD.push(c); }
+    byD.sort((a, b) => a.pd - b.pd);
+    for (const c of byD) { if (nd >= cap) break; trDriver(c); if (c.rider) nd++; } }
   if (window.RRNYC_INTERIOR || TR.spawning > 1) return;
   const ts = typeof inTS === 'function' && inTS(me.x, me.z) ? 1.5 : 1, dens = Math.max(0, Math.min(2, DST().cars == null ? 1 : +DST().cars));
-  const wantM = Math.round(TR.count * ts * dens), wantP = Math.round(TRC.PARKED * dens);
+  const ps = perfScale(), wantM = Math.round(TR.count * ts * dens * ps), wantP = Math.round(TRC.PARKED * dens * ps);
   const dropFar = (arr) => { let f = null, fd = -1; for (const c of arr) { const dd = Math.hypot(c.x - me.x, c.z - me.z); if (dd > fd) { fd = dd; f = c; } } if (f) trDrop(f); };
   if (TR.list.length > wantM + 1) dropFar(TR.list); if (TR.parked.length > wantP + 1) dropFar(TR.parked);
   if (TR.list.length < wantM) trSpawn(me, false);
@@ -1494,5 +1548,282 @@ L.trafficCmd = function (arg) {
   const kinds = {}; TR.list.forEach((c) => { const k = c.model === 420 || c.model === 438 ? 'taxis' : c.model === 431 ? 'buses' : c.model >= 596 && c.model <= 599 ? 'police' : 'cars'; kinds[k] = (kinds[k] || 0) + 1; });
   return 'Traffic ' + (TR.on ? 'on' : 'off') + (TR.why ? ' (' + TR.why + ')' : '') + ': ' + TR.list.length + ' driving (' + Object.entries(kinds).map(([k, v]) => v + ' ' + k).join(', ') + '), '
     + TR.list.filter((c) => c.red).length + ' stopped at a red, ' + TR.parked.length + ' parked, ' + (TR.drivers || 0) + ' drivers' + (TR.noHost ? ' (driver seats not available in this game build)' : '') + ', ' + TR.made + ' spawned, ' + TR.released + ' taken over' + (TR.bad.size ? ', models skipped: ' + [...TR.bad].join(' ') : '') + '. /nyc traffic on|off|<0-40>|parked on|off';
+};
+// ---- v9.5 New York police: the game's own wanted level, with police who can reach you in New York ----
+// San Andreas sends its police along San Andreas' road nodes, and New York has none, so the stars came up and nobody
+// came. Here New York sends them itself, from the same wanted level (no second wanted system):
+//   1+ star: officers on foot come in from the sidewalks; police cars drive the street network to you, sirens on.
+//   On foot: the car stops near you and both officers get out and chase you. In a car: the car follows you through
+//   the streets and, close in, the game's own car brain blocks you (1 to 3 stars) or rams you (4+).
+//   3+ stars: a police helicopter follows you with a searchlight. 5 to 6 stars: they come with shotguns, SMGs and
+//   rifles and shoot to kill; it takes longer to get away. Lose them: break their line of sight (buildings, alleys,
+//   under cover so the helicopter can't see you) or go into a building (a shop, a hardware store...). Stay out of
+//   sight long enough and you lose a star at a time.
+const COPC = Object.assign({ ENABLED: true, CARS: [0, 1, 2, 2, 3, 4, 4], FOOT: [0, 2, 3, 4, 5, 6, 7], HELI_AT: 3, FORCE_AT: 5,
+  LOSE: [0, 12, 16, 22, 30, 45, 60], SEE: 45, SEE_CAR: 60, SEE_HELI: 95, CAR_MODELS: [596, 597, 598] }, CFG.POLICE || {});
+const COPS = L.cops = { on: COPC.ENABLED !== false && N.store().copsOff !== true, cars: [], foot: [], heli: null, heliBusy: false, heliFx: null,
+  seen: false, seenAt: 0, seenBy: '', last: null, lv: 0, starsLost: 0, spawned: 0, cars0: 0, deployed: 0, why: '', zeroAt: 0, spawning: 0, nativeHeli: false, ui: null };
+const law = () => window.__RR_LAW || null;
+const copPeds = () => { const r = window.__RR2; try { return r && r.peds && r.peds.createPed && r.peds.catalog ? r.peds : null; } catch (e) { return null; } };
+const copAI = () => { const r = window.__RR2; try { const a = r && r.carai; return a && typeof a.carMission === 'function' ? a : null; } catch (e) { return null; } };
+const playerCar = () => { const F = trFleet(); try { return F && F.occupied && F.occupied.car ? F.occupied : null; } catch (e) { return null; } };
+function copRay(a, b, filterFixed) { // engine frame: true when nothing solid is between a and b
+  try {
+    const R = N.rapier(), w = N.world(); if (!R || !w || !w.castRay) return true;
+    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz); if (d < 1) return true;
+    const hit = w.castRay(new R.Ray({ x: a.x, y: a.y, z: a.z }, { x: dx / d, y: dy / d, z: dz / d }), d - 1.2, true, filterFixed !== false && R.QueryFilterFlags ? R.QueryFilterFlags.ONLY_FIXED : undefined);
+    return !hit;
+  } catch (e) { return true; }
+}
+function underCover(P) { try { const R = N.rapier(), w = N.world(); if (!R || !w) return false; return !!w.castRay(new R.Ray({ x: P.x, y: P.y + 2.2, z: P.z }, { x: 0, y: 1, z: 0 }), 45, true, R.QueryFilterFlags ? R.QueryFilterFlags.ONLY_FIXED : undefined); } catch (e) { return false; } }
+function copPedPos(p) { const a = p.ped && p.ped.actor && p.ped.actor.player; return a && a.position ? a.position : null; }
+function copCarPos(c) { try { const t = c.veh && c.veh.car && c.veh.car.body && c.veh.car.body.translation(); return t ? { x: t.x, y: t.y, z: t.z } : null; } catch (e) { return null; } }
+function copArm(ped, lv) { // 4 stars: shotguns; 5 to 6: SMGs and rifles
+  const F = copPeds(); if (!F || !ped || ped._rrArm === lv) return; ped._rrArm = lv;
+  const w = lv >= 6 ? 31 : lv >= COPC.FORCE_AT ? (Math.random() < 0.5 ? 29 : 31) : lv >= 4 ? 25 : 0;
+  if (!w) return; try { F.giveWeapon(ped, w, 600); } catch (e) {}
+}
+function copSpawnFoot(P, lv, at) { // P: player (engine); at: spot to stand (engine), else a sidewalk 35-60 m away, out of sight if possible
+  const F = copPeds(); if (!F) { COPS.why = 'no police officers in this game build'; return null; }
+  let e = at;
+  if (!e && G) {
+    const me = toS(P); let best = null;
+    for (let k = 0; k < 14; k++) {
+      const a = Math.random() * Math.PI * 2, d = 35 + Math.random() * 25, x = me.x + Math.cos(a) * d, z = me.z + Math.sin(a) * d;
+      if (TR.net && TR.net.onSidewalk) { try { if (!TR.net.onSidewalk(x, z)) continue; } catch (er) {} }
+      const q = pedE(x, z, 0.1); const hidden = !copRay({ x: q.x, y: q.y + 1.6, z: q.z }, { x: P.x, y: P.y + 1, z: P.z });
+      if (!best || hidden) best = q; if (hidden) break;
+    }
+    e = best;
+  }
+  if (!e) return null;
+  const c = F.catalog, sp = c.officerSpeeds || { walk: 1.522, run: 4.304, sprint: 5.903 };
+  let ped = null;
+  try { ped = F.createPed({ position: { x: e.x, y: e.y, z: e.z }, heading: Math.random() * 6.28, source: c.officer, officer: true, weapon: c.weapon, speed: sp.walk, speeds: sp, stats: c.officerStats || { attack: 1, defend: 1 }, modelRef: 'lapd1' }); }
+  catch (er) { COPS.why = 'officer: ' + er.message; return null; }
+  if (!ped) return null;
+  try { ped.collisionWait = { seconds: 0, reground: true }; } catch (er) {}
+  try { if (F.armForCheats) F.armForCheats(ped); } catch (er) {}
+  copArm(ped, lv);
+  const p = { ped, t: performance.now() }; COPS.foot.push(p); COPS.spawned++; return p;
+}
+function copDropPed(p) { const F = copPeds() || (window.__RR2 && window.__RR2.peds); p.dead = true; try { if (F && p.ped && F.removeScripted) F.removeScripted(p.ped); } catch (e) {} }
+function copSpawnCar(me, lv) { // me: player (slop frame). On a street 80-140 m away, driving at you
+  const F = trFleet(); if (!F || !TR.net || COPS.spawning) return;
+  const cand = trEdgesNear(me.x, me.z, 140); if (!cand.length) return;
+  for (let tries = 0; tries < 16; tries++) {
+    const e = cand[(Math.random() * cand.length) | 0], s = 4 + Math.random() * Math.max(1, e.len - 8), i = (Math.random() * e.lanes.length) | 0;
+    trLanePos(e, i, s, trTmp); const x = trTmp.x, z = trTmp.z, d = Math.hypot(x - me.x, z - me.z);
+    if (d < 75 || d > 140) continue;
+    if (TR.list.some((o) => !o.dead && Math.hypot(o.x - x, o.z - z) < 10) || COPS.cars.some((o) => !o.dead && Math.hypot(o.x - x, o.z - z) < 12)) continue;
+    const model = COPC.CAR_MODELS[(Math.random() * COPC.CAR_MODELS.length) | 0], g = toE(x, 0, z), f = toE(x + e.dx, 0, z + e.dz);
+    const c = { e, i, s, x, z, fdx: e.dx, fdz: e.dz, mode: 'edge', drive: 'road', v: 8, model, cop: true, off: 0.9, cruise: 20, born: performance.now() };
+    COPS.spawning++;
+    Promise.resolve().then(() => F.spawnScriptCar(model, { x: g.x, y: g.y + 1.2, z: g.z }, Math.atan2(-(f.x - g.x), -(f.z - g.z)))).then((veh) => {
+      COPS.spawning = Math.max(0, COPS.spawning - 1); if (!veh) return;
+      c.veh = veh;
+      try { veh.missionCar = true; if (veh.setScriptDriverPresent) veh.setScriptDriverPresent(true); } catch (e2) {}
+      try { veh.siren = true; if (veh.car) { veh.car.siren = true; veh.car.lawEnforcer = true; } veh.lawEnforcer = true; } catch (e2) {}
+      if (!COPS.on || !(law() && law().level > 0)) { trDrop(c); return; }
+      trKinematic(c); trPlace(c, x, z, c.fdx, c.fdz); COPS.cars.push(c); COPS.cars0++;
+      const S = window.__RR_SEAT; if (S && S.add) { let r; try { window.__RR_SEATOPT = { seat: 'driver', drag: true }; r = S.add(veh, 'LAPD1'); } catch (e2) {} finally { window.__RR_SEATOPT = undefined; } if (r && r.seat === 'driver') { c.rider = r; } else if (r) try { S.remove(r); } catch (e2) {} }
+    }).catch(() => { COPS.spawning = Math.max(0, COPS.spawning - 1); });
+    return;
+  }
+}
+function copPhysics(c, mission) { // close in: the game's own physics and car brain take the wheel
+  const R = N.rapier(), body = c.veh && c.veh.car && c.veh.car.body; if (!body) return false;
+  const ai = copAI(); if (!ai) return false;
+  try { if (R && R.RigidBodyType) body.setBodyType(R.RigidBodyType.Dynamic, true); } catch (e) {}
+  try { const f = toE(c.x + c.fdx, 0, c.z + c.fdz), g = toE(c.x, 0, c.z); body.setLinvel({ x: (f.x - g.x) * c.v, y: 0, z: (f.z - g.z) * c.v }, true); } catch (e) {}
+  try { ai.carMission(c.veh, { mission, cruise: 40, style: 2 }); } catch (e) { return false; }
+  c.drive = 'phys'; c.mission = mission; return true;
+}
+function copDeploy(c, P, lv) { // stop, and the officers get out
+  if (c.deployed) return; c.deployed = true; COPS.deployed++;
+  const R = N.rapier(), body = c.veh && c.veh.car && c.veh.car.body;
+  if (c.drive !== 'phys') { try { if (R && R.RigidBodyType) body.setBodyType(R.RigidBodyType.Dynamic, true); body.setLinvel({ x: 0, y: 0, z: 0 }, true); } catch (e) {} }
+  else { const ai = copAI(); try { if (ai) ai.carMission(c.veh, { mission: 10, cruise: 0, style: 0 }); } catch (e) {} }
+  c.drive = 'stopped'; c.v = 0;
+  const q = copCarPos(c) || toE(c.x, 0, c.z), ry = c.yaw || 0, sx = Math.cos(ry), sz = -Math.sin(ry); // the car's left and right
+  if (c.rider) { const r = c.rider; c.rider = null; try { r.gone = true; window.__RR_SEAT && window.__RR_SEAT.remove(r); } catch (e) {} }
+  const room = (COPC.FOOT[lv] || 3) + 4 - COPS.foot.filter((p) => !p.dead).length; // keep the crowd of officers sensible
+  for (const side of [-1, 1]) if (side < 0 ? room > 0 : room > 1) setTimeout(() => { const p = copSpawnFoot(P, lv, { x: q.x + sx * 2.0 * side, y: q.y - 0.2, z: q.z + sz * 2.0 * side }); if (p) p.fromCar = c; }, side < 0 ? 250 : 650);
+}
+function copHeliSpawn(P) {
+  const F = trFleet(); if (!F || !F.spawnPlane || COPS.heliBusy) return;
+  COPS.heliBusy = true;
+  const a = Math.random() * Math.PI * 2;
+  Promise.resolve().then(() => F.spawnPlane(497, P.x + Math.cos(a) * 120, P.z + Math.sin(a) * 120, 0)).then((h) => {
+    COPS.heliBusy = false; if (!h) return;
+    if (!COPS.on || !(law() && law().level >= COPC.HELI_AT)) { try { F.removeVehicle(h); } catch (e) {} return; }
+    try { h.policeHeli = true; h.missionCar = true; } catch (e) {}
+    const R = N.rapier(); try { if (R && R.RigidBodyType) h.body.setBodyType(R.RigidBodyType.KinematicPositionBased, true); } catch (e) {}
+    const t = h.body.translation(); COPS.heli = { h, x: t.x, y: t.y + 20, z: t.z, yaw: 0, orbit: Math.random() * 6.28, born: performance.now(), leaving: 0 };
+  }).catch((e) => { COPS.heliBusy = false; COPS.heliErr = String(e && e.message || e); });
+}
+function copHeliDrop() { const H = COPS.heli; COPS.heli = null; if (!H) return; const F = trFleet(); try { F.removeVehicle(H.h); } catch (e) {} copHeliFx(null); }
+function copHeliFx(H, focus, night) { // the searchlight: a soft white cone from the helicopter down to the spot it lights
+  const T = N.T(), sc = N.scene(); if (!T || !sc) return;
+  let fx = COPS.heliFx;
+  if (!H) { if (fx) { fx.cone.visible = fx.pool.visible = false; } return; }
+  if (!fx) {
+    const vs = 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }';
+    const cone = new T.Mesh(new T.CylinderGeometry(0.35, 1, 1, 24, 1, true).translate(0, -0.5, 0), new T.ShaderMaterial({ uniforms: { k: { value: 0.3 } }, vertexShader: vs,
+      fragmentShader: 'uniform float k; varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(abs(dot(vN, vV)), 1.7); float a = (pow(vUv.y, 1.3) * 0.8 + 0.12) * f * k; gl_FragColor = vec4(vec3(0.92, 0.96, 1.0) * a, a); }',
+      transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending }));
+    const pool = new T.Mesh(new T.CircleGeometry(1, 32).rotateX(-Math.PI / 2), new T.ShaderMaterial({ uniforms: { k: { value: 0.5 } }, vertexShader: vs,
+      fragmentShader: 'uniform float k; varying vec2 vUv; void main(){ float r = clamp(length(vUv - 0.5) * 2.0, 0.0, 1.0); float a = pow(1.0 - r, 1.6) * k; gl_FragColor = vec4(vec3(0.95, 0.97, 1.0) * a, a); }',
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    cone.frustumCulled = pool.frustumCulled = false; cone.renderOrder = pool.renderOrder = 6; cone.name = 'RR_HeliSearchlight'; pool.name = 'RR_HeliSpot';
+    sc.add(cone); sc.add(pool); fx = COPS.heliFx = { cone, pool, T };
+  }
+  if (fx.cone.parent !== sc) { sc.add(fx.cone); sc.add(fx.pool); }
+  const T2 = fx.T, top = new T2.Vector3(H.x, H.y - 1.2, H.z), bot = new T2.Vector3(focus.x, focus.y + 0.06, focus.z), dir = bot.clone().sub(top), len = dir.length(); dir.normalize();
+  fx.cone.position.copy(top); fx.cone.quaternion.setFromUnitVectors(new T2.Vector3(0, -1, 0), dir); fx.cone.scale.set(4.2, len, 4.2);
+  fx.pool.position.copy(bot); fx.pool.scale.set(5.5, 1, 5.5);
+  fx.cone.material.uniforms.k.value = 0.08 + 0.3 * night; fx.pool.material.uniforms.k.value = 0.12 + 0.55 * night;
+  fx.cone.visible = fx.pool.visible = true;
+}
+function copNight() { const h = gameHour(); if (h == null) return 0.6; if (h >= 20 || h < 5.5) return 1; if (h >= 18.5) return (h - 18.5) / 1.5; if (h < 7) return (7 - h) / 1.5; return 0; }
+function copUI(text) { // a small line at the top of the screen while you're hiding
+  if (typeof document === 'undefined') return;
+  let el = COPS.ui;
+  if (!el && text) { el = COPS.ui = document.createElement('div'); el.style.cssText = 'position:fixed;left:50%;top:9%;transform:translateX(-50%);z-index:9999;pointer-events:none;font:600 15px/1.2 Arial,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000;letter-spacing:.5px;padding:4px 10px;background:rgba(0,0,0,.25);border-radius:4px'; document.body.appendChild(el); }
+  if (!el) return; if (!text) { el.style.display = 'none'; return; } el.style.display = 'block'; if (el.textContent !== text) el.textContent = text;
+}
+let copLast = 0;
+function copFrame(t) { // every frame: police cars on the streets, the helicopter, telling the game they can see you
+  requestAnimationFrame(copFrame);
+  const dt = copLast ? Math.min(0.1, (t - copLast) / 1000) : 0; copLast = t; if (!dt) return;
+  const Lw = law(); if (COPS.seen && Lw && Lw.level > 0 && Lw.see) { try { const P = N.pos(); if (P) Lw.see({ x: P.x, y: P.y, z: P.z }); } catch (e) {} }
+  const pos = N.pos(); if (!pos || !G || !TR.net) return; const me = toS(pos);
+  const tgt = COPS.seen || !COPS.last ? me : COPS.last;
+  for (const c of COPS.cars) {
+    if (c.dead || c.drive !== 'road') continue;
+    const veh = c.veh; if (!veh || veh.disposed || veh.wrecked) { c.dead = true; continue; }
+    if (veh.occupied) { trRelease(c, 'player'); continue; }
+    let gap = Infinity;
+    for (let k = 0, A = TR.list; k < 2; k++, A = COPS.cars) for (let j = 0; j < A.length; j++) { const o = A[j]; if (o === c || o.dead) continue; const dx = o.x - c.x, dz = o.z - c.z; if (dx > 30 || dx < -30 || dz > 30 || dz < -30) continue; const al = dx * c.fdx + dz * c.fdz; if (al <= 0 || al > 30) continue; if (Math.abs(dx * c.fdz - dz * c.fdx) < 2.0) gap = Math.min(gap, al - 6.5); }
+    const dMe = Math.hypot(tgt.x - c.x, tgt.z - c.z);
+    if (c.stopFor) gap = Math.min(gap, Math.max(0, dMe - 9)); // pulling up near you on foot
+    if (c.halt) gap = 0;
+    const want = Math.min(c.cruise, Math.sqrt(2 * 7 * Math.max(0, gap)));
+    c.v = c.v < want ? Math.min(want, c.v + 4.5 * dt) : Math.max(want, c.v - 9 * dt); if (gap < 0.3) c.v = 0;
+    const ds = c.v * dt;
+    if (c.mode === 'edge') {
+      c.s += ds;
+      if (c.s >= c.e.len) {
+        const e = c.e, i = c.i, ms = (e.moves || []).filter((m) => m.out && m.out[i] >= 0 && m.to && m.to.lanes && m.to.lanes.length);
+        if (!ms.length) { c.dead = true; trDrop(c); continue; }
+        let best = ms[0], bd = Infinity; // the turn that brings it closest to you
+        for (const m of ms) { const f = m.to, ex = f.sx + f.dx * f.len, ez = f.sz + f.dz * f.len, d = Math.min(Math.hypot(ex - tgt.x, ez - tgt.z), Math.hypot(f.sx + f.dx * f.len * 0.5 - tgt.x, f.sz + f.dz * f.len * 0.5 - tgt.z)) + Math.random() * 4; if (d < bd) { bd = d; best = m; } }
+        c.next = { f: best.to, j: best.out[c.i] }; c.curve = TR.net.connector(c.e, c.i, best.to, best.out[c.i]); c.cs = c.s - c.e.len; c.mode = 'curve';
+      }
+    } else c.cs += ds;
+    if (c.mode === 'curve' && c.cs >= c.curve.len) { c.e = c.next.f; c.i = c.next.j; c.s = c.cs - c.curve.len; c.mode = 'edge'; c.curve = null; }
+    if (c.mode === 'edge') trLanePos(c.e, c.i, Math.min(c.s, c.e.len), trTmp); else TR.net.curvePoint(c.curve, c.cs, trTmp);
+    c.x = trTmp.x; c.z = trTmp.z; c.fdx = trTmp.dx; c.fdz = trTmp.dz;
+    trPlace(c, c.x, c.z, c.fdx, c.fdz);
+  }
+  for (const c of COPS.cars) { if (c.dead || c.drive === 'road' || !c.veh || c.veh.disposed) continue; const q = copCarPos(c); if (q) { const s2 = toS(q); c.x = s2.x; c.z = s2.z; } }
+  // the helicopter: circles where it last saw you, 35 m up, and lights you up
+  const H = COPS.heli;
+  if (H && H.h) {
+    if (H.h.disposed || H.h.health <= 0 || H.h.wrecked) { COPS.heli = null; copHeliFx(null); }
+    else {
+      const focusS = tgt, fe = toE(focusS.x, 0, focusS.z), gy = (COPS.seen ? pos.y : fe.y);
+      H.orbit += dt * 0.22; const rad = H.leaving ? 400 : 26, alt = H.leaving ? 90 : 36;
+      const tx = (COPS.seen ? pos.x : fe.x) + Math.cos(H.orbit) * rad, tz = (COPS.seen ? pos.z : fe.z) + Math.sin(H.orbit) * rad, ty = gy + alt;
+      const dx = tx - H.x, dy = ty - H.y, dz = tz - H.z, d = Math.hypot(dx, dy, dz), step = Math.min(d, (H.leaving ? 30 : 24) * dt);
+      if (d > 0.01) { H.x += dx / d * step; H.y += dy / d * step; H.z += dz / d * step; }
+      const lx = (COPS.seen ? pos.x : fe.x) - H.x, lz = (COPS.seen ? pos.z : fe.z) - H.z, want = Math.atan2(-lx, -lz);
+      let dy2 = want - H.yaw; while (dy2 > Math.PI) dy2 -= 2 * Math.PI; while (dy2 < -Math.PI) dy2 += 2 * Math.PI; H.yaw += dy2 * Math.min(1, dt * 1.5);
+      const pitch = Math.min(0.18, step / dt / 24 * 0.15), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-pitch, H.yaw, 0, 'YXZ'));
+      try { H.h.body.setNextKinematicTranslation({ x: H.x, y: H.y, z: H.z }); H.h.body.setNextKinematicRotation({ x: q.x, y: q.y, z: q.z, w: q.w }); } catch (e) {}
+      try { H.h.rotorSpeed = 0.22; } catch (e) {}
+      if (H.leaving && performance.now() - H.leaving > 12000) copHeliDrop();
+      else if (!H.leaving && !window.RRNYC_INTERIOR) { const sweep = COPS.seen ? 0 : Math.sin(t / 900) * 9; copHeliFx(H, { x: (COPS.seen ? pos.x : fe.x) + sweep, y: gy, z: (COPS.seen ? pos.z : fe.z) + Math.cos(t / 1300) * (COPS.seen ? 0 : 7) }, copNight()); }
+      else copHeliFx(null);
+    }
+  }
+}
+requestAnimationFrame(copFrame);
+function copTick() {
+  const Lw = law(), F = trFleet();
+  const pos = N.pos(); const inNY = !!(pos && L.state === 'ready' && G && TR.net && (window.RRNYC_INTERIOR || (L.on && N.distToNyc(pos) < 250)));
+  const lv = Lw && inNY && COPS.on ? Lw.level | 0 : 0; const now = performance.now();
+  // while an officer, a car or the helicopter can see you, the game counts police as close (so the stars don't fade)
+  if (Lw && !Lw._rrPres) { const orig = Lw.presence; Lw.presence = function (r) { let n = 0; try { n = orig.call(this, r); } catch (e) {} if (!n && COPS.lv && COPS.seen) n = 1; return n; }; Lw._rrPres = true; }
+  COPS.lv = lv;
+  if (!lv) {
+    COPS.seen = false; COPS.lvWas = 0; copUI(null);
+    if (!COPS.zeroAt) COPS.zeroAt = now;
+    const me = pos && G ? toS(pos) : null, far = (x, z) => !me || Math.hypot(x - me.x, z - me.z) > 45;
+    for (const c of COPS.cars) if (!c.dead && (!inNY || far(c.x, c.z) || now - COPS.zeroAt > 30000)) { c.dead = true; if (!c.veh || !c.veh.occupied) trDrop(c); }
+    for (const p of COPS.foot) { const q = copPedPos(p); if (!p.dead && (!inNY || !q || far(toS(q).x, toS(q).z) || now - COPS.zeroAt > 30000)) copDropPed(p); }
+    if (COPS.heli && !COPS.heli.leaving) COPS.heli.leaving = now; if (COPS.heli && !inNY) copHeliDrop();
+    COPS.cars = COPS.cars.filter((c) => !c.dead); COPS.foot = COPS.foot.filter((p) => !p.dead);
+    COPS.why = !COPS.on ? 'off' : !inNY ? 'not in New York' : ''; COPS.last = null; return;
+  }
+  COPS.zeroAt = 0; COPS.why = '';
+  const inside = !!window.RRNYC_INTERIOR, me = inside && COPS.last ? { x: COPS.last.x, z: COPS.last.z } : toS(pos), P = inside && COPS.last ? toE(COPS.last.x, 0, COPS.last.z) : { x: pos.x, y: pos.y, z: pos.z }, eye = { x: P.x, y: P.y + 1.0, z: P.z }, car = playerCar();
+  // who can see you
+  let seen = false, by = '';
+  if (!inside) {
+    for (const p of COPS.foot) { if (p.dead || seen) continue; const q = copPedPos(p); if (!q || !p.ped || p.ped.health <= 0) continue; const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < COPC.SEE && copRay({ x: q.x, y: q.y + 1.6, z: q.z }, eye)) { seen = true; by = 'an officer'; } }
+    for (const c of COPS.cars) { if (c.dead || seen || c.deployed) continue; const q = copCarPos(c); if (!q) continue; const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < COPC.SEE_CAR && copRay({ x: q.x, y: q.y + 1.4, z: q.z }, eye)) { seen = true; by = 'a police car'; } }
+    const H = COPS.heli; if (!seen && H && !H.leaving && Math.hypot(H.x - P.x, H.z - P.z) < COPC.SEE_HELI && !underCover(P)) { seen = true; by = 'the helicopter'; }
+    if (!seen && now - (COPS.raisedAt || 0) < 2500) { seen = true; by = 'a witness'; } // the crime itself was seen
+  }
+  if (lv > (COPS.lvWas || 0)) { COPS.raisedAt = now; COPS.seenAt = now; } COPS.lvWas = lv;
+  COPS.seen = seen; COPS.seenBy = by;
+  if (seen) { COPS.seenAt = now; COPS.last = { x: me.x, z: me.z }; }
+  if (!inside) COPS.street = { x: me.x, z: me.z };
+  else if (!COPS.last) COPS.last = { x: me.x, z: me.z };
+  const lose = (COPC.LOSE[lv] || 60) * 1000 * (inside ? (COPC.INSIDE_X || 0.6) : 1), hid = now - COPS.seenAt;
+  if (!seen && hid > lose) { COPS.starsLost++; COPS.seenAt = now; try { Lw.setLevel(lv - 1); } catch (e) {} if (lv - 1 <= 0) { copUI(null); try { N.chat('You lost the police.'); } catch (e) {} } return; }
+  copUI(seen ? null : (inside ? 'Hiding inside: ' : 'Out of sight: ') + Math.max(0, Math.ceil((lose - hid) / 1000)) + ' s to lose a star');
+  // the response: officers on foot, police cars, the helicopter
+  COPS.foot = COPS.foot.filter((p) => { if (p.dead) return false; const q = copPedPos(p); if (!q || !p.ped || p.ped.health <= 0) { if (!p.deadAt) p.deadAt = now; if (now - p.deadAt > 20000) copDropPed(p); return now - p.deadAt <= 20000; } const d = Math.hypot(q.x - P.x, q.z - P.z); if (d > 140 && !inside) { copDropPed(p); return false; } copArm(p.ped, lv); return true; });
+  COPS.cars = COPS.cars.filter((c) => { if (c.dead) return false; if (!c.veh || c.veh.disposed) return false; if (c.veh.occupied) { if (c.drive === 'road') trRelease(c, 'player'); return false; } const d = Math.hypot(c.x - me.x, c.z - me.z); if (d > 180 || (c.drive === 'phys' && d > 120) || (c.deployed && d > 110)) { trDrop(c); return false; } return true; });
+  const aliveFoot = COPS.foot.filter((p) => !p.deadAt).length, driving = COPS.cars.filter((c) => !c.deployed).length;
+  if (!inside && aliveFoot < (COPC.FOOT[lv] || 0) && now - (COPS.footAt || 0) > 2500) { COPS.footAt = now; copSpawnFoot(P, lv); }
+  if (driving < (COPC.CARS[lv] || 0) && now - (COPS.carAt || 0) > 3500 && F) { COPS.carAt = now; copSpawnCar(me, lv); }
+  // inside a building: the officers search the street around the door
+  if (inside && now - (COPS.searchAt || 0) > 4000 && COPS.last) { COPS.searchAt = now; const Pd = window.__RR2 && window.__RR2.peds; for (const p of COPS.foot) { if (p.dead || p.deadAt) continue; const a = Math.random() * 6.28, r = 4 + Math.random() * 10, g = pedE(COPS.last.x + Math.cos(a) * r, COPS.last.z + Math.sin(a) * r); try { Pd.giveOrder(p.ped, { kind: 'goToPoint', moveState: 6, radius: 1, moveStateRadius: 0, seconds: 8, x: g.x, y: -g.z, z: -1000 }); } catch (e) {} } }
+  // police cars: pull up near you on foot; follow you (then block or ram) in a car
+  for (const c of COPS.cars) {
+    if (c.dead || c.deployed) continue;
+    const d = Math.hypot(c.x - me.x, c.z - me.z);
+    if (!car) {
+      if (c.drive === 'road') { c.tgt = me; c.stopFor = d < 45; if (c.stopFor && d < 32 && (c.v < 0.6 || d > (c.dPrev == null ? 1e9 : c.dPrev) + 0.2)) c.halt = true; c.dPrev = d; if (c.halt && c.v < 0.6) copDeploy(c, P, lv); }
+      else if (c.drive === 'phys') { const v = c.veh.car.body.linvel ? c.veh.car.body.linvel() : null, sp = v ? Math.hypot(v.x, v.z) : 0; if (d < 22 || sp < 1) copDeploy(c, P, lv); }
+    } else {
+      c.stopFor = false; c.halt = false; c.cruise = lv >= 4 ? 30 : 25;
+      if (c.drive === 'road' && d < 40) copPhysics(c, lv >= 4 ? 3 : 5);
+      else if (c.drive === 'phys' && c.mission !== (lv >= 4 ? 3 : 5)) { try { copAI().carMission(c.veh, { mission: lv >= 4 ? 3 : 5, cruise: 40, style: 2 }); c.mission = lv >= 4 ? 3 : 5; } catch (e) {} }
+    }
+  }
+  // the helicopter (3+ stars), unless San Andreas already sent its own
+  let nat = false; try { if (F && F.planes) for (const pl of F.planes) { if (pl && !pl.disposed && pl.modelId === 497 && pl.policeHeli && (!COPS.heli || pl !== COPS.heli.h) && Math.hypot(pl.body.translation().x - P.x, pl.body.translation().z - P.z) < 300) nat = true; } } catch (e) {}
+  COPS.nativeHeli = nat;
+  if (lv >= COPC.HELI_AT && !nat) { if (COPS.heli && COPS.heli.leaving) COPS.heli.leaving = 0; if (!COPS.heli && now - (COPS.heliAt || 0) > 6000) { COPS.heliAt = now; copHeliSpawn(P); } }
+  else if (COPS.heli && !COPS.heli.leaving) COPS.heli.leaving = now;
+}
+setInterval(() => { try { copTick(); } catch (e) { if (!COPS._e) { COPS._e = 1; N.say('[city] police: ' + e.message); } } }, 300);
+L.copsCmd = function (arg) {
+  const st = N.store(); arg = String(arg || '').trim().toLowerCase(); const Lw = law();
+  if (arg === 'off') { COPS.on = false; st.copsOff = true; N.saveStore(); return 'New York police off (the stars still show, nobody comes).'; }
+  if (arg === 'on') { COPS.on = true; st.copsOff = false; N.saveStore(); return 'New York police on.'; }
+  const m = /^(?:stars|level|test)\s*([0-6])$/.exec(arg) || /^([0-6])$/.exec(arg);
+  if (m && Lw) { try { Lw.setLevel(+m[1]); } catch (e) {} return 'Wanted level set to ' + m[1] + ' (test).'; }
+  return 'Police ' + (COPS.on ? 'on' : 'off') + (COPS.why ? ' (' + COPS.why + ')' : '') + ': ' + (Lw ? Lw.level : '?') + ' stars, ' + COPS.foot.filter((p) => !p.dead && !p.deadAt).length + ' officers on foot, '
+    + COPS.cars.filter((c) => !c.deployed).length + ' cars chasing, ' + COPS.cars.filter((c) => c.deployed).length + ' stopped, helicopter ' + (COPS.heli ? (COPS.heli.leaving ? 'leaving' : 'overhead') : COPS.nativeHeli ? "(San Andreas' own)" : 'none')
+    + (COPS.lv ? ', ' + (COPS.seen ? 'they can see you (' + COPS.seenBy + ')' : 'out of sight') : '') + ', ' + COPS.starsLost + ' stars lost so far' + (copAI() ? '' : ' (car chase brain not linked: cars stay on the streets)') + (COPS.heliErr ? ', helicopter error: ' + COPS.heliErr : '') + '. /nyc cops on|off|stars 0-6';
+};
+L.perfText = function () {
+  return 'Frame rate ~' + Math.round(PERF.fps) + ' fps, crowd and traffic x' + perfScale().toFixed(2) + (DST().auto === false ? ' (auto performance off)' : ' (auto)') + ', drivers within ' + PERF.driverR + ' m, '
+    + PEDS.list.length + ' people, ' + TR.list.length + ' cars driving, ' + TR.parked.length + ' parked, ' + (TR.drivers || 0) + ' drivers, city frame ' + (L.ms ? L.ms.toFixed(1) : '?') + ' ms. Lowered ' + PERF.drops + ' times, raised ' + PERF.rises + ' times. /dist auto on|off';
 };
 N.say('[city] slop layer loaded');

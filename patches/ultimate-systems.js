@@ -5574,6 +5574,7 @@
             o += sl('peds', 'NPC density (people)', 0, 2, 0.05, 'x', 'New York pedestrians. 0 = none, 1 = normal, 2 = double.');
             o += sl('cars', 'Vehicle NPC density (traffic)', 0, 2, 0.05, 'x', 'Driving and parked cars. 0 = none, 1 = normal, 2 = double.');
             o += '<div class="g">' + b((DS.drivers ? '\u2713 ' : '') + 'Drivers in moving cars', function () { DS.set('drivers', !DS.drivers); render(); }, DS.drivers ? 'acc' : '') + '</div>';
+            o += '<div class="g">' + b((DS.auto !== false ? '\u2713 ' : '') + 'Auto performance (fewer people and cars when the frame rate drops)', function () { DS.set('auto', DS.auto === false); render(); }, DS.auto !== false ? 'acc' : '') + '</div>';
             o += '<p class="em">Saved on this device. Same as /dist in chat.</p>';
           }
         }

@@ -1,5 +1,5 @@
 import * as THREE from '../three/build/three.webgpu.js';
-import { Fn, float, color, positionWorld, uniform, mod, fract, step, smoothstep, mix } from '../three/build/three.tsl.js';
+import { Fn, float, color, positionWorld, uniform, mod, fract, step, smoothstep, mix, uv, normalView, positionViewDirection, abs, dot, pow, length, vec2 } from '../three/build/three.tsl.js';
 import { mergeGeometries } from '../three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
   AVENUES,
@@ -1009,6 +1009,66 @@ function buildStreetDetails(scene, colliders = []) {
     streetPointPool.push(pt);
   }
 
+  // v9.5 (Realism Roleplay): every lit streetlight shows a soft downward cone of light and a pool on the street,
+  // white LED in the well-kept parts of town and warm sodium yellow in the rest (the layer picks the tone).
+  const LAMP_FX_MAX = 150;
+  const lampNight = uniform(0);
+  let lampTone = () => 0xffd9a0;
+  const toneColor = new THREE.Color();
+  const coneGeo = new THREE.CylinderGeometry(0.2, 1, 1, 18, 1, true).translate(0, -0.5, 0); // apex at y = 0, base at y = -1
+  const coneMat = new THREE.MeshBasicNodeMaterial();
+  coneMat.transparent = true; coneMat.depthWrite = false; coneMat.side = THREE.DoubleSide; coneMat.blending = THREE.AdditiveBlending; coneMat.fog = false;
+  coneMat.colorNode = color(0xffffff);
+  coneMat.opacityNode = pow(uv().y, float(1.35)).mul(0.85).add(0.06).mul(pow(abs(dot(normalView, positionViewDirection)), float(1.6))).mul(lampNight).mul(0.22);
+  const coneInst = new THREE.InstancedMesh(coneGeo, coneMat, LAMP_FX_MAX);
+  const poolGeo = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2);
+  const poolMat = new THREE.MeshBasicNodeMaterial();
+  poolMat.transparent = true; poolMat.depthWrite = false; poolMat.blending = THREE.AdditiveBlending; poolMat.fog = false;
+  poolMat.polygonOffset = true; poolMat.polygonOffsetFactor = -2; poolMat.polygonOffsetUnits = -2;
+  poolMat.colorNode = color(0xffffff);
+  poolMat.opacityNode = pow(float(1).sub(length(uv().sub(vec2(0.5, 0.5))).mul(2).clamp(0, 1)), float(1.8)).mul(lampNight).mul(0.42);
+  const poolInst = new THREE.InstancedMesh(poolGeo, poolMat, LAMP_FX_MAX);
+  for (const im of [coneInst, poolInst]) {
+    im.name = 'StreetLightCones'; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.count = 0; im.renderOrder = 5;
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    for (let i = 0; i < LAMP_FX_MAX; i++) im.setColorAt(i, toneColor.setHex(0xffffff));
+    streetLightsGroup.add(im);
+  }
+  const fxQ = new THREE.Quaternion(), fxDown = new THREE.Vector3(0, -1, 0), fxDir = new THREE.Vector3(), fxPos = new THREE.Vector3(), fxScale = new THREE.Vector3(), fxM = new THREE.Matrix4();
+  function lampFx(s) { // cached cone and pool matrices for one lamp
+    if (s._cone) return;
+    const tx = s.tx == null ? s.x : s.tx, tz = s.tz == null ? s.z : s.tz;
+    const gx = s.x + (tx - s.x) * 0.55, gz = s.z + (tz - s.z) * 0.55; // the cone leans a little toward the street
+    fxDir.set(gx - s.x, 0.05 - (s.y - 0.12), gz - s.z); const len = fxDir.length(); fxDir.normalize();
+    fxQ.setFromUnitVectors(fxDown, fxDir);
+    const r = Math.max(2.8, Math.min(4.6, len * 0.56));
+    fxM.compose(fxPos.set(s.x, s.y - 0.12, s.z), fxQ, fxScale.set(r, len, r)); s._cone = fxM.elements.slice();
+    fxM.compose(fxPos.set(gx, 0.07, gz), fxQ.identity(), fxScale.set(r * 1.45, 1, r * 1.45)); s._pool = fxM.elements.slice();
+    s._tone = lampTone(s) || 0xffd9a0;
+  }
+  let fxCount = -1, fxCamX = 1e9, fxCamZ = 1e9, fxNight = -1;
+  function updateLampFx(camera, count, cutoff, night) {
+    lampNight.value = Math.min(1, night);
+    if (night <= 0.001) { coneInst.count = poolInst.count = 0; fxCount = 0; return; }
+    const cx = camera.position.x, cz = camera.position.z;
+    if (count === fxCount && Math.abs(cx - fxCamX) < 1.5 && Math.abs(cz - fxCamZ) < 1.5 && Math.abs(night - fxNight) < 0.02) return;
+    fxCount = count; fxCamX = cx; fxCamZ = cz; fxNight = night;
+    const n = Math.min(count, LAMP_FX_MAX);
+    const cm = coneInst.instanceMatrix.array, pm = poolInst.instanceMatrix.array;
+    for (let i = 0; i < n; i++) {
+      const s = activeCobras[i]; lampFx(s);
+      cm.set(s._cone, i * 16); pm.set(s._pool, i * 16);
+      const f = smoothFade(s._effDist, cutoff * 0.7, cutoff);
+      toneColor.setHex(s._tone).multiplyScalar(f);
+      coneInst.setColorAt(i, toneColor); poolInst.setColorAt(i, toneColor);
+    }
+    coneInst.count = poolInst.count = n;
+    coneInst.instanceMatrix.needsUpdate = poolInst.instanceMatrix.needsUpdate = true;
+    if (coneInst.instanceColor) coneInst.instanceColor.needsUpdate = true;
+    if (poolInst.instanceColor) poolInst.instanceColor.needsUpdate = true;
+  }
+  function setLampTone(fn) { if (typeof fn !== 'function') return; lampTone = fn; for (const s of cobraLampSites) { s._tone = undefined; s._cone = undefined; } fxCount = -1; }
+
   // Source positions are static. Query nearby cells instead of scanning the island every frame.
   const LIGHT_CELL = 128;
   function indexLights(sites) {
@@ -1070,6 +1130,7 @@ function buildStreetDetails(scene, colliders = []) {
         streetPointPool[i].intensity = 0;
         streetPointPool[i].position.set(0, -1000, 0);
       }
+      updateLampFx(camera, 0, STREETLIGHT_DIST, 0);
       return;
     }
 
@@ -1087,7 +1148,10 @@ function buildStreetDetails(scene, colliders = []) {
       spot.target.position.set(s.tx, 0.0, s.tz);
       spot.target.updateMatrixWorld();
       spot.intensity = 88.0 * lampScale * fade;
+      if (s._tone === undefined) lampFx(s);
+      spot.color.setHex(s._tone);
     }
+    updateLampFx(camera, cobraCount, Math.max(STREETLIGHT_DIST, cobraCutoff), lampScale);
     for (let i = spotUsed; i < STREETLIGHT_SPOT_POOL; i++) {
       streetlightSpotPool[i].intensity = 0;
       streetlightSpotPool[i].position.set(0, -1000, 0);
@@ -1115,7 +1179,7 @@ function buildStreetDetails(scene, colliders = []) {
   }
 
   scene.add(group);
-  return { group, footprints, signalClock, signalIntersections, audioSignals, treeField, update };
+  return { group, footprints, signalClock, signalIntersections, audioSignals, treeField, update, lampSites: cobraLampSites, setLampTone };
 }
 
 export { buildStreetDetails };

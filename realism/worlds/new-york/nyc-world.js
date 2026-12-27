@@ -267,6 +267,8 @@
     }
     if (c === 'depth') { if (!N.LAYER) return N.chat(N.notReady()); var v = (a[1] || '').toLowerCase(); N.LAYER.depthOff = v === 'off' ? true : v === 'on' ? false : !N.LAYER.depthOff; return N.chat('City depth ' + (N.LAYER.depthOff ? 'off: CJ sorts against the rough city again.' : 'on: CJ sorts against every step, kiosk and bench.')); }
     if (c === 'traffic' || c === 'cars') { if (!N.LAYER || !N.LAYER.trafficCmd) return N.chat('Traffic needs the New York city layer.'); return N.chat(N.LAYER.trafficCmd(a.slice(1).join(' '))); }
+    if (c === 'cops' || c === 'police' || c === 'wanted') { if (!N.LAYER || !N.LAYER.copsCmd) return N.chat('New York police need the New York city layer.'); return N.chat(N.LAYER.copsCmd(a.slice(1).join(' '))); }
+    if (c === 'perf') { if (!N.LAYER || !N.LAYER.perfText) return N.chat(N.notReady()); return N.chat(N.LAYER.perfText()); }
     if (c === 'peds' || c === 'people') { if (!N.LAYER || !N.LAYER.pedsCmd) return N.chat('People need the New York city layer.'); return N.chat(N.LAYER.pedsCmd(a && a[1])); }
     if (c === 'interiors' || c === 'inside') { if (!N.INT) return N.chat('Interiors are off.'); if (a && a[1] === 'leave' && N.INT.active) { N.INT.leave(); return; } if (a && a[1] === 'light' && N.INT.setLight) return N.chat(N.INT.setLight(a[2])); if (a && a[1] === 'signs' && N.INT.signs) return N.chat(N.INT.signs(a[2])); return N.chat(N.INT.status() + ' Brightness: /nyc interiors light 0.3-1.2. Building signs: /nyc interiors signs on|off.'); }
     if (c === 'ads') { if (!N.LAYER || !N.LAYER.adStatus) return N.chat(N.notReady()); return N.chat(N.LAYER.adStatus()); }
@@ -284,14 +286,14 @@
 (function () {
   'use strict';
   if (window.__RR_DIST) return;
-  var KEY = 'rr.dist', D = { cull: 400, objects: 400, peds: 1, cars: 1, fog: true, drivers: true };
+  var KEY = 'rr.dist', D = { cull: 400, objects: 400, peds: 1, cars: 1, fog: true, drivers: true, auto: true };
   try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) for (var k in D) if (s[k] !== undefined) D[k] = s[k]; } catch (e) {}
   function clamp() {
     D.cull = Math.max(100, Math.min(400, Math.round(+D.cull || 400)));
     D.objects = Math.max(50, Math.min(D.cull, Math.round(+D.objects || D.cull)));
     D.peds = Math.max(0, Math.min(2, +D.peds)); if (!isFinite(D.peds)) D.peds = 1;
     D.cars = Math.max(0, Math.min(2, +D.cars)); if (!isFinite(D.cars)) D.cars = 1;
-    D.fog = D.fog !== false; D.drivers = D.drivers !== false;
+    D.fog = D.fog !== false; D.drivers = D.drivers !== false; D.auto = D.auto !== false;
   }
   clamp();
   function save() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} }
@@ -313,15 +315,15 @@
   }
   var api = window.__RR_DIST = D;
   D.set = function (k, v) { if (!(k in D) || typeof D[k] === 'function') return false; D[k] = typeof D[k] === 'boolean' ? (v === true || v === 'on' || v === 'true' || v === 1) : +v; clamp(); save(); applyDraw(); return true; };
-  D.text = function () { return 'Cull/fog distance ' + D.cull + ' m, object distance ' + D.objects + ' m, people x' + D.peds.toFixed(2) + ', traffic x' + D.cars.toFixed(2) + ', fog ' + (D.fog ? 'on' : 'off') + ', drivers ' + (D.drivers ? 'on' : 'off'); };
+  D.text = function () { return 'Cull/fog distance ' + D.cull + ' m, object distance ' + D.objects + ' m, people x' + D.peds.toFixed(2) + ', traffic x' + D.cars.toFixed(2) + ', fog ' + (D.fog ? 'on' : 'off') + ', auto performance ' + (D.auto ? 'on' : 'off') + ', drivers ' + (D.drivers ? 'on' : 'off'); };
   var t = 0, iv = setInterval(function () { if (window.__WG_API && window.__RR_GFX) { applyDraw(); if (++t > 3) clearInterval(iv); } }, 3000);
   // /dist command
   function cmd(a) {
     a = (a || []).map(String); var chat = function (m) { try { if (window.__RR_CHATLINE) return window.__RR_CHATLINE('info', 'Distance', m); } catch (e) {} };
     var k = (a[0] || '').toLowerCase(), v = a[1];
-    var map = { cull: 'cull', fog: 'fog', view: 'cull', objects: 'objects', object: 'objects', peds: 'peds', people: 'peds', npcs: 'peds', cars: 'cars', traffic: 'cars', vehicles: 'cars', drivers: 'drivers' };
-    if (map[k] && v != null) { D.set(map[k], (k === 'fog' || k === 'drivers') ? (v === 'on') : v); return chat(D.text()); }
-    chat(D.text() + '. Change: /dist cull 100-400, /dist objects 50-400, /dist peds 0-2, /dist cars 0-2, /dist fog on|off, /dist drivers on|off (or the dev menu, "Distance & density").');
+    var map = { cull: 'cull', fog: 'fog', view: 'cull', objects: 'objects', object: 'objects', peds: 'peds', people: 'peds', npcs: 'peds', cars: 'cars', traffic: 'cars', vehicles: 'cars', drivers: 'drivers', auto: 'auto', perf: 'auto' };
+    if (map[k] && v != null) { D.set(map[k], (map[k] === 'fog' || map[k] === 'drivers' || map[k] === 'auto') ? (v === 'on') : v); return chat(D.text()); }
+    chat(D.text() + '. Change: /dist cull 100-400, /dist objects 50-400, /dist peds 0-2, /dist cars 0-2, /dist fog on|off, /dist drivers on|off, /dist auto on|off (or the dev menu, "Distance & density").');
   }
   window.__RR_EXTCMDS = window.__RR_EXTCMDS || {};
   window.__RR_EXTCMDS.dist = { args: '[cull|objects|peds|cars <n>|fog on|off]', help: 'Cull distance fog, object render distance, NPC and traffic density', fn: cmd };
