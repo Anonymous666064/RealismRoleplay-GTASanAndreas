@@ -21,7 +21,7 @@
 const N = await new Promise((ok) => { const w = () => (window.RRNYC ? ok(window.RRNYC) : setTimeout(w, 200)); w(); });
 const CFG = (N.cfg && N.cfg.SLOP) || {};
 const NYC_WATER = CFG.NYC_WATER === true; // v8.7: false = San Andreas' sea is the only water
-const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '8.8.0', drawn: 0, total: 0, freedMB: 0 };
+const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '8.9.0', drawn: 0, total: 0, freedMB: 0 };
 const BASE = new URL('./slop/', import.meta.url).href;
 const say = (m) => { L.why = m; N.say('[city] ' + m); };
 
@@ -830,6 +830,12 @@ function groundCell() {
 function toS(pos) { const v = new THREE.Vector3(pos.x, pos.y, pos.z).applyMatrix4(Ginv); return v; }
 setInterval(() => { try { colTick(); } catch (e) { if (!COL._e) { COL._e = 1; N.say('[city] collision: ' + e.message); } } }, 200);
 // v8.8: buildings near an engine point (for doors into interiors): outline in engine x/z, height, base
+// copy of shopAt() in slop/js/building-details.js: which shop name a storefront at x, z shows
+function shopAtS(x, z) {
+  const ix = Math.round(x * 4), iz = Math.round(z * 4); let h = Math.imul(ix, 0x9e3779b1) ^ Math.imul(iz, 0x85ebca77);
+  const next = () => { h = Math.imul(h ^ (h >>> 16), 0x7feb352d); h = Math.imul(h ^ (h >>> 15), 0x846ca68b); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  return { namePick: (Math.floor(next() * 4096) + 0.5) / 4096, seed: Math.floor(next() * 1000) };
+}
 L.buildingsNearE = function (ex, ez, r) {
   const idx = colIndex(); if (!idx || !G || !Ginv) return [];
   const sp = toS({ x: ex, y: 0, z: ez }), out = [], seen = new Set();
@@ -843,7 +849,13 @@ L.buildingsNearE = function (ex, ez, r) {
       else if (c.obb) { const o = c.obb, cs = o.cs !== undefined ? o.cs : Math.cos(o.theta || 0), sn = o.sn !== undefined ? o.sn : Math.sin(o.theta || 0), ux = cs, uz = -sn, vx = sn, vz = cs; ring = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map((q) => ({ x: o.cx + ux * o.hx * q[0] + vx * o.hz * q[1], z: o.cz + uz * o.hx * q[0] + vz * o.hz * q[1] })); }
       else ring = [{ x: c.minX, z: c.minZ }, { x: c.maxX, z: c.minZ }, { x: c.maxX, z: c.maxZ }, { x: c.minX, z: c.maxZ }];
       const y0 = c.minY || 0, base = toE(ring[0].x, y0, ring[0].z).y;
-      out.push({ id: 's' + Math.round((c.minX + c.maxX) * 2) + '_' + Math.round((c.minZ + c.maxZ) * 2), ring: ring.map((p) => { const e = toE(p.x, y0, p.z); return [e.x, e.z]; }), h: c.maxY - y0, base, src: 'slop' });
+      // v8.9: the shops painted on this building's walls (same split and names as building-footprints.js), per ring edge
+      let shops = null;
+      if (c.storefronts && c.maxY >= 6) shops = ring.map((a, i) => { const q = ring[(i + 1) % ring.length], len = Math.hypot(q.x - a.x, q.z - a.z), n = Math.max(Math.round(len / 7.5), 1), list = [];
+        if (len < 4) return list;
+        for (let j = 0; j < n; j++) { const t = (j + 0.5) / n, x = a.x + (q.x - a.x) * t, z = a.z + (q.z - a.z) * t, sa = shopAtS(x, z), e = toE(x, y0, z); list.push({ x: e.x, z: e.z, row: Math.floor(sa.namePick * 16), seed: sa.seed, half: len / n / 2 }); }
+        return list; });
+      out.push({ id: 's' + Math.round((c.minX + c.maxX) * 2) + '_' + Math.round((c.minZ + c.maxZ) * 2), ring: ring.map((p) => { const e = toE(p.x, y0, p.z); return [e.x, e.z]; }), h: c.maxY - y0, base, src: 'slop', sf: !!c.storefronts, shops });
     }
   }
   return out;

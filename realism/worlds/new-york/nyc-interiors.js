@@ -225,8 +225,27 @@
     bar: { names: ['The Rusty Anchor', 'Midtown Tavern', 'Comrades Bar', 'The Steinway Beer Garden'] },
     diner: { names: ['Empire Diner', 'Lucky Diner', 'Uptown Diner'] },
     cafe: { names: ['Bean Machine Coffee', 'Daily Grind Cafe'] },
-    gym: { names: ['Iron Works Gym', 'Muscle Factory'] }
+    gym: { names: ['Iron Works Gym', 'Muscle Factory'] },
+    hardware: { names: ['Hardware'] }, books: { names: ['Books & Records'] }, cleaners: { names: ['Cleaners'] }, florist: { names: ['Flowers'] }, nails: { names: ['Nail Salon'] },
+    bagels: { names: ['Bagels'] }, bakery: { names: ['Coffee & Bakery'] }, optician: { names: ['Optician'] }, shoerepair: { names: ['Shoe Repair'] }, thai: { names: ['Thai Kitchen'] },
+    deli: { names: ['Neighborhood Deli'] }, checkcash: { names: ['Check Cashing'] }, dollar: { names: ['99c Store'] }, closed: { names: ['For Rent'] }
   };
+  // v8.9: what the sign outside says decides what the shop is inside
+  var DIST_SIGN = [['bodega', 'Deli Grocery'], ['laundry', 'Laundromat'], ['barber', 'Barber'], ['chicken', 'Fried Chicken'], ['liquor', 'Liquors'], ['checkcash', 'Check Cashing'], ['dollar', '99c Store'], null];
+  var SLOP_SIGN = [['bodega', 'Corner Market'], ['bakery', 'Coffee & Bakery'], ['books', 'Books & Records'], ['deli', 'Neighborhood Deli'], ['cleaners', 'Cleaners'], ['florist', 'Flowers'], ['hardware', 'Hardware'], ['pizza', 'Pizza'],
+    ['nails', 'Nail Salon'], ['liquor', 'Wine & Liquors'], ['pharmacy', 'Pharmacy'], ['bagels', 'Bagels'], ['laundry', 'Laundromat'], ['optician', 'Optician'], ['shoerepair', 'Shoe Repair'], ['thai', 'Thai Kitchen']];
+  function signShop(m, seed) { return { kind: 'shop', sub: m[0], name: m[1], seed: seed, scene: 'shop' }; }
+  function distSign(door, b, R, seed) { // the sign panel of the district storefront nearest the door
+    if (!b.signs || !b.signs.length || !N.e2s) return null; var p = N.e2s(door.x, door.z), best = null, bd = 1e9;
+    b.signs.forEach(function (g) { var dx = g[2] - g[0], dz = g[3] - g[1], L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((p.x - g[0]) * dx + (p.z - g[1]) * dz) / L2)), qx = g[0] + dx * t, qz = g[1] + dz * t, dd = Math.hypot(p.x - qx, p.z - qz); if (dd < bd) { bd = dd; best = g; } });
+    if (!best || bd > 3) return null; seed = (seed ^ hstr(Math.round(best[0]) + ',' + Math.round(best[1]))) >>> 0; var m = DIST_SIGN[best[4]]; if (m) return signShop(m, seed);
+    return R() < 0.5 ? signShop(['closed', 'For Rent'], seed) : shopDesc(R, DIST_SHOPS, seed);
+  }
+  function slopSign(door, b, seed) { // which painted shop on this wall the door is in front of
+    var l = b.shops && b.shops[door.edge]; if (!l || !l.length) return null; var best = null, bd = 1e9;
+    l.forEach(function (q) { var dd = Math.hypot(door.x - q.x, door.z - q.z); if (dd < bd) { bd = dd; best = q; } });
+    if (!best || bd > best.half + 1.5) return null; var m = SLOP_SIGN[best.row % 16]; return signShop(m, hstr(b.id + ':' + door.edge + ':' + best.seed));
+  }
   var DIST_SHOPS = ['bodega', 'bodega', 'bodega', 'liquor', 'chicken', 'laundry', 'barber', 'pizza', 'burger', 'phone'];
   var CITY_SHOPS = ['bodega', 'pizza', 'chicken', 'burger', 'clothes', 'clothes', 'liquor', 'laundry', 'barber', 'pharmacy', 'phone', 'bar', 'bar', 'diner', 'cafe', 'cafe', 'gym'];
   function shopDesc(R, list, seed) { var k = pick(R, list); return { kind: 'shop', sub: k, name: pick(R, SHOPS[k].names), seed: seed, scene: 'shop' }; }
@@ -238,10 +257,13 @@
       if (b.style === 'ware') return { kind: 'warehouse', name: 'Warehouse', seed: seed, scene: 'warehouse' };
       if (b.style === 'burnt' || b.gf === 'burnt') return { kind: 'abandoned', name: 'Abandoned building', seed: seed, scene: 'abandoned' };
       var front = 'nesw'.indexOf(b.front) === door.edge;
-      if (front && b.gf === 'store') return shopDesc(R, DIST_SHOPS, seed);
+      if (front && b.gf === 'store') return distSign(door, b, R, seed) || shopDesc(R, DIST_SHOPS, seed);
       return { kind: 'apartments', name: (b.style === 'proj' || b.style === 'projC' || b.style === 'pg') ? pick(R, ['Housing Authority Building', 'Gardens Houses', 'Parkway Houses']) : (100 + (seed % 800)) + ' ' + pick(R, STREETS) + ' Ave Apartments', seed: seed, scene: 'lobby', poor: true, floors: Math.max(2, Math.min(14, Math.round(h / 3.1))) };
     }
     var r = R();
+    if (b.src === 'slop' && b.shops) { var ss = slopSign(door, b, seed); if (ss) return ss; }
+    if (b.src === 'slop' && (b.shops || !b.sf)) r = 0.8 + R() * 0.2; // a wall with no shop painted on it opens into the building, not a shop
+    if (h >= 60 && b.src === 'slop' && (b.shops || !b.sf)) r = 0.25 + R() * 0.75;
     if (h < 14) return r < 0.8 ? shopDesc(R, CITY_SHOPS, seed) : { kind: 'apartments', name: (10 + (seed % 400)) + ' ' + pick(R, STREETS) + ' Walk-up', seed: seed, scene: 'lobby', floors: Math.max(2, Math.round(h / 3.2)) };
     if (h < 60) return r < 0.45 ? shopDesc(R, CITY_SHOPS, seed) : { kind: 'apartments', name: (10 + (seed % 900)) + ' ' + pick(R, STREETS) + ' Apartments', seed: seed, scene: 'lobby', floors: Math.max(3, Math.round(h / 3.2)) };
     if (r < 0.25) return shopDesc(R, CITY_SHOPS, seed);
@@ -539,6 +561,671 @@
   };
 
   // ---------------- floor picker (elevator) ----------------
+  // ================= v8.9: furnished homes and shops that match their signs =================
+  // ================= v8.9: furniture built in its own frame (u = across, v = toward the side it faces) =================
+  var DIRS = { n: [0, 1, 1, 0], s: [0, -1, -1, 0], e: [1, 0, 0, -1], w: [-1, 0, 0, 1] }; // fx, fz, ux, uz
+  var CHROME = [0.78, 0.8, 0.83], WHITE = [0.97, 0.97, 0.96], DARK = [0.1, 0.1, 0.11], STEEL = [0.74, 0.76, 0.78];
+  function F(k, cx, cz, face) {
+    var d = DIRS[face] || DIRS.n, fx = d[0], fz = d[1], ux = d[2], uz = d[3];
+    function P(u, v) { return [cx + ux * u + fx * v, cz + uz * u + fz * v]; }
+    return {
+      P: P,
+      box: function (u0, u1, v0, v1, y0, y1, col, o) { var a = P(u0, v0), b = P(u1, v1); k.box(Math.min(a[0], b[0]), y0, Math.min(a[1], b[1]), Math.max(a[0], b[0]), y1, Math.max(a[1], b[1]), col, o); },
+      col: function (u0, u1, v0, v1, y0, y1) { var a = P(u0, v0), b = P(u1, v1); k.cbox(Math.min(a[0], b[0]), y0, Math.min(a[1], b[1]), Math.max(a[0], b[0]), y1, Math.max(a[1], b[1])); },
+      cyl: function (u, v, r, y0, y1, col, o) { var a = P(u, v); k.cyl(a[0], a[1], r, y0, y1, col, o); },
+      sign: function (text, u, y, v, w, h, o) { var a = P(u, v); k.sign(text, a[0], y, a[1], w, h, [fx, 0, fz], o); }
+    };
+  }
+  // ---- bathroom ----
+  function toilet(k, cx, cz, face) {
+    var f = F(k, cx, cz, face), w = WHITE, s = [0.92, 0.92, 0.91];
+    f.box(-0.2, 0.2, -0.37, -0.17, 0.42, 0.8, w); f.box(-0.21, 0.21, -0.38, -0.16, 0.8, 0.83, s); f.box(0.1, 0.16, -0.16, -0.14, 0.72, 0.75, CHROME);
+    f.box(-0.15, 0.15, -0.3, 0.28, 0, 0.38, w, { noTop: true }); f.box(-0.11, 0.11, -0.08, 0.27, 0.28, 0.29, [0.6, 0.74, 0.84]);
+    f.box(-0.19, -0.11, -0.16, 0.36, 0.38, 0.42, s); f.box(0.11, 0.19, -0.16, 0.36, 0.38, 0.42, s); f.box(-0.11, 0.11, -0.16, -0.08, 0.38, 0.42, s); f.box(-0.11, 0.11, 0.28, 0.36, 0.38, 0.42, s);
+    f.box(-0.19, 0.19, -0.16, -0.13, 0.42, 0.86, s); // seat lid, up
+    f.col(-0.2, 0.2, -0.38, 0.36, 0, 0.6);
+  }
+  function vanity(k, cx, cz, face, w, cab) {
+    var f = F(k, cx, cz, face), hw = w / 2; cab = cab || [0.95, 0.95, 0.94];
+    f.box(-hw, hw, -0.27, 0.25, 0.1, 0.82, cab); f.box(-hw + 0.03, hw - 0.03, -0.27, 0.2, 0, 0.1, sh(cab, 0.45));
+    f.box(-0.006, 0.006, 0.25, 0.258, 0.14, 0.78, sh(cab, 0.65)); f.box(-0.09, -0.04, 0.25, 0.28, 0.66, 0.69, CHROME); f.box(0.04, 0.09, 0.25, 0.28, 0.66, 0.69, CHROME);
+    f.box(-hw - 0.02, hw + 0.02, -0.29, 0.28, 0.82, 0.86, [0.88, 0.87, 0.84]);
+    f.box(-0.22, 0.22, -0.1, 0.17, 0.861, 0.864, [0.66, 0.68, 0.72]);
+    f.box(-0.02, 0.02, -0.25, -0.2, 0.86, 1.08, CHROME); f.box(-0.02, 0.02, -0.25, -0.1, 1.04, 1.08, CHROME); f.box(-0.13, -0.09, -0.25, -0.2, 0.86, 0.93, CHROME); f.box(0.09, 0.13, -0.25, -0.2, 0.86, 0.93, CHROME);
+    f.box(-hw + 0.06, hw - 0.06, -0.3, -0.28, 1.15, 1.95, [0.72, 0.8, 0.86], { glow: true }); // mirror
+    f.box(-hw + 0.03, hw - 0.03, -0.3, -0.285, 1.12, 1.15, [0.3, 0.3, 0.32]); f.box(-hw + 0.03, hw - 0.03, -0.3, -0.285, 1.95, 1.98, [0.3, 0.3, 0.32]);
+    f.box(-hw * 0.6, hw * 0.6, -0.3, -0.22, 2.03, 2.09, [1, 0.95, 0.85], { glow: true });
+    f.box(hw - 0.2, hw - 0.13, 0.02, 0.09, 0.86, 1.02, [0.35, 0.65, 0.6]); f.box(-hw + 0.1, -hw + 0.24, -0.2, -0.06, 0.86, 0.95, [0.9, 0.9, 0.92]);
+    f.col(-hw, hw, -0.29, 0.28, 0, 0.86);
+  }
+  // a tub that fills the space x0..x1 / z0..z1; open = the long side you step in from, head = the end with the shower
+  function tub(k, x0, z0, x1, z1, open, head, cc) {
+    var t = 0.08, h = 0.56, tc = [0.86, 0.9, 0.94], o = { m: 'tile' }, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+    k.box(x0, 0, z0, x1, h, z0 + t, WHITE); k.box(x0, 0, z1 - t, x1, h, z1, WHITE); k.box(x0, 0, z0 + t, x0 + t, h, z1 - t, WHITE); k.box(x1 - t, 0, z0 + t, x1, h, z1 - t, WHITE);
+    k.box(x0 + t, 0, z0 + t, x1 - t, 0.14, z1 - t, [0.84, 0.88, 0.92]); k.cbox(x0, 0, z0, x1, h, z1);
+    if (open !== 'n') k.box(x0, h, z1 - 0.015, x1, 2.05, z1, tc, o); if (open !== 's') k.box(x0, h, z0, x1, 2.05, z0 + 0.015, tc, o);
+    if (open !== 'e') k.box(x1 - 0.015, h, z0, x1, 2.05, z1, tc, o); if (open !== 'w') k.box(x0, h, z0, x0 + 0.015, 2.05, z1, tc, o);
+    // shower head, valve and spout on the head wall
+    if (head === 'w' || head === 'e') { var hx = head === 'w' ? x0 + 0.015 : x1 - 0.015, sx = head === 'w' ? 1 : -1;
+      k.box(Math.min(hx, hx + sx * 0.04), 1.5, mz - 0.025, Math.max(hx, hx + sx * 0.04), 2.0, mz + 0.025, CHROME); k.box(Math.min(hx, hx + sx * 0.22), 1.9, mz - 0.08, Math.max(hx, hx + sx * 0.22), 1.97, mz + 0.08, CHROME);
+      k.box(Math.min(hx, hx + sx * 0.07), 1.0, mz - 0.07, Math.max(hx, hx + sx * 0.07), 1.12, mz + 0.07, CHROME); k.box(Math.min(hx, hx + sx * 0.18), 0.42, mz - 0.03, Math.max(hx, hx + sx * 0.18), 0.48, mz + 0.03, CHROME);
+    } else { var hz = head === 's' ? z0 + 0.015 : z1 - 0.015, sz = head === 's' ? 1 : -1;
+      k.box(mx - 0.025, 1.5, Math.min(hz, hz + sz * 0.04), mx + 0.025, 2.0, Math.max(hz, hz + sz * 0.04), CHROME); k.box(mx - 0.08, 1.9, Math.min(hz, hz + sz * 0.22), mx + 0.08, 1.97, Math.max(hz, hz + sz * 0.22), CHROME);
+      k.box(mx - 0.07, 1.0, Math.min(hz, hz + sz * 0.07), mx + 0.07, 1.12, Math.max(hz, hz + sz * 0.07), CHROME); k.box(mx - 0.03, 0.42, Math.min(hz, hz + sz * 0.18), mx + 0.03, 0.48, Math.max(hz, hz + sz * 0.18), CHROME); }
+    // curtain rod and the curtain, bunched at the far end from the shower
+    if (open === 'n' || open === 's') { var zz = open === 'n' ? z1 - 0.03 : z0 + 0.03, L = x1 - x0; k.box(x0, 1.98, zz - 0.015, x1, 2.01, zz + 0.015, CHROME);
+      var a = head === 'w' ? x0 + L * 0.5 : x0, b = head === 'w' ? x1 : x1 - L * 0.5; k.box(a, 0.62, zz - 0.012, b, 1.97, zz + 0.012, cc);
+    } else { var xx = open === 'e' ? x1 - 0.03 : x0 + 0.03, Lz = z1 - z0; k.box(xx - 0.015, 1.98, z0, xx + 0.015, 2.01, z1, CHROME);
+      var c0 = head === 's' ? z0 + Lz * 0.5 : z0, c1 = head === 's' ? z1 : z1 - Lz * 0.5; k.box(xx - 0.012, 0.62, c0, xx + 0.012, 1.97, c1, cc); }
+  }
+  function towelBar(k, x, z, face, len, col) { var f = F(k, x, z, face), l = len / 2; f.box(-l, l, 0.05, 0.075, 1.25, 1.28, CHROME); f.box(-l, -l + 0.02, 0, 0.075, 1.24, 1.29, CHROME); f.box(l - 0.02, l, 0, 0.075, 1.24, 1.29, CHROME); f.box(-l + 0.06, l - 0.06, 0.035, 0.09, 0.72, 1.3, col); }
+  function bathMat(k, x0, z0, x1, z1, col) { k.box(x0, 0.004, z0, x1, 0.02, z1, col, { m: 'carpet' }); }
+  // ---- bedroom ----
+  function bedP(k, cx, cz, face, w, len, duvet, frameC, accent) { // face = where the foot points; the head sits on the wall behind
+    var f = F(k, cx, cz, face), hw = w / 2, hl = len / 2, fc = frameC || [0.4, 0.28, 0.18], wh = [0.97, 0.97, 0.95];
+    f.box(-hw, hw, -hl, hl, 0.1, 0.34, fc, { m: 'wood' }); f.box(-hw, -hw + 0.07, hl - 0.07, hl, 0, 0.1, sh(fc, 0.7)); f.box(hw - 0.07, hw, hl - 0.07, hl, 0, 0.1, sh(fc, 0.7));
+    f.box(-hw - 0.03, hw + 0.03, -hl - 0.08, -hl, 0, 1.15, sh(fc, 0.9), { m: 'wood' });
+    if (accent) f.box(-hw + 0.06, hw - 0.06, -hl, -hl + 0.04, 0.5, 1.08, accent);
+    f.box(-hw + 0.02, hw - 0.02, -hl + 0.02, hl - 0.02, 0.34, 0.58, wh);
+    f.box(-hw - 0.03, hw + 0.03, -hl + 0.62, hl + 0.03, 0.58, 0.63, duvet);
+    f.box(-hw - 0.03, -hw - 0.005, -hl + 0.62, hl + 0.03, 0.36, 0.58, duvet); f.box(hw + 0.005, hw + 0.03, -hl + 0.62, hl + 0.03, 0.36, 0.58, duvet); f.box(-hw - 0.03, hw + 0.03, hl + 0.005, hl + 0.03, 0.36, 0.58, duvet);
+    f.box(-hw - 0.03, hw + 0.03, -hl + 0.62, -hl + 0.88, 0.63, 0.66, wh);
+    f.box(-hw - 0.035, hw + 0.035, hl - 0.6, hl - 0.28, 0.63, 0.65, sh(duvet, 0.6));
+    if (w > 1.25) { f.box(-hw + 0.1, -0.04, -hl + 0.08, -hl + 0.5, 0.58, 0.73, wh); f.box(0.04, hw - 0.1, -hl + 0.08, -hl + 0.5, 0.58, 0.73, wh); if (accent) { f.box(-hw + 0.25, -0.12, -hl + 0.45, -hl + 0.58, 0.6, 0.8, accent); f.box(0.12, hw - 0.25, -hl + 0.45, -hl + 0.58, 0.6, 0.8, accent); } }
+    else f.box(-hw + 0.1, hw - 0.1, -hl + 0.08, -hl + 0.5, 0.58, 0.73, wh);
+    f.col(-hw - 0.03, hw + 0.03, -hl - 0.08, hl + 0.03, 0, 0.62);
+  }
+  function nightstand(k, cx, cz, face, col, lamp) {
+    var f = F(k, cx, cz, face); col = col || [0.42, 0.29, 0.18];
+    f.box(-0.24, 0.24, -0.2, 0.2, 0.05, 0.58, col, { m: 'wood' }); f.box(-0.22, 0.22, -0.18, 0.18, 0, 0.05, sh(col, 0.5));
+    f.box(-0.21, 0.21, 0.2, 0.205, 0.38, 0.39, sh(col, 0.55)); f.box(-0.03, 0.03, 0.2, 0.23, 0.46, 0.49, CHROME);
+    if (lamp !== false) { f.cyl(-0.05, -0.04, 0.07, 0.58, 0.62, [0.3, 0.3, 0.32], { n: 8 }); f.box(-0.065, -0.035, -0.055, -0.025, 0.62, 0.84, [0.3, 0.3, 0.32]); f.box(-0.18, 0.08, -0.17, 0.09, 0.82, 1.02, [1, 0.9, 0.7], { glow: true }); }
+    f.box(0.06, 0.2, 0.0, 0.14, 0.58, 0.61, [0.15, 0.15, 0.16]); // phone / book
+    f.col(-0.24, 0.24, -0.2, 0.2, 0, 0.6);
+  }
+  function dresser(k, cx, cz, face, w, col, mirror) {
+    var f = F(k, cx, cz, face), hw = w / 2, dc = sh(col, 0.6);
+    f.box(-hw, hw, -0.25, 0.25, 0.07, 0.86, col, { m: 'wood' }); f.box(-hw + 0.03, hw - 0.03, -0.23, 0.22, 0, 0.07, sh(col, 0.45));
+    for (var r = 0; r < 3; r++) { var y = 0.07 + (r + 1) * 0.26; if (r < 2) f.box(-hw + 0.02, hw - 0.02, 0.25, 0.255, y - 0.005, y + 0.005, dc); f.box(-hw * 0.5 - 0.05, -hw * 0.5 + 0.05, 0.25, 0.28, y - 0.15, y - 0.12, CHROME); f.box(hw * 0.5 - 0.05, hw * 0.5 + 0.05, 0.25, 0.28, y - 0.15, y - 0.12, CHROME); }
+    f.box(-0.004, 0.004, 0.25, 0.255, 0.08, 0.85, dc);
+    f.box(-hw + 0.1, -hw + 0.3, -0.1, 0.1, 0.86, 0.9, [0.7, 0.3, 0.3]); f.cyl(hw - 0.2, 0, 0.05, 0.86, 1.06, [0.8, 0.75, 0.6], { n: 6 });
+    if (mirror) { f.box(-hw * 0.7, hw * 0.7, -0.27, -0.25, 0.98, 1.78, [0.72, 0.8, 0.86], { glow: true }); f.box(-hw * 0.7 - 0.04, hw * 0.7 + 0.04, -0.28, -0.26, 0.94, 1.82, col, { m: 'wood' }); }
+    f.col(-hw, hw, -0.25, 0.25, 0, 0.88);
+  }
+  // a built-in closet 0.66 deep: rod with clothes, a shelf with boxes, shoes. doors: 'slide' (half open), 'swing' (open), 'none'
+  function closet(k, cx, cz, face, w, R, o) {
+    o = o || {}; var f = F(k, cx, cz, face), hw = w / 2, car = o.col || [0.95, 0.95, 0.93], inner = sh(car, 0.82), dc = o.door || [0.93, 0.92, 0.88];
+    f.box(-hw, hw, -0.33, -0.31, 0, 2.3, inner); f.box(-hw, -hw + 0.04, -0.33, 0.33, 0, 2.3, car); f.box(hw - 0.04, hw, -0.33, 0.33, 0, 2.3, car); f.box(-hw, hw, -0.33, 0.33, 2.25, 2.3, car, { bottom: true });
+    f.box(-hw + 0.04, hw - 0.04, -0.31, 0.3, 0, 0.04, inner);
+    f.box(-hw + 0.04, hw - 0.04, -0.02, 0.02, 1.74, 1.77, CHROME); f.box(-hw + 0.04, hw - 0.04, -0.31, 0.3, 1.9, 1.93, car);
+    var CL = [[0.15, 0.2, 0.35], [0.8, 0.8, 0.82], [0.55, 0.15, 0.15], [0.2, 0.2, 0.22], [0.75, 0.65, 0.45], [0.3, 0.45, 0.3], [0.9, 0.85, 0.7], [0.35, 0.5, 0.75], [0.6, 0.4, 0.55]];
+    for (var u = -hw + 0.1; u < hw - 0.1; u += 0.045 + R() * 0.05) { var len = 0.55 + R() * 0.5, c = pick(R, CL); f.box(u, u + 0.03, -0.24, 0.24, 1.74 - len, 1.72, c); f.box(u + 0.01, u + 0.02, -0.01, 0.01, 1.72, 1.77, CHROME); }
+    for (var b = -hw + 0.08; b < hw - 0.35; b += 0.4 + R() * 0.2) f.box(b, b + 0.32, -0.25, 0.15, 1.93, 2.12 + R() * 0.08, pick(R, [[0.7, 0.55, 0.35], [0.85, 0.85, 0.85], [0.3, 0.3, 0.35]]));
+    for (var s = -hw + 0.1; s < hw - 0.3; s += 0.32) { var sc = pick(R, [[0.1, 0.1, 0.1], [0.45, 0.28, 0.15], [0.9, 0.9, 0.9], [0.7, 0.2, 0.2]]); f.box(s, s + 0.1, -0.05, 0.22, 0.04, 0.12, sc); f.box(s + 0.12, s + 0.22, -0.05, 0.22, 0.04, 0.12, sc); }
+    if (o.safe) { f.box(hw - 0.5, hw - 0.1, -0.3, 0.05, 0.9, 1.2, [0.2, 0.2, 0.22]); f.box(hw - 0.35, hw - 0.2, 0.05, 0.06, 1.0, 1.08, [0.3, 0.8, 0.4], { glow: true }); }
+    if (o.doors === 'slide') {
+      f.box(-hw, hw, 0.3, 0.33, 2.22, 2.25, sh(car, 0.7));
+      f.box(-hw + 0.04, 0.04, 0.31, 0.335, 0.02, 2.22, dc); f.box(-hw + 0.06, 0.06, 0.28, 0.305, 0.02, 2.22, sh(dc, 0.95));
+      if (o.mirror) f.box(-hw + 0.1, -0.02, 0.335, 0.34, 0.1, 2.12, [0.72, 0.8, 0.86], { glow: true });
+      f.box(-0.03, -0.01, 0.335, 0.36, 0.9, 1.2, CHROME);
+    } else if (o.doors === 'swing') {
+      f.box(-hw - 0.04, -hw, 0.33, 0.33 + w - 0.06, 0.02, 2.12, dc); f.box(-hw - 0.08, -hw + 0.04, 0.33 + w - 0.2, 0.33 + w - 0.15, 0.95, 1.0, CHROME);
+      f.box(-hw - 0.05, hw + 0.05, 0.31, 0.36, 2.15, 2.22, [0.95, 0.95, 0.93]);
+    }
+    f.col(-hw, hw, -0.33, 0.33, 0, 2.3);
+  }
+  // ---- living / kitchen ----
+  function sofaF(k, cx, cz, face, w, col, pillow) {
+    var f = F(k, cx, cz, face), hw = w / 2, c2 = sh(col, 1.08), c3 = sh(col, 0.9);
+    f.box(-hw, hw, -0.45, 0.45, 0.1, 0.42, col); f.box(-hw + 0.05, -hw + 0.1, 0.35, 0.4, 0, 0.1, DARK); f.box(hw - 0.1, hw - 0.05, 0.35, 0.4, 0, 0.1, DARK);
+    var n = w > 1.9 ? 3 : 2, iw = (w - 0.36) / n;
+    for (var i = 0; i < n; i++) { var a = -hw + 0.18 + i * iw; f.box(a + 0.01, a + iw - 0.01, -0.25, 0.45, 0.42, 0.56, c2); f.box(a + 0.02, a + iw - 0.02, -0.33, -0.14, 0.56, 0.88, c2); }
+    f.box(-hw + 0.18, hw - 0.18, -0.45, -0.3, 0.42, 0.92, col); f.box(-hw, -hw + 0.18, -0.45, 0.45, 0.42, 0.68, c3); f.box(hw - 0.18, hw, -0.45, 0.45, 0.42, 0.68, c3);
+    if (pillow) { f.box(-hw + 0.2, -hw + 0.6, -0.15, -0.05, 0.56, 0.9, pillow); f.box(hw - 0.6, hw - 0.2, -0.15, -0.05, 0.56, 0.9, pillow); }
+    f.col(-hw, hw, -0.45, 0.45, 0, 0.6);
+  }
+  function armchair(k, cx, cz, face, col) { sofaF(k, cx, cz, face, 0.95, col); }
+  function coffeeTable(k, x, z, w, d, col, R) { k.table(x, z, w, d, 0.42, col); k.box(x - 0.25, 0.42, z - 0.12, x + 0.05, 0.44, z + 0.1, pick(R, BRIGHT)); k.box(x + 0.15, 0.42, z - 0.05, x + 0.32, 0.44, z + 0.0, DARK); k.cyl(x + 0.1, z + 0.12, 0.12, 0.42, 0.48, [0.85, 0.85, 0.82], { n: 8 }); }
+  function rug(k, x0, z0, x1, z1, col, border) { k.box(x0, 0.004, z0, x1, 0.012, z1, border || sh(col, 0.6), { m: 'carpet' }); k.box(x0 + 0.15, 0.012, z0 + 0.15, x1 - 0.15, 0.014, z1 - 0.15, col, { m: 'carpet' }); }
+  function floorLamp(k, x, z) { k.cyl(x, z, 0.16, 0, 0.03, DARK, { n: 8 }); k.box(x - 0.015, 0.03, z - 0.015, x + 0.015, 1.45, z + 0.015, DARK); k.cyl(x, z, 0.2, 1.38, 1.65, [1, 0.92, 0.75], { glow: true, n: 8 }); }
+  function tvStand(k, cx, cz, face, w, col, tw, nt) {
+    var f = F(k, cx, cz, face), hw = w / 2, th = tw * 0.57;
+    f.box(-hw, hw, -0.22, 0.22, 0.05, 0.52, col, { m: 'wood' }); f.box(-hw + 0.03, hw - 0.03, -0.2, 0.2, 0, 0.05, DARK); f.box(-0.005, 0.005, 0.22, 0.225, 0.08, 0.5, sh(col, 0.6));
+    f.box(-0.25, 0.25, -0.05, 0.15, 0.08, 0.14, DARK); f.box(-0.12, 0.12, -0.05, 0.05, 0.52, 0.56, DARK);
+    f.box(-tw / 2, tw / 2, -0.06, -0.02, 0.58, 0.58 + th, DARK); f.box(-tw / 2 + 0.03, tw / 2 - 0.03, -0.02, -0.012, 0.61, 0.55 + th, nt ? [0.25, 0.4, 0.75] : [0.12, 0.16, 0.22], { glow: true });
+    f.box(-0.04, 0.04, -0.08, -0.04, 0.52, 0.62, DARK);
+    f.box(hw - 0.22, hw - 0.06, -0.1, 0.1, 0.52, 0.85, DARK); f.box(-hw + 0.06, -hw + 0.22, -0.1, 0.1, 0.52, 0.85, DARK);
+    f.col(-hw, hw, -0.22, 0.22, 0, 0.55);
+  }
+  function bookcase(k, cx, cz, face, w, h, col, R) {
+    var f = F(k, cx, cz, face), hw = w / 2, n = Math.max(3, Math.round((h - 0.1) / 0.36));
+    f.box(-hw, hw, -0.18, -0.16, 0, h, sh(col, 0.8), { m: 'wood' }); f.box(-hw, -hw + 0.03, -0.18, 0.15, 0, h, col, { m: 'wood' }); f.box(hw - 0.03, hw, -0.18, 0.15, 0, h, col, { m: 'wood' }); f.box(-hw, hw, -0.18, 0.15, h - 0.03, h, col, { m: 'wood' });
+    for (var l = 0; l < n; l++) { var y = 0.05 + l * (h - 0.1) / n; f.box(-hw + 0.03, hw - 0.03, -0.16, 0.15, y, y + 0.025, col, { m: 'wood' }); if (l === n - 1 && h > 2.3) continue;
+      for (var u = -hw + 0.05; u < hw - 0.08;) { var bw = 0.025 + R() * 0.045, bh = 0.2 + R() * 0.12; if (u + bw > hw - 0.04) break; if (R() < 0.06) { u += 0.12; continue; } f.box(u, u + bw, -0.14, 0.1 - R() * 0.04, y + 0.025, y + 0.025 + bh, pick(R, BOOKC)); u += bw + 0.003; } }
+    f.col(-hw, hw, -0.18, 0.15, 0, h);
+  }
+  var BOOKC = [[0.55, 0.12, 0.12], [0.12, 0.25, 0.5], [0.15, 0.4, 0.22], [0.85, 0.8, 0.65], [0.1, 0.1, 0.1], [0.75, 0.55, 0.2], [0.4, 0.2, 0.45], [0.9, 0.9, 0.88], [0.2, 0.55, 0.6], [0.8, 0.35, 0.15]];
+  function wallArt(k, x, z, face, w, h, y, R) {
+    var f = F(k, x, z, face), fr = pick(R, [[0.1, 0.1, 0.1], [0.75, 0.6, 0.3], [0.95, 0.95, 0.95], [0.4, 0.26, 0.15]]), bg = pick(R, [[0.9, 0.88, 0.8], [0.2, 0.3, 0.45], [0.85, 0.55, 0.35], [0.3, 0.45, 0.35], [0.95, 0.95, 0.95]]);
+    f.box(-w / 2, w / 2, 0, 0.03, y - h / 2, y + h / 2, fr); f.box(-w / 2 + 0.05, w / 2 - 0.05, 0.03, 0.034, y - h / 2 + 0.05, y + h / 2 - 0.05, bg);
+    f.box(-w / 2 + 0.05 + R() * w * 0.3, w * 0.1 + R() * w * 0.2, 0.034, 0.037, y - h / 2 + 0.08, y + R() * h * 0.3, pick(R, BRIGHT)); f.box(-w * 0.1, w / 2 - 0.1, 0.034, 0.038, y - h * 0.1, y + h / 2 - 0.1, pick(R, BRIGHT));
+  }
+  // curtains either side of a window opening a0..a1 along a wall; axis 'x' (wall at z = c) or 'z' (wall at x = c); dir = toward the room
+  function curtains(k, axis, a0, a1, c, dir, col, sheer) {
+    var t0 = c + dir * 0.06, t1 = c + dir * 0.1, lo = Math.min(t0, t1), hi = Math.max(t0, t1), r0 = c + dir * 0.11, r1 = c + dir * 0.13, rl = Math.min(r0, r1), rh = Math.max(r0, r1);
+    if (axis === 'x') { k.box(a0 - 0.3, 0.15, lo, a0 + 0.08, 2.45, hi, col); k.box(a1 - 0.08, 0.15, lo, a1 + 0.3, 2.45, hi, col); k.box(a0 - 0.35, 2.45, rl, a1 + 0.35, 2.48, rh, DARK); if (sheer) k.box(a0 + 0.08, 0.6, Math.min(c + dir * 0.03, c + dir * 0.04), a1 - 0.08, 2.4, Math.max(c + dir * 0.03, c + dir * 0.04), [0.95, 0.95, 0.92], { glow: true }); }
+    else { k.box(lo, 0.15, a0 - 0.3, hi, 2.45, a0 + 0.08, col); k.box(lo, 0.15, a1 - 0.08, hi, 2.45, a1 + 0.3, col); k.box(rl, 2.45, a0 - 0.35, rh, 2.48, a1 + 0.35, DARK); }
+  }
+  function deskSet(k, cx, cz, face, w, col, R, nt) {
+    var f = F(k, cx, cz, face), hw = w / 2;
+    f.box(-hw, hw, -0.3, 0.3, 0.72, 0.76, col, { m: 'wood' }); f.box(-hw, -hw + 0.04, -0.3, 0.3, 0, 0.72, sh(col, 0.85)); f.box(hw - 0.4, hw, -0.3, 0.3, 0, 0.72, sh(col, 0.85));
+    f.box(hw - 0.38, hw - 0.02, 0.3, 0.305, 0.25, 0.26, sh(col, 0.5)); f.box(hw - 0.38, hw - 0.02, 0.3, 0.305, 0.5, 0.51, sh(col, 0.5));
+    if (R() < 0.5) { f.box(-0.25, 0.25, -0.2, 0.15, 0.76, 0.775, [0.6, 0.62, 0.66]); f.box(-0.25, 0.25, -0.22, -0.2, 0.775, 1.07, [0.6, 0.62, 0.66]); f.box(-0.23, 0.23, -0.2, -0.195, 0.79, 1.05, nt ? [0.35, 0.5, 0.85] : [0.2, 0.25, 0.35], { glow: true }); }
+    else { f.box(-0.3, 0.3, -0.27, -0.24, 0.85, 1.2, DARK); f.box(-0.28, 0.28, -0.24, -0.235, 0.87, 1.18, [0.3, 0.45, 0.75], { glow: true }); f.box(-0.04, 0.04, -0.27, -0.22, 0.76, 0.86, DARK); f.box(-0.22, 0.22, -0.05, 0.1, 0.76, 0.78, [0.85, 0.85, 0.85]); }
+    f.box(-hw + 0.08, -hw + 0.12, -0.2, -0.16, 0.76, 1.15, DARK); f.box(-hw + 0.05, -hw + 0.25, -0.22, 0.0, 1.1, 1.2, [1, 0.92, 0.7], { glow: true });
+    f.col(-hw, hw, -0.3, 0.3, 0, 0.76);
+    // office chair in front
+    var c = f.P(0, 0.65); k.cyl(c[0], c[1], 0.28, 0.02, 0.06, DARK, { n: 5 }); k.box(c[0] - 0.025, 0.06, c[1] - 0.025, c[0] + 0.025, 0.42, c[1] + 0.025, CHROME);
+    var g = F(k, c[0], c[1], face === 'n' ? 's' : face === 's' ? 'n' : face === 'e' ? 'w' : 'e'); g.box(-0.24, 0.24, -0.22, 0.24, 0.42, 0.5, [0.12, 0.12, 0.14]); g.box(-0.22, 0.22, -0.26, -0.2, 0.55, 1.0, [0.12, 0.12, 0.14]);
+  }
+  function dining(k, x, z, w, d, col, chairC, along) { // table with chairs on the long sides (along 'x' or 'z')
+    k.table(x, z, along === 'x' ? w : d, along === 'x' ? d : w, 0.76, col); var n = Math.max(1, Math.floor(w / 0.65));
+    for (var i = 0; i < n; i++) { var o = -w / 2 + w * (i + 0.5) / n; if (along === 'x') { k.chair(x + o, z - d / 2 - 0.35, 'n', chairC); k.chair(x + o, z + d / 2 + 0.35, 's', chairC); } else { k.chair(x - d / 2 - 0.35, z + o, 'e', chairC); k.chair(x + d / 2 + 0.35, z + o, 'w', chairC); } }
+    k.cyl(x, z, 0.12, 0.76, 0.86, [0.85, 0.85, 0.8], { n: 8 }); k.box(x - 0.05, 0.86, z - 0.05, x + 0.05, 1.05, z + 0.05, [0.25, 0.55, 0.3]);
+  }
+  // kitchen counters along one wall: plan = [['fridge',w],['base',w],['stove',w],['sink',w],['dish',w]]; 'base' with w 0 fills the rest
+  function kitchenRun(k, cx, cz, face, len, plan, o) {
+    o = o || {}; var f = F(k, cx, cz, face), cab = o.cab || [0.95, 0.95, 0.94], top = o.top || [0.25, 0.25, 0.27], steel = o.steel || STEEL, hl = len / 2;
+    var fixed = 0, fill = 0; plan.forEach(function (p) { if (p[1]) fixed += p[1]; else fill++; }); var fw = fill ? Math.max(0.3, (len - fixed) / fill) : 0;
+    var u = -hl;
+    plan.forEach(function (p) {
+      var w = p[1] || fw, u0 = u, u1 = Math.min(hl, u + w); u = u1; if (u1 - u0 < 0.1) return;
+      var t = p[0];
+      if (t === 'fridge') {
+        f.box(u0 + 0.02, u1 - 0.02, -0.3, 0.36, 0, 1.86, steel); f.box(u0 + 0.03, u1 - 0.03, 0.36, 0.365, 1.19, 1.21, DARK); f.box(u0 + 0.03, u1 - 0.03, 0.36, 0.365, 0.02, 0.06, DARK);
+        f.box(u1 - 0.12, u1 - 0.09, 0.365, 0.4, 0.55, 1.1, CHROME); f.box(u1 - 0.12, u1 - 0.09, 0.365, 0.4, 1.3, 1.7, CHROME); f.box(u0 + 0.15, u0 + 0.25, 0.365, 0.37, 1.4, 1.5, pick(Math.random, BRIGHT));
+        f.box(u0, u1, -0.3, 0.05, 1.95, 2.2, cab); f.col(u0, u1, -0.3, 0.36, 0, 1.86); return;
+      }
+      if (t === 'stove') {
+        f.box(u0, u1, -0.3, 0.3, 0, 0.9, steel); f.box(u0 + 0.06, u1 - 0.06, 0.3, 0.305, 0.18, 0.62, [0.06, 0.06, 0.07]); f.box(u0 + 0.1, u1 - 0.1, 0.305, 0.34, 0.68, 0.71, CHROME);
+        for (var q = 0; q < 4; q++) { var qu = u0 + (u1 - u0) * (q + 0.5) / 4; f.box(qu - 0.025, qu + 0.025, 0.3, 0.33, 0.78, 0.83, DARK); }
+        f.box(u0, u1, -0.3, 0.3, 0.9, 0.93, [0.08, 0.08, 0.09]); var mu = (u0 + u1) / 2;
+        [[-0.17, -0.12], [0.17, -0.12], [-0.17, 0.12], [0.17, 0.12]].forEach(function (b) { f.cyl(mu + b[0], b[1], 0.08, 0.93, 0.94, [0.3, 0.3, 0.3], { n: 8 }); });
+        f.cyl(mu + 0.17, 0.12, 0.11, 0.94, 1.1, [0.55, 0.55, 0.58], { n: 8 }); f.box(mu - 0.32, mu - 0.02, -0.25, 0.02, 0.94, 0.98, DARK);
+        f.box(u0 - 0.02, u1 + 0.02, -0.3, 0.22, 1.6, 1.74, steel); f.box(mu - 0.16, mu + 0.16, -0.3, -0.06, 1.74, 2.4, steel); f.box(u0 + 0.05, u1 - 0.05, 0.0, 0.2, 1.595, 1.6, [1, 0.95, 0.8], { glow: true });
+        f.col(u0, u1, -0.3, 0.3, 0, 0.93); return;
+      }
+      // base cabinet (also under the sink and the dishwasher)
+      if (t === 'dish') { f.box(u0, u1, -0.3, 0.28, 0.08, 0.88, steel); f.box(u0 + 0.05, u1 - 0.05, 0.28, 0.31, 0.78, 0.81, CHROME); }
+      else { f.box(u0, u1, -0.3, 0.28, 0.1, 0.88, cab); f.box(u0, u1, -0.3, 0.22, 0, 0.1, DARK); for (var g = u0 + 0.6; g < u1 - 0.1; g += 0.6) f.box(g - 0.004, g + 0.004, 0.28, 0.285, 0.14, 0.84, sh(cab, 0.7)); for (var h = u0 + 0.3; h < u1; h += 0.6) f.box(h - 0.06, h + 0.06, 0.28, 0.3, 0.74, 0.76, CHROME); }
+      f.box(u0, u1, -0.3, 0.32, 0.88, 0.92, top);
+      if (t === 'sink') { var su = (u0 + u1) / 2; f.box(su - 0.3, su + 0.3, -0.14, 0.2, 0.921, 0.924, [0.6, 0.62, 0.66]); f.box(su - 0.02, su + 0.02, -0.26, -0.22, 0.92, 1.2, CHROME); f.box(su - 0.02, su + 0.02, -0.26, -0.08, 1.16, 1.2, CHROME); f.box(su + 0.36, su + 0.42, -0.2, -0.12, 0.92, 1.08, [0.3, 0.6, 0.85]); }
+      else if (t === 'base' && w > 0.7 && o.micro !== false && !o._m) { o._m = 1; f.box(u0 + 0.1, u0 + 0.6, -0.28, 0.08, 0.92, 1.22, DARK); f.box(u0 + 0.13, u0 + 0.45, 0.08, 0.085, 0.96, 1.18, [0.15, 0.17, 0.2], { glow: true }); }
+      else if (t === 'base' && w > 0.5) { f.box(u0 + 0.1, u0 + 0.45, -0.2, 0.1, 0.92, 0.94, [0.6, 0.45, 0.28]); f.cyl(u1 - 0.2, -0.15, 0.08, 0.92, 1.15, pick(Math.random, [[0.8, 0.2, 0.2], [0.2, 0.2, 0.22], [0.85, 0.85, 0.85]]), { n: 8 }); }
+      if (t !== 'sink' || !o.window) { f.box(u0, u1, -0.3, 0.05, 1.45, 2.2, cab); for (var g2 = u0 + 0.5; g2 < u1 - 0.1; g2 += 0.5) f.box(g2 - 0.004, g2 + 0.004, 0.05, 0.055, 1.48, 2.17, sh(cab, 0.7)); f.box(u0 + 0.03, u1 - 0.03, -0.05, 0.0, 1.44, 1.45, [1, 0.95, 0.8], { glow: true }); }
+      f.col(u0, u1, -0.3, 0.32, 0, 0.92);
+    });
+  }
+  // a partition with a door frame and a door leaf standing open (side +1/-1 = which side it swings to; hinge 'lo'/'hi' end of the gap)
+  function pdoor(k, x0, z0, x1, z1, H, col, gap, o) {
+    o = o || {}; k.part(x0, z0, x1, z1, H, col, gap);
+    var alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0), tr = o.trim || [0.96, 0.96, 0.94], dc = o.door || [0.92, 0.9, 0.86], g0 = gap[0], g1 = gap[1], gw = g1 - g0, s = o.side || 1, hi = o.hinge === 'hi';
+    if (alongX) { var z = z0; k.box(g0 - 0.06, 0, z - 0.08, g0, 2.21, z + 0.08, tr); k.box(g1, 0, z - 0.08, g1 + 0.06, 2.21, z + 0.08, tr); k.box(g0 - 0.06, 2.15, z - 0.08, g1 + 0.06, 2.21, z + 0.08, tr);
+      if (o.closed) { k.box(g0, 0.01, z - 0.02, g1, 2.13, z + 0.02, dc); return; }
+      var hx = hi ? g1 - 0.045 : g0, za = z + s * 0.08, zb = z + s * (gw + 0.04), zk = z + s * (gw - 0.04); k.box(hx, 0.01, Math.min(za, zb), hx + 0.045, 2.13, Math.max(za, zb), dc); k.box(hx - 0.035, 0.95, zk - 0.03, hx + 0.08, 1.0, zk + 0.03, CHROME);
+    } else { var x = x0; k.box(x - 0.08, 0, g0 - 0.06, x + 0.08, 2.21, g0, tr); k.box(x - 0.08, 0, g1, x + 0.08, 2.21, g1 + 0.06, tr); k.box(x - 0.08, 2.15, g0 - 0.06, x + 0.08, 2.21, g1 + 0.06, tr);
+      if (o.closed) { k.box(x - 0.02, 0.01, g0, x + 0.02, 2.13, g1, dc); return; }
+      var hz = hi ? g1 - 0.045 : g0, xa = x + s * 0.08, xb = x + s * (gw + 0.04), xk = x + s * (gw - 0.04); k.box(Math.min(xa, xb), 0.01, hz, Math.max(xa, xb), 2.13, hz + 0.045, dc); k.box(xk - 0.03, 0.95, hz - 0.035, xk + 0.03, 1.0, hz + 0.08, CHROME); }
+  }
+  function ceilLight(k, x, z, H, c) { k.cyl(x, z, 0.22, H - 0.09, H - 0.01, c || [1, 0.95, 0.85], { glow: true, n: 10 }); }
+
+  // ================= v8.9 apartments, hotel rooms and houses: fully furnished =================
+  function fullBath(k, x0, z0, x1, z1, R, o) { // bathroom filling x0..x1 / z0..z1: tub along the back (z1), sink and toilet on the west wall
+    o = o || {}; var cc = pick(R, [[0.9, 0.9, 0.92], [0.55, 0.7, 0.8], [0.85, 0.75, 0.6], [0.6, 0.75, 0.6], [0.95, 0.85, 0.85]]), towel = pick(R, [[0.95, 0.95, 0.95], [0.2, 0.35, 0.6], [0.75, 0.3, 0.3], [0.55, 0.7, 0.6]]);
+    k.box(x0 + 0.01, 0.002, z0 + 0.01, x1 - 0.01, 0.004, z1 - 0.01, o.floor || [0.9, 0.91, 0.93], { m: 'tile' });
+    var tubL = Math.min(x1 - x0, 1.75); tub(k, x0, z1 - 0.78, x0 + tubL, z1, 's', 'w', cc);
+    if (x1 - x0 - tubL > 0.55) { var lf = F(k, x1 - (x1 - x0 - tubL) / 2, z1 - 0.25, 's'), lw = (x1 - x0 - tubL) / 2 - 0.03; lf.box(-lw, lw, -0.22, 0.22, 0, 1.9, o.cab || [0.95, 0.95, 0.94]); lf.box(-lw + 0.02, lw - 0.02, 0.22, 0.225, 0.95, 0.96, [0.7, 0.7, 0.7]); lf.box(lw - 0.1, lw - 0.06, 0.22, 0.25, 0.7, 0.85, CHROME); lf.col(-lw, lw, -0.22, 0.22, 0, 1.9); }
+    vanity(k, x0 + 0.3, z0 + 0.75, 'e', o.double ? 1.5 : 0.9, o.cab);
+    toilet(k, x0 + 0.38, z0 + (o.double ? 2.1 : 1.85), 'e');
+    towelBar(k, x1 - 0.01, z1 - 1.25, 'w', 0.6, towel); k.box(x0 + 0.02, 0.66, z0 + 2.3, x0 + 0.06, 0.74, z0 + 2.4, CHROME); // paper holder
+    bathMat(k, x0 + 0.3, z1 - 1.35, x0 + 1.1, z1 - 0.85, towel);
+    k.box(x0 + 0.02, 1.0, z0 + 2.35, x0 + 0.04, 1.22, z0 + 2.37, [0.9, 0.9, 0.9]);
+    ceilLight(k, (x0 + x1) / 2, (z0 + z1) / 2, o.H || 2.8);
+  }
+  function bedroom(k, rx0, rx1, z0, z1, R, o) { // bed against the back wall, closet on the east wall, dresser by the door wall
+    var duv = pick(R, [[0.25, 0.35, 0.6], [0.6, 0.2, 0.25], [0.88, 0.88, 0.84], [0.3, 0.5, 0.35], [0.55, 0.5, 0.45], [0.35, 0.3, 0.45]]), fc = pick(R, [[0.4, 0.28, 0.18], [0.22, 0.16, 0.12], [0.7, 0.58, 0.42], [0.2, 0.2, 0.22]]);
+    var bw = o.bw, bl = bw < 1.2 ? 1.95 : 2.05, bx = (rx0 + rx1 - 0.66) / 2, bz = z1 - 0.08 - bl / 2;
+    if (o.mattress) { k.box(bx - bw / 2, 0, z1 - bl - 0.05, bx + bw / 2, 0.25, z1 - 0.05, [0.85, 0.82, 0.75], { solid: true }); k.box(bx - bw / 2 + 0.05, 0.25, z1 - bl + 0.5, bx + bw / 2 - 0.05, 0.29, z1 - 0.1, duv); k.box(bx - 0.3, 0.25, z1 - 0.5, bx + 0.3, 0.36, z1 - 0.15, [0.95, 0.95, 0.93]); }
+    else bedP(k, bx, bz, 's', bw, bl, duv, fc, o.lux ? pick(R, [[0.75, 0.65, 0.45], [0.3, 0.3, 0.35], [0.6, 0.55, 0.5]]) : null);
+    nightstand(k, bx - bw / 2 - 0.32, z1 - 0.26, 's', fc); if (bw > 1.2) nightstand(k, bx + bw / 2 + 0.32, z1 - 0.26, 's', fc);
+    var cw = Math.max(1.0, Math.min(2.1, (z1 - bl - 0.7) - (z0 + 0.3))); closet(k, rx1 - 0.35, z0 + 0.3 + cw / 2, 'w', cw, R, { doors: 'slide', mirror: o.lux || R() < 0.4 });
+    var dw = Math.min(1.2, rx1 - rx0 - 0.66 - 1.5); if (dw > 0.6) dresser(k, rx0 + 1.3 + dw / 2, z0 + 0.32, 'n', dw, fc, R() < 0.6);
+    if (o.win) { var a0 = bx - 0.7, a1 = bx + 0.7; curtains(k, 'x', a0, a1, z1, -1, pick(R, [[0.85, 0.8, 0.7], [0.3, 0.35, 0.5], [0.6, 0.25, 0.25], [0.9, 0.9, 0.88]]), true); }
+    if (!o.mattress) rug(k, bx - bw / 2 - 0.4, bz - 0.4, bx + bw / 2 + 0.4, bz + bl / 2 + 0.7, pick(R, [[0.8, 0.75, 0.65], [0.5, 0.5, 0.55], [0.6, 0.35, 0.3]]));
+    if (o.desk && rx1 - rx0 > 3.8) deskSet(k, rx0 + 0.5, (z0 + z1) / 2 + 0.2, 'e', 1.1, fc, R, o.nt);
+    if (o.poster) wallArt(k, rx0 + 0.01, z1 - 2.8, 'e', 0.6, 0.8, 1.6, R);
+    ceilLight(k, (rx0 + rx1) / 2, (z0 + z1) / 2, o.H || 2.8);
+  }
+  function aptUnit(k, d, R) {
+    var lux = d.lux, poor = d.poor, nt = night(), two = lux || (!poor && R() < 0.35), W = lux ? 12.4 : two ? 11.2 : poor ? 8.8 : 9.6, D = lux ? 12 : poor ? 9.6 : 10.6, H = 2.8, x0 = -W / 2, x1 = W / 2, FZ = Math.round(D * 0.5 * 10) / 10;
+    var wallC = poor ? pick(R, [[0.78, 0.74, 0.6], [0.7, 0.72, 0.62], [0.8, 0.7, 0.6]]) : pick(R, [[0.93, 0.91, 0.86], [0.86, 0.89, 0.9], [0.91, 0.86, 0.79], [0.84, 0.87, 0.81]]);
+    if (poor) k.light = 0.86;
+    var bathW = 2.6, bx = x0 + bathW, bmid = two ? bx + (x1 - bx) / 2 : null, LW = [{ a0: 0.5, a1: 1.4, y0: 0.9, y1: 2.3 }, { a0: FZ - 1.4, a1: FZ - 0.5, y0: 0.9, y1: 2.3 }];
+    var nHoles = [], cBed1 = two ? (bx + bmid - 0.66) / 2 : (bx + x1 - 0.66) / 2, cBed2 = two ? (bmid + x1 - 0.66) / 2 : 0;
+    // the back wall's holes are measured from its east end (x1)
+    nHoles.push({ a0: x1 - cBed1 - 0.7, a1: x1 - cBed1 + 0.7, y0: 1.2, y1: 2.3 }); if (two) nHoles.push({ a0: x1 - cBed2 - 0.7, a1: x1 - cBed2 + 0.7, y0: 1.2, y1: 2.3 });
+    nHoles.push({ a0: W - 1.3, a1: W - 0.7, y0: 2.1, y1: 2.55 }); // small bathroom window above the shower tiles
+    k.room(x0, 0, x1, D, H, { floor: lux ? [0.72, 0.57, 0.42] : poor ? [0.55, 0.45, 0.35] : [0.66, 0.5, 0.36], fm: 'wood', wall: wallC, holes: { n: nHoles, e: LW } });
+    nHoles.forEach(function (hh) { k.win(x1 - hh.a1, hh.y0, D + 0.02, x1 - hh.a0, hh.y1, D + 0.05, nt); });
+    LW.forEach(function (hh) { k.win(x1 + 0.02, hh.y0, hh.a0, x1 + 0.05, hh.y1, hh.a1, nt); curtains(k, 'z', hh.a0, hh.a1, x1, -1, pick(R, [[0.85, 0.8, 0.7], [0.3, 0.35, 0.5], [0.6, 0.25, 0.25]]), false); });
+    // the front door (back to the corridor)
+    k.box(-0.62, 0, 0, 0.62, 2.18, 0.08, [0.95, 0.95, 0.93]); k.box(-0.5, 0, 0.08, 0.5, 2.1, 0.11, poor ? [0.45, 0.3, 0.2] : [0.3, 0.32, 0.36]); k.box(0.32, 0.95, 0.11, 0.4, 1.02, 0.16, CHROME); k.box(-0.1, 1.5, 0.11, 0.1, 1.52, 0.13, [0.8, 0.7, 0.3]);
+    k.portal(0, 0.7, 'go to the hallway', function () { go(Object.assign({}, d, { scene: 'hall', unit: null }), 'u' + d.unit); }, 'out', 0, 1);
+    k.sign(lux ? 'Home' : 'Apt ' + d.unit, 0, 2.45, 0.12, 0.9, 0.2, [0, 0, 1], { bg: '#222', fg: '#eee' });
+    // back rooms: bathroom (west), one or two bedrooms, each behind a door
+    var gaps = [[bx - 1.05, bx - 0.22], [bx + 0.3, bx + 1.15]]; if (two) gaps.push([bmid + 0.3, bmid + 1.15]);
+    pdoor(k, x0, FZ, bx, FZ, H, wallC, gaps[0], { side: 1, hinge: 'hi' });
+    k.part(bx, FZ, bx, D, H, wallC); if (two) k.part(bmid, FZ, bmid, D, H, wallC);
+    pdoor(k, bx, FZ, two ? bmid : x1, FZ, H, wallC, gaps[1], { side: 1, hinge: 'lo' });
+    if (two) pdoor(k, gaps[2][0], FZ, x1, FZ, H, wallC, gaps[2], { side: 1, hinge: 'lo' });
+    fullBath(k, x0, FZ + 0.06, bx - 0.06, D, R, { cab: poor ? [0.85, 0.8, 0.7] : lux ? [0.35, 0.25, 0.18] : null, double: lux, H: H });
+    bedroom(k, bx + 0.06, two ? bmid - 0.06 : x1, FZ + 0.06, D, R, { bw: lux ? 1.85 : poor ? 1.4 : 1.55, lux: lux, win: true, mattress: poor && R() < 0.25, H: H });
+    if (two) bedroom(k, bmid + 0.06, x1, FZ + 0.06, D, R, { bw: lux ? 1.45 : 1.0, win: true, desk: true, poster: !lux, nt: nt, H: H });
+    // kitchen along the west wall, dining table, living room on the east side, coat closet by the door
+    var kz0 = 1.0, kz1 = FZ - 0.12, cab = poor ? [0.86, 0.8, 0.68] : lux ? [0.22, 0.24, 0.28] : pick(R, [[0.95, 0.95, 0.94], [0.55, 0.42, 0.3], [0.75, 0.82, 0.86]]);
+    kitchenRun(k, x0 + 0.3, (kz0 + kz1) / 2, 'e', kz1 - kz0, poor ? [['fridge', 0.8], ['base', 0], ['stove', 0.76], ['sink', 0.8]] : [['fridge', 0.9], ['base', 0], ['stove', 0.76], ['base', 0.5], ['sink', 0.8], ['dish', 0.6]], { cab: cab, top: lux ? [0.9, 0.9, 0.88] : poor ? [0.6, 0.5, 0.4] : [0.28, 0.28, 0.3], steel: poor ? [0.9, 0.88, 0.82] : STEEL });
+    if (lux) { k.box(x0 + 1.6, 0, 1.6, x0 + 2.3, 0.9, FZ - 1.4, [0.22, 0.24, 0.28], { solid: true }); k.box(x0 + 1.55, 0.9, 1.55, x0 + 2.35, 0.94, FZ - 1.35, [0.92, 0.92, 0.9]); for (var st = 1.9; st < FZ - 1.5; st += 0.65) k.stool(x0 + 2.65, st, [0.15, 0.15, 0.17]); }
+    else if (!poor || R() < 0.75) dining(k, x0 + 2.15, FZ / 2 + 0.2, 1.3, 0.85, [0.55, 0.38, 0.22], [0.4, 0.3, 0.2], 'z');
+    ceilLight(k, x0 + 1.6, FZ / 2, H);
+    closet(k, 1.35, 0.35, 'n', 1.0, R, { doors: 'swing', door: poor ? [0.6, 0.45, 0.3] : [0.94, 0.93, 0.9] });
+    var sofaC = pick(R, [[0.3, 0.35, 0.45], [0.5, 0.3, 0.2], [0.35, 0.35, 0.35], [0.25, 0.4, 0.3], [0.6, 0.55, 0.45]]), lzc = FZ / 2;
+    tvStand(k, x1 - 0.25, lzc, 'w', 1.4, [0.3, 0.22, 0.16], lux ? 1.6 : 1.2, nt);
+    sofaF(k, x1 - 3.5, lzc, 'e', 2.1, sofaC, pick(R, BRIGHT)); coffeeTable(k, x1 - 2.25, lzc, 0.6, 1.1, [0.45, 0.3, 0.2], R);
+    rug(k, x1 - 3.3, lzc - 1.4, x1 - 1.0, lzc + 1.4, pick(R, [[0.8, 0.75, 0.65], [0.45, 0.5, 0.6], [0.65, 0.3, 0.25], [0.35, 0.4, 0.35]]));
+    floorLamp(k, x1 - 3.6, lzc + 1.35); bookcase(k, x1 - 1.0, 0.2, 'n', 0.9, 1.9, [0.4, 0.28, 0.18], R);
+    if (!poor) { k.plant(x1 - 0.45, FZ - 0.45, 0.9); armchair(k, x1 - 2.25, lzc + 1.75 > FZ - 0.6 ? lzc - 1.75 : lzc + 1.75, lzc + 1.75 > FZ - 0.6 ? 'n' : 's', sh(sofaC, 1.2)); }
+    else { k.box(x1 - 1.4, 0, FZ - 0.9, x1 - 0.9, 0.4, FZ - 0.4, [0.55, 0.45, 0.3]); k.box(x1 - 0.8, 0.003, 0.5, x1 - 0.4, 0.006, 0.9, [0.25, 0.22, 0.2]); }
+    wallArt(k, x1 - 0.01, lzc, 'w', 1.1, 0.5, 2.15, R);
+    ceilLight(k, x1 - 2.3, lzc, H);
+  }
+  function hotelRoom(k, d, R) {
+    var nt = night(), lux = d.lux, W = lux ? 5.6 : 4.8, D = lux ? 9.4 : 8.6, H = 2.8, x0 = -W / 2, x1 = W / 2, pbx = x0 + 2.2, wallC = pick(R, [[0.93, 0.9, 0.84], [0.88, 0.86, 0.8], [0.85, 0.86, 0.88]]);
+    k.room(x0, 0, x1, D, H, { floor: pick(R, [[0.45, 0.4, 0.38], [0.5, 0.35, 0.3], [0.35, 0.38, 0.45]]), fm: 'carpet', wall: wallC, holes: { n: [{ a0: 0.5, a1: W - 0.5, y0: 0.5, y1: 2.45 }] } });
+    k.win(x0 + 0.5, 0.5, D + 0.02, x1 - 0.5, 2.45, D + 0.05, nt); curtains(k, 'x', x0 + 0.5, x1 - 0.5, D, -1, pick(R, [[0.7, 0.6, 0.45], [0.35, 0.3, 0.28], [0.5, 0.2, 0.2], [0.3, 0.35, 0.45]]), true);
+    k.box(-0.62, 0, 0, 0.62, 2.18, 0.08, [0.95, 0.95, 0.93]); k.box(-0.5, 0, 0.08, 0.5, 2.1, 0.11, [0.35, 0.22, 0.14]); k.box(0.3, 0.95, 0.11, 0.42, 1.02, 0.16, [0.8, 0.7, 0.3]); k.box(0.3, 1.05, 0.11, 0.38, 1.2, 0.13, [0.1, 0.1, 0.1]); k.box(0.32, 1.15, 0.13, 0.36, 1.17, 0.135, [0.2, 0.9, 0.3], { glow: true });
+    k.sign('Please do not smoke', 0, 1.6, 0.115, 0.5, 0.14, [0, 0, 1], { bg: '#f4efe4', fg: '#333', font: '' });
+    k.portal(0, 0.7, 'go to the hallway', function () { go(Object.assign({}, d, { scene: 'hall', unit: null }), 'u' + d.unit); }, 'out', 0, 1);
+    // ensuite bathroom at the front west, its door into the entry
+    k.part(x0, 2.7, pbx, 2.7, H, wallC); pdoor(k, pbx, 0, pbx, 2.7, H, wallC, [1.6, 2.5], { side: 1, hinge: 'lo', door: [0.94, 0.93, 0.9] });
+    var cc = [0.95, 0.95, 0.95], towel = [0.97, 0.97, 0.97]; k.box(x0 + 0.01, 0.002, 0.01, pbx - 0.07, 0.004, 2.64, [0.92, 0.9, 0.86], { m: 'tile' });
+    tub(k, x0, 0.02, pbx - 0.06, 0.8, 'n', 'w', cc); vanity(k, x0 + 0.3, 1.55, 'e', 0.8, [0.35, 0.25, 0.18]); toilet(k, x0 + 1.55, 2.26, 's');
+    towelBar(k, x0 + 0.9, 2.63, 's', 0.5, towel); towelBar(k, pbx - 0.07, 1.15, 'w', 0.5, towel); bathMat(k, x0 + 0.6, 0.85, x0 + 1.4, 1.3, towel);
+    ceilLight(k, x0 + 1.1, 1.35, H);
+    // closet opposite the bathroom, luggage rack
+    closet(k, x1 - 0.35, 1.15, 'w', 1.6, R, { doors: 'none', safe: true, col: [0.4, 0.28, 0.18] });
+    var lr = F(k, x1 - 0.5, 2.45, 'w'); lr.box(-0.42, 0.42, -0.2, 0.2, 0.48, 0.52, [0.4, 0.28, 0.18]); lr.box(-0.42, -0.38, -0.2, 0.2, 0, 0.48, [0.3, 0.3, 0.3]); lr.box(0.38, 0.42, -0.2, 0.2, 0, 0.48, [0.3, 0.3, 0.3]); lr.box(-0.35, 0.3, -0.18, 0.18, 0.52, 0.8, [0.15, 0.2, 0.35]); lr.col(-0.42, 0.42, -0.2, 0.2, 0, 0.6);
+    // beds against the west wall, TV dresser on the east wall, desk and armchair by the window
+    var duv = [0.97, 0.97, 0.96], fc = [0.35, 0.24, 0.15], acc = pick(R, [[0.6, 0.15, 0.15], [0.2, 0.3, 0.5], [0.75, 0.6, 0.3], [0.3, 0.3, 0.32]]), twin = !lux && R() < 0.5, bcx = x0 + 0.08 + 1.025;
+    if (twin) { bedP(k, bcx, 4.2, 'e', 1.4, 2.05, duv, fc, acc); bedP(k, bcx, 6.25, 'e', 1.4, 2.05, duv, fc, acc); nightstand(k, x0 + 0.28, 5.22, 'e', fc); nightstand(k, x0 + 0.28, 3.17, 'e', fc); wallArt(k, x0 + 0.01, 5.22, 'e', 1.6, 0.7, 1.75, R); }
+    else { var bz = lux ? 5.4 : 5.0; bedP(k, bcx, bz, 'e', 1.9, 2.1, duv, fc, acc); nightstand(k, x0 + 0.28, bz - 1.28, 'e', fc); nightstand(k, x0 + 0.28, bz + 1.28, 'e', fc); wallArt(k, x0 + 0.01, bz, 'e', 1.4, 0.7, 1.75, R); }
+    var tz = twin ? 5.2 : (lux ? 5.4 : 5.0), tf = F(k, x1 - 0.27, tz, 'w');
+    tf.box(-0.9, 0.9, -0.25, 0.25, 0.05, 0.8, fc, { m: 'wood' }); tf.box(-0.87, 0.87, -0.23, 0.22, 0, 0.05, DARK); for (var dr = 0; dr < 3; dr++) tf.box(-0.85 + dr * 0.58, -0.32 + dr * 0.58, 0.25, 0.255, 0.1, 0.75, sh(fc, 0.8));
+    tf.box(0.32, 0.82, 0.255, 0.26, 0.15, 0.6, [0.1, 0.1, 0.1]); tf.box(0.36, 0.78, 0.26, 0.262, 0.5, 0.56, [0.9, 0.3, 0.2], { glow: true }); // minibar
+    tf.box(-0.65, 0.65, -0.27, -0.23, 1.05, 1.8, DARK); tf.box(-0.62, 0.62, -0.23, -0.225, 1.08, 1.77, nt ? [0.25, 0.4, 0.75] : [0.12, 0.16, 0.22], { glow: true });
+    tf.box(-0.75, -0.55, -0.1, 0.1, 0.8, 0.82, [0.85, 0.85, 0.85]); tf.cyl(0.6, 0, 0.09, 0.8, 1.0, CHROME, { n: 8 }); tf.col(-0.9, 0.9, -0.25, 0.25, 0, 0.8);
+    deskSet(k, x1 - 0.9, D - 0.36, 's', 1.2, fc, R, nt);
+    armchair(k, x0 + 0.75, D - 0.9, 'e', acc); k.cyl(x0 + 1.5, D - 0.5, 0.25, 0.55, 0.58, fc, { n: 10 }); k.cyl(x0 + 1.5, D - 0.5, 0.04, 0, 0.55, DARK, { n: 6, solid: true }); floorLamp(k, x0 + 0.3, D - 0.3);
+    if (lux) armchair(k, x0 + 0.75, D - 2.0, 'e', acc);
+    ceilLight(k, 0, 4.5, H); ceilLight(k, 0, D - 1.8, H); k.lightPanel(0.7, 1.3, H, 0.4, 0.4);
+  }
+  function houseUp(k, d, R, nt, wallC, sx0, D, H, x0, x1) {
+    pdoor(k, x0, 4.4, 0, 4.4, H, wallC, [-1.3, -0.45], { side: -1, hinge: 'hi' }); pdoor(k, 0, 4.4, x1, 4.4, H, wallC, [0.45, 1.3], { side: -1, hinge: 'lo' });
+    k.part(0, 0, 0, 4.4, H, wallC); pdoor(k, -1.2, 4.4, -1.2, D, H, wallC, [4.75, 5.6], { side: -1, hinge: 'lo' });
+    // master bedroom (front east)
+    var duv = pick(R, [[0.25, 0.35, 0.6], [0.6, 0.2, 0.25], [0.88, 0.88, 0.84], [0.3, 0.5, 0.35]]), fc = pick(R, [[0.4, 0.28, 0.18], [0.22, 0.16, 0.12], [0.7, 0.58, 0.42]]);
+    bedP(k, x1 - 0.08 - 1.025, 2.2, 'w', 1.6, 2.05, duv, fc, pick(R, [[0.75, 0.65, 0.45], [0.3, 0.3, 0.35]])); nightstand(k, x1 - 0.3, 0.88, 'w', fc); nightstand(k, x1 - 0.3, 3.52, 'w', fc);
+    closet(k, 0.41, 1.3, 'e', 2.0, R, { doors: 'slide', mirror: true }); dresser(k, 1.55, 0.31, 'n', 1.1, fc, true); rug(k, 1.6, 1.0, 3.6, 3.4, pick(R, [[0.8, 0.75, 0.65], [0.5, 0.5, 0.55]])); wallArt(k, x1 - 0.01, 2.2, 'w', 1.2, 0.6, 1.75, R);
+    curtains(k, 'x', 1.5, 3.0, 0, 1, pick(R, [[0.85, 0.8, 0.7], [0.3, 0.35, 0.5]]), false);
+    // kid's room (front west)
+    var kc = pick(R, BRIGHT); bedP(k, x0 + 0.08 + 1.0, 1.4, 'e', 1.0, 1.95, kc, [0.9, 0.9, 0.9]); nightstand(k, x0 + 0.28, 2.3, 'e', [0.9, 0.9, 0.9]);
+    closet(k, -0.41, 2.4, 'w', 1.8, R, { doors: 'slide' }); deskSet(k, -1.7, 0.32, 'n', 1.0, [0.9, 0.9, 0.9], R, nt);
+    rug(k, -3.2, 2.4, -1.2, 3.9, pick(R, BRIGHT)); wallArt(k, x0 + 0.01, 3.3, 'e', 0.6, 0.8, 1.5, R); k.box(-1.0, 0, 3.6, -0.75, 0.3, 4.1, pick(R, BRIGHT), { solid: true }); // toy box
+    curtains(k, 'x', -3.0, -1.5, 0, 1, pick(R, BRIGHT), false);
+    // bathroom (back west)
+    fullBath(k, x0, 4.46, -1.26, D, R, { H: H });
+    k.lightPanel(2.2, 2.2, H, 0.5, 0.5); k.lightPanel(-2.2, 2.2, H, 0.5, 0.5); k.lightPanel(1.5, 7, H, 0.5, 0.5); k.plant(0, D - 0.5, 0.9);
+  }
+
+  // ================= v8.9 shops that match their sign =================
+  var SHOPGEN = {};
+  function shopShell(k, d, R, o) {
+    var nt = night(), W = o.W || (7 + Math.floor(R() * 5)), D = o.D || (10 + Math.floor(R() * 6)), H = o.H || 3.4, x0 = -W / 2, x1 = W / 2;
+    if (o.light) k.light = o.light;
+    k.room(x0, 0, x1, D, H, { floor: o.floor, fm: o.fm, wall: o.wall, wm: o.wm, ceil: o.ceil });
+    storefront(k, x0, x1, 0, nt); exitDoor(k, 0);
+    for (var lz = 2; lz < D - 0.8; lz += 3) for (var lx = -W / 4; lx <= W / 4 + 0.01; lx += W / 2) k.lightPanel(lx, lz, H, 1.2, 0.5, o.lamp || null);
+    if (o.sign !== false) k.sign(d.name, 0, H - 0.42, D - 0.03, Math.min(W - 1, 5), 0.56, [0, 0, -1], o.sign || { bg: '#222', fg: '#fff' });
+    return { W: W, D: D, H: H, x0: x0, x1: x1, nt: nt };
+  }
+  function clerk(k, x, z, col) { k.person(x, z, col || pick(Math.random, [[0.2, 0.3, 0.6], [0.6, 0.15, 0.15], [0.15, 0.45, 0.3], [0.3, 0.3, 0.32]])); }
+  // tools hanging on a pegboard wall (wall at coordinate w, face toward the room), from a0 to a1 along it
+  function pegWall(k, axis, w, face, a0, a1, R) {
+    var c = (a0 + a1) / 2, L = a1 - a0, f = F(k, axis === 'x' ? c : w, axis === 'x' ? w : c, face);
+    f.box(-L / 2, L / 2, 0, 0.03, 0.9, 2.45, [0.62, 0.46, 0.3]);
+    for (var u = -L / 2 + 0.15; u < L / 2 - 0.15; u += 0.22 + R() * 0.2) for (var r = 0; r < 3; r++) {
+      var y = 1.05 + r * 0.48, t = Math.floor(R() * 7), mc = pick(R, [[0.85, 0.15, 0.1], [0.95, 0.75, 0.1], [0.1, 0.45, 0.75], [0.15, 0.15, 0.15], [0.2, 0.6, 0.3]]);
+      if (t === 0) { f.box(u - 0.015, u + 0.015, 0.03, 0.06, y, y + 0.3, [0.6, 0.42, 0.22]); f.box(u - 0.07, u + 0.07, 0.03, 0.07, y + 0.27, y + 0.32, [0.35, 0.35, 0.37]); }
+      else if (t === 1) { f.box(u - 0.012, u + 0.012, 0.03, 0.05, y, y + 0.26, STEEL); f.box(u - 0.035, u + 0.035, 0.03, 0.05, y + 0.24, y + 0.3, STEEL); }
+      else if (t === 2) { f.box(u - 0.02, u + 0.02, 0.03, 0.07, y + 0.12, y + 0.24, mc); f.box(u - 0.005, u + 0.005, 0.03, 0.05, y, y + 0.12, STEEL); }
+      else if (t === 3) { f.box(u - 0.16, u + 0.16, 0.03, 0.04, y + 0.06, y + 0.2, [0.8, 0.82, 0.85]); f.box(u + 0.16, u + 0.26, 0.03, 0.07, y + 0.08, y + 0.2, mc); }
+      else if (t === 4) { f.box(u - 0.1, u + 0.1, 0.03, 0.1, y + 0.16, y + 0.27, mc); f.box(u - 0.03, u + 0.03, 0.03, 0.1, y, y + 0.17, DARK); f.box(u + 0.1, u + 0.15, 0.04, 0.08, y + 0.2, y + 0.23, STEEL); }
+      else if (t === 5) { f.box(u - 0.05, u + 0.05, 0.03, 0.08, y + 0.05, y + 0.15, [0.95, 0.8, 0.1]); }
+      else { f.box(u - 0.08, u + 0.08, 0.035, 0.05, y, y + 0.3, [0.9, 0.9, 0.9]); f.box(u - 0.06, u + 0.06, 0.05, 0.08, y + 0.04, y + 0.22, mc); } // blister pack
+    }
+  }
+  function ladder(k, x, z, face, h, col) { var f = F(k, x, z, face); f.box(-0.24, -0.19, 0.02, 0.08, 0, h, col); f.box(0.19, 0.24, 0.02, 0.08, 0, h, col); for (var y = 0.3; y < h - 0.1; y += 0.3) f.box(-0.19, 0.19, 0.03, 0.07, y, y + 0.04, sh(col, 0.85)); }
+  SHOPGEN.hardware = function (k, d, R) {
+    var c = shopShell(k, d, R, { W: 10 + Math.floor(R() * 3), D: 15 + Math.floor(R() * 4), H: 4.2, floor: [0.55, 0.55, 0.53], fm: 'plain', wall: [0.9, 0.88, 0.82], sign: { bg: '#b71c1c', fg: '#fff' } });
+    var x0 = c.x0, x1 = c.x1, D = c.D, H = c.H;
+    pegWall(k, 'z', x0, 'e', 2.0, D - 5, R); pegWall(k, 'z', x1, 'w', 4.2, D - 5, R);
+    k.sign('TOOLS', x0 + 0.05, 2.85, (D - 3) / 2, 1.6, 0.4, [1, 0, 0], { bg: '#b71c1c', fg: '#fff' }); k.sign('HAND TOOLS', x1 - 0.05, 2.85, (D + 0.2) / 2, 2.0, 0.4, [-1, 0, 0], { bg: '#b71c1c', fg: '#fff' });
+    var types = ['PAINT', 'FASTENERS', 'PLUMBING', 'ELECTRICAL', 'GARDEN'], nA = Math.max(2, Math.floor((c.W - 3.4) / 2.0)), za = 4.0, zb = D - 5.6;
+    for (var a = 0; a < nA; a++) {
+      var gx = x0 + 1.9 + a * (c.W - 3.8) / Math.max(1, nA - 1), ty = types[(a + Math.floor(R() * 5)) % 5];
+      k.box(gx - 0.45, 0, za, gx + 0.45, 1.95, zb, [0.82, 0.82, 0.8], { solid: true }); k.box(gx - 0.03, 1.95, za, gx + 0.03, 2.1, zb, [0.82, 0.82, 0.8]);
+      k.sign(ty, gx, 2.75, za, 1.6, 0.36, [0, 0, -1], { bg: '#ffd600', fg: '#111' });
+      for (var l = 0; l < 4; l++) { var y = 0.12 + l * 0.46; [-1, 1].forEach(function (s) { var xf = gx + s * 0.45;
+        k.box(Math.min(xf, xf + s * 0.32), y - 0.03, za, Math.max(xf, xf + s * 0.32), y, zb, [0.7, 0.7, 0.7]);
+        for (var z = za + 0.1; z < zb - 0.2;) {
+          if (ty === 'PAINT') { var pc = pick(R, [[0.95, 0.95, 0.93], [0.85, 0.2, 0.15], [0.2, 0.4, 0.75], [0.95, 0.8, 0.2], [0.3, 0.6, 0.35], [0.9, 0.88, 0.8], [0.4, 0.4, 0.42]]); k.cyl(xf + s * 0.14, z + 0.1, 0.1, y, y + 0.24, pc, { n: 8 }); k.cyl(xf + s * 0.14, z + 0.1, 0.1, y + 0.24, y + 0.25, STEEL, { n: 8 }); z += 0.22; }
+          else if (ty === 'FASTENERS') { var bc = pick(R, [[0.9, 0.5, 0.1], [0.2, 0.4, 0.75], [0.75, 0.75, 0.78], [0.85, 0.2, 0.15]]); k.box(Math.min(xf, xf + s * 0.28), y, z, Math.max(xf, xf + s * 0.28), y + 0.1 + R() * 0.08, z + 0.13, bc); z += 0.15; }
+          else if (ty === 'PLUMBING') { var pl = R() < 0.6; if (pl) { for (var pp = 0; pp < 4; pp++) k.box(Math.min(xf + s * (0.03 + pp * 0.07), xf + s * (0.08 + pp * 0.07)), y, z, Math.max(xf + s * (0.03 + pp * 0.07), xf + s * (0.08 + pp * 0.07)), y + 0.05, z + 1.0, R() < 0.5 ? [0.95, 0.95, 0.95] : [0.8, 0.5, 0.3]); z += 1.05; } else { k.box(Math.min(xf, xf + s * 0.25), y, z, Math.max(xf, xf + s * 0.25), y + 0.12, z + 0.2, [0.75, 0.75, 0.78]); z += 0.25; } }
+          else if (ty === 'ELECTRICAL') { if (R() < 0.4) { k.cyl(xf + s * 0.15, z + 0.13, 0.12, y, y + 0.12, pick(R, [[0.95, 0.45, 0.1], [0.95, 0.85, 0.1], [0.2, 0.6, 0.3]]), { n: 8 }); z += 0.28; } else { k.box(Math.min(xf, xf + s * 0.22), y, z, Math.max(xf, xf + s * 0.22), y + 0.2, z + 0.16, pick(R, [[0.95, 0.85, 0.2], [0.9, 0.9, 0.9], [0.2, 0.2, 0.22]])); z += 0.19; } }
+          else { if (l === 0) { k.box(Math.min(xf, xf + s * 0.32), y, z, Math.max(xf, xf + s * 0.32), y + 0.28, z + 0.45, pick(R, [[0.45, 0.32, 0.2], [0.25, 0.45, 0.25], [0.6, 0.55, 0.4]])); z += 0.5; } else { k.cyl(xf + s * 0.15, z + 0.15, 0.14, y, y + 0.1, [0.2, 0.55, 0.25], { n: 10 }); z += 0.33; } }
+        } }); }
+    }
+    // lumber yard along the back wall: rack of boards, sheets of plywood and drywall, a bin of 2x4s
+    for (var ux = x0 + 0.5; ux < x1 - 0.3; ux += 2.0) { k.box(ux - 0.05, 0, D - 0.95, ux + 0.05, 2.9, D - 0.05, [0.25, 0.3, 0.5], { solid: true }); for (var al = 0; al < 5; al++) k.box(ux - 0.04, 0.2 + al * 0.55, D - 0.95, ux + 0.04, 0.25 + al * 0.55, D - 0.05, [0.25, 0.3, 0.5]); }
+    for (var lv = 0; lv < 5; lv++) { var ly = 0.25 + lv * 0.55; for (var row = 0; row < 2 + Math.floor(R() * 2); row++) for (var bz = D - 0.9; bz < D - 0.12; bz += 0.15) { if (R() < 0.12) continue; var wc = pick(R, [[0.86, 0.72, 0.5], [0.8, 0.66, 0.44], [0.9, 0.78, 0.56], [0.62, 0.5, 0.35]]); k.box(x0 + 0.4, ly + row * 0.045, bz, x1 - 0.4, ly + row * 0.045 + 0.04, bz + 0.135, wc, { m: 'wood' }); } }
+    k.sign('LUMBER', 0, 3.15, D - 0.04, 2.2, 0.45, [0, 0, -1], { bg: '#33691e', fg: '#fff' });
+    for (var sp = 0; sp < 10; sp++) { var sc = sp < 4 ? [0.84, 0.7, 0.47] : sp < 7 ? [0.74, 0.6, 0.38] : [0.86, 0.86, 0.84]; k.box(x0 + 0.08 + sp * 0.028, 0, D - 4.6, x0 + 0.1 + sp * 0.028, 1.22, D - 2.16, sc, { m: sp < 7 ? 'wood' : 'plain' }); }
+    k.cbox(x0, 0, D - 4.6, x0 + 0.4, 1.22, D - 2.16); k.sign('PLYWOOD  OSB  DRYWALL', x0 + 0.06, 1.6, D - 3.4, 1.8, 0.3, [1, 0, 0], { bg: '#fff', fg: '#222' });
+    var bx0 = x1 - 1.3, bz0 = D - 4.4; k.box(bx0, 0, bz0, x1 - 0.1, 0.5, bz0 + 0.06, [0.3, 0.3, 0.32]); k.box(bx0, 0, bz0 + 1.94, x1 - 0.1, 0.5, bz0 + 2.0, [0.3, 0.3, 0.32]); k.box(bx0, 0, bz0, bx0 + 0.06, 0.5, bz0 + 2.0, [0.3, 0.3, 0.32]); k.cbox(bx0, 0, bz0, x1 - 0.1, 2.4, bz0 + 2.0);
+    for (var sx = bx0 + 0.1; sx < x1 - 0.2; sx += 0.1) for (var sz = bz0 + 0.1; sz < bz0 + 1.9; sz += 0.12) if (R() < 0.8) k.box(sx, 0.05, sz, sx + 0.088, 2.44 - R() * 0.06, sz + 0.038, pick(R, [[0.88, 0.75, 0.52], [0.82, 0.68, 0.46]]), { m: 'wood', noTop: false });
+    k.sign('2x4  2x6  STUDS', x1 - 0.7, 2.75, bz0 - 0.02, 1.2, 0.3, [0, 0, -1], { bg: '#33691e', fg: '#fff' });
+    // ladders and a wheelbarrow up front, counter with register and key machine
+    ladder(k, x0 + 0.3, 1.0, 'e', 2.4, [0.85, 0.75, 0.2]); ladder(k, x0 + 0.38, 1.0, 'e', 2.0, [0.75, 0.78, 0.8]); ladder(k, x0 + 0.3, 1.0, 'e', 1.8, [0.85, 0.3, 0.15]);
+    k.box(-3.0, 0.35, 2.2, -2.2, 0.7, 2.9, [0.8, 0.15, 0.12], { solid: true }); k.box(-2.8, 0, 2.6, -2.4, 0.35, 2.68, DARK); k.box(-3.3, 0.6, 2.3, -3.0, 0.65, 2.35, DARK); k.box(-3.3, 0.6, 2.75, -3.0, 0.65, 2.8, DARK);
+    counter(k, x1 - 2.4, 1.4, x1 - 1.3, 3.6, [0.45, 0.3, 0.18]); register(k, x1 - 1.85, 2.0); k.box(x1 - 2.25, 1.06, 2.9, x1 - 1.65, 1.35, 3.3, [0.3, 0.32, 0.36]); k.box(x1 - 2.15, 1.35, 3.0, x1 - 1.95, 1.45, 3.2, STEEL);
+    clerk(k, x1 - 0.75, 2.4, [0.75, 0.1, 0.1]); pegWall(k, 'z', x1, 'w', 1.4, 3.8, R); k.sign('KEYS CUT HERE', x1 - 1.85, 2.0, 3.62, 0.9, 0.25, [0, 0, 1], { bg: '#ffd600', fg: '#111' });
+    k.spawn = [0, 1.4];
+  };
+  SHOPGEN.books = function (k, d, R) {
+    var c = shopShell(k, d, R, { W: 8 + Math.floor(R() * 3), D: 12 + Math.floor(R() * 4), floor: [0.55, 0.4, 0.28], fm: 'wood', wall: [0.82, 0.76, 0.66], lamp: [1, 0.9, 0.72], sign: { bg: '#3e2723', fg: '#f5e6c8', family: 'Georgia, serif' } });
+    var x0 = c.x0, x1 = c.x1, D = c.D, bc = [0.38, 0.25, 0.15];
+    for (var z = 2.2; z < D - 1.0; z += 1.2) { bookcase(k, x0 + 0.2, z + 0.55, 'e', 1.1, 2.4, bc, R); }
+    for (var z2 = 4.2; z2 < D - 1.0; z2 += 1.2) { bookcase(k, x1 - 0.2, z2 + 0.55, 'w', 1.1, 2.4, bc, R); }
+    for (var bx = x0 + 0.7; bx < x1 - 0.6; bx += 1.2) bookcase(k, bx + 0.55, D - 0.2, 's', 1.1, 2.4, bc, R);
+    k.sign('FICTION', x0 + 0.05, 2.75, D / 2, 1.4, 0.3, [1, 0, 0], { bg: '#3e2723', fg: '#f5e6c8' }); k.sign('HISTORY  ART  POETRY', x1 - 0.05, 2.75, D / 2 + 1, 2.0, 0.3, [-1, 0, 0], { bg: '#3e2723', fg: '#f5e6c8' });
+    // display table with stacks of books
+    k.table(-1.0, 3.2, 1.6, 0.9, 0.78, [0.45, 0.3, 0.18]); for (var s = 0; s < 7; s++) { var sx = -1.6 + (s % 4) * 0.38, sz = 3.0 + Math.floor(s / 4) * 0.4, hh = 0.78; for (var b = 0; b < 2 + Math.floor(R() * 4); b++) { var bw = 0.15 + R() * 0.06; k.box(sx - bw, hh, sz - 0.12, sx + bw, hh + 0.035, sz + 0.12, pick(R, BOOKC)); hh += 0.035; } }
+    // record bins with LP sleeves
+    for (var rb = 0; rb < 2; rb++) { var rz = 5.0 + rb * 2.2; if (rz > D - 2.4) break; k.box(-1.6, 0, rz, 0.6, 0.75, rz + 0.75, [0.3, 0.2, 0.12], { solid: true, m: 'wood' }); k.box(-1.6, 0.75, rz, 0.6, 0.78, rz + 0.75, [0.3, 0.2, 0.12]);
+      for (var lp = -1.55; lp < 0.55; lp += 0.035) k.box(lp, 0.6, rz + 0.06, lp + 0.012, 0.6 + 0.31, rz + 0.37, pick(R, [[0.1, 0.1, 0.1], [0.85, 0.2, 0.15], [0.95, 0.85, 0.2], [0.2, 0.4, 0.7], [0.9, 0.9, 0.9], [0.5, 0.2, 0.5]]));
+      for (var lp2 = -1.55; lp2 < 0.55; lp2 += 0.035) k.box(lp2, 0.6, rz + 0.4, lp2 + 0.012, 0.6 + 0.31, rz + 0.71, pick(R, [[0.1, 0.1, 0.1], [0.85, 0.2, 0.15], [0.95, 0.85, 0.2], [0.2, 0.4, 0.7], [0.9, 0.9, 0.9], [0.5, 0.2, 0.5]]));
+      k.sign(rb ? 'JAZZ  SOUL' : 'ROCK  HIP-HOP', -0.5, 1.15, rz - 0.01, 1.2, 0.2, [0, 0, -1], { bg: '#111', fg: '#ffcc80' }); }
+    counter(k, x1 - 2.3, 1.4, x1 - 1.4, 3.2, [0.35, 0.22, 0.13]); register(k, x1 - 1.85, 1.9); var tf = F(k, x1 - 1.85, 2.75, 'w'); tf.box(-0.22, 0.22, -0.18, 0.18, 1.06, 1.14, [0.2, 0.15, 0.1]); tf.cyl(0, 0, 0.15, 1.14, 1.15, DARK, { n: 12 }); tf.cyl(0, 0, 0.04, 1.15, 1.16, [0.85, 0.2, 0.15], { n: 8 });
+    clerk(k, x1 - 0.8, 2.3, [0.25, 0.25, 0.3]); armchair(k, x1 - 1.0, D - 1.6, 'w', [0.5, 0.2, 0.15]); floorLamp(k, x1 - 0.4, D - 0.9); rug(k, x1 - 2.6, D - 2.6, x1 - 0.4, D - 0.5, [0.55, 0.2, 0.18]);
+    k.spawn = [0, 1.4];
+  };
+  SHOPGEN.cleaners = function (k, d, R) {
+    var c = shopShell(k, d, R, { W: 7 + Math.floor(R() * 3), D: 11 + Math.floor(R() * 3), floor: [0.85, 0.85, 0.88], fm: 'tile', wall: [0.85, 0.9, 0.95], sign: { bg: '#0d47a1', fg: '#fff' } });
+    var x0 = c.x0, x1 = c.x1, D = c.D, cz = 3.0;
+    counter(k, x0 + 0.05, cz, x1 - 1.2, cz + 0.65, [0.2, 0.35, 0.6], [0.9, 0.9, 0.9]); k.box(x1 - 1.2, 0.95, cz, x1 - 0.05, 1.0, cz + 0.65, [0.9, 0.9, 0.9]); k.cbox(x1 - 1.2, 0, cz, x1 - 0.05, 1.0, cz + 0.65);
+    register(k, -1.0, cz + 0.3); k.box(0.2, 1.06, cz + 0.15, 0.5, 1.1, cz + 0.45, [0.95, 0.95, 0.9]); k.cyl(0.9, cz + 0.3, 0.05, 1.06, 1.12, [0.85, 0.7, 0.2], { n: 8 });
+    k.sign('SAME DAY SERVICE  ALTERATIONS', 0, 2.65, cz + 0.33, 3.2, 0.36, [0, 0, -1], { bg: '#fff', fg: '#0d47a1' });
+    // motorised garment conveyor: an oval rail with clothes in plastic bags
+    var rx0 = x0 + 0.9, rx1 = x1 - 0.9, rz0 = cz + 1.4, rz1 = D - 1.0;
+    [rx0, rx1].forEach(function (rx) { k.box(rx - 0.03, 2.25, rz0, rx + 0.03, 2.3, rz1, CHROME); for (var z = rz0 + 0.05; z < rz1 - 0.05; z += 0.07 + R() * 0.04) { var gc = pick(R, [[0.15, 0.15, 0.2], [0.85, 0.85, 0.85], [0.5, 0.15, 0.15], [0.2, 0.3, 0.5], [0.6, 0.55, 0.45]]), L = 0.7 + R() * 0.5; k.box(rx - 0.25, 2.25 - L, z, rx + 0.25, 2.2, z + 0.035, [0.86, 0.9, 0.95]); k.box(rx - 0.2, 2.25 - L - 0.15, z + 0.005, rx + 0.2, 2.25 - L, z + 0.03, gc); k.box(rx - 0.005, 2.2, z + 0.01, rx + 0.005, 2.26, z + 0.02, CHROME); } });
+    k.box(rx0, 2.25, rz1 - 0.03, rx1, 2.3, rz1 + 0.03, CHROME); for (var p = rz0 + 0.5; p < rz1; p += 2.0) { k.box(rx0 - 0.03, 2.3, p, rx0 + 0.03, c.H, p + 0.06, STEEL); k.box(rx1 - 0.03, 2.3, p, rx1 + 0.03, c.H, p + 0.06, STEEL); }
+    // pressing machine, sewing table, folded shirts
+    var pz = (rz0 + rz1) / 2; k.box(-0.6, 0, pz - 0.6, 0.6, 0.9, pz + 0.3, [0.85, 0.85, 0.82], { solid: true }); k.box(-0.5, 0.9, pz - 0.5, 0.5, 0.98, pz + 0.1, [0.75, 0.75, 0.75]); k.box(-0.45, 1.2, pz - 0.45, 0.45, 1.3, pz + 0.05, STEEL); k.box(-0.05, 0.9, pz + 0.1, 0.05, 1.3, pz + 0.25, STEEL);
+    k.table(0.0, pz + 1.6, 1.2, 0.6, 0.76, [0.75, 0.7, 0.6]); k.box(-0.25, 0.76, pz + 1.45, 0.15, 0.82, pz + 1.7, [0.92, 0.92, 0.9]); k.box(0.05, 0.82, pz + 1.45, 0.15, 1.05, pz + 1.55, [0.92, 0.92, 0.9]); k.box(-0.25, 1.0, pz + 1.45, 0.15, 1.06, pz + 1.55, [0.92, 0.92, 0.9]); k.chair(0.0, pz + 2.2, 's', [0.3, 0.3, 0.32]);
+    k.wallShelf(x1 - 0.5, cz + 0.9, x1 - 0.05, cz + 2.4, 1.8, [0.9, 0.9, 0.9], R, [[0.8, 0.85, 0.95], [0.95, 0.95, 0.95], [0.9, 0.85, 0.75]], 5, 'w');
+    clerk(k, 0.0, cz + 1.0, [0.2, 0.35, 0.6]); k.chair(x0 + 0.6, 1.6, 'e', [0.5, 0.5, 0.55]);
+    k.spawn = [0, 1.4];
+  };
+  function flowers(k, x, z, base, R) { // a bucket of cut flowers
+    k.cyl(x, z, 0.14, base, base + 0.32, [0.2, 0.32, 0.25], { n: 8 }); var fc = pick(R, [[0.9, 0.15, 0.2], [0.98, 0.95, 0.95], [0.98, 0.8, 0.2], [0.9, 0.45, 0.65], [0.6, 0.3, 0.75], [0.98, 0.55, 0.2], [0.85, 0.2, 0.5]]);
+    for (var i = 0; i < 9; i++) { var a = i / 9 * 6.283, r = 0.03 + R() * 0.08, fx = x + Math.cos(a) * r, fz = z + Math.sin(a) * r, h = base + 0.6 + R() * 0.25; k.box(fx - 0.006, base + 0.3, fz - 0.006, fx + 0.006, h, fz + 0.006, [0.25, 0.5, 0.2]); k.box(fx - 0.04, h, fz - 0.04, fx + 0.04, h + 0.07, fz + 0.04, sh(fc, 0.9 + R() * 0.2)); }
+    k.box(x - 0.1, base + 0.3, z - 0.1, x + 0.1, base + 0.45, z + 0.1, [0.3, 0.55, 0.25]);
+  }
+  SHOPGEN.florist = function (k, d, R) {
+    var c = shopShell(k, d, R, { W: 7 + Math.floor(R() * 3), D: 10 + Math.floor(R() * 3), floor: [0.62, 0.55, 0.5], fm: 'tile', wall: [0.93, 0.95, 0.9], sign: { bg: '#2e7d32', fg: '#fff', family: 'Georgia, serif' } });
+    var x0 = c.x0, x1 = c.x1, D = c.D;
+    // tiered stands of buckets along the west wall
+    for (var t = 0; t < 3; t++) { var tx0 = x0 + 0.05 + t * 0.4; k.box(tx0, 0, 1.8, tx0 + 0.4, 0.3 + (2 - t) * 0.3, D - 2.0, [0.45, 0.32, 0.2], { solid: true, m: 'wood' }); for (var z = 2.0; z < D - 2.1; z += 0.36) flowers(k, tx0 + 0.2, z, 0.3 + (2 - t) * 0.3, R); }
+    // walk-in flower cooler along the east wall: glass doors (frames), lit back, shelves of bouquets
+    var cx0 = x1 - 1.1; k.box(x1 - 0.03, 0.1, 2.5, x1 - 0.01, 2.3, D - 1.6, [0.85, 0.95, 1.0], { glow: true }); k.cbox(cx0, 0, 2.5, x1, 2.5, D - 1.6);
+    for (var lv = 0; lv < 3; lv++) { var ly = 0.1 + lv * 0.7; k.box(cx0 + 0.15, ly, 2.55, x1 - 0.05, ly + 0.04, D - 1.65, STEEL); for (var z2 = 2.75; z2 < D - 1.8; z2 += 0.34) flowers(k, x1 - 0.45, z2, ly + 0.04, R); }
+    k.box(cx0, 2.3, 2.5, x1, 2.5, D - 1.6, [0.9, 0.9, 0.9]); for (var m = 2.5; m <= D - 1.6 + 0.01; m += (D - 4.1) / 3) k.box(cx0 - 0.03, 0, m - 0.03, cx0 + 0.03, 2.3, m + 0.03, [0.3, 0.3, 0.32]); k.box(cx0 - 0.03, 0, 2.5, cx0 + 0.03, 0.1, D - 1.6, [0.3, 0.3, 0.32]);
+    k.sign('FRESH CUT', cx0 - 0.04, 2.4, (D + 0.9) / 2, 1.4, 0.18, [-1, 0, 0], { bg: '#2e7d32', fg: '#fff' });
+    // work table with paper rolls and ribbon, counter, plants
+    k.table(0.0, D - 1.4, 2.0, 0.9, 0.9, [0.5, 0.36, 0.22]); for (var r = 0; r < 4; r++) k.cyl(-0.8 + r * 0.18, D - 1.7, 0.06, 0.9, 1.7, pick(R, [[0.95, 0.9, 0.85], [0.85, 0.75, 0.6], [0.9, 0.6, 0.7], [0.75, 0.85, 0.75]]), { n: 8 });
+    for (var rb = 0; rb < 3; rb++) k.cyl(0.3 + rb * 0.2, D - 1.3, 0.07, 0.9, 0.97, pick(R, BRIGHT), { n: 8 }); k.box(0.6, 0.9, D - 1.7, 0.75, 0.92, D - 1.55, CHROME);
+    counter(k, -1.2, 3.0, 1.2, 3.6, [0.4, 0.55, 0.35]); register(k, 0.6, 3.3); flowers(k, -0.6, 3.3, 1.06, R); clerk(k, 0, 4.2, [0.25, 0.5, 0.3]);
+    k.plant(x0 + 0.5, 1.0, 1.3); k.plant(x1 - 0.5, 1.0, 1.1); k.plant(-1.5, D - 0.5, 1.2); for (var hp = 0; hp < 3; hp++) { var hx = -1.5 + hp * 1.5; k.box(hx - 0.005, c.H - 0.8, 1.8 - 0.005, hx + 0.005, c.H, 1.8 + 0.005, DARK); k.cyl(hx, 1.8, 0.15, c.H - 1.0, c.H - 0.8, [0.6, 0.4, 0.25], { n: 8 }); k.box(hx - 0.22, c.H - 1.25, 1.58, hx + 0.22, c.H - 0.95, 2.02, [0.25, 0.55, 0.25]); }
+    k.spawn = [0, 1.4];
+  };
+  SHOPGEN.nails = function (k, d, R) {
+    var c = shopShell(k, d, R, { W: 8 + Math.floor(R() * 3), D: 12 + Math.floor(R() * 3), floor: [0.95, 0.93, 0.92], fm: 'tile', wall: [0.95, 0.85, 0.88], lamp: [1, 1, 1], sign: { bg: '#ad1457', fg: '#fff', font: 'italic bold ' } });
+    var x0 = c.x0, x1 = c.x1, D = c.D;
+    // polish wall at the back
+    var pw = Math.min(c.W - 1.2, 5); k.box(-pw / 2, 0.8, D - 0.12, pw / 2, 2.5, D - 0.02, [0.98, 0.98, 0.98]);
+    for (var r = 0; r < 8; r++) { var y = 0.86 + r * 0.205; k.box(-pw / 2, y - 0.01, D - 0.2, pw / 2, y, D - 0.12, [0.9, 0.9, 0.92]); for (var x = -pw / 2 + 0.03; x < pw / 2 - 0.04; x += 0.065) { var pc = pick(R, [[0.85, 0.1, 0.15], [0.95, 0.4, 0.6], [0.6, 0.1, 0.3], [0.95, 0.75, 0.75], [0.3, 0.1, 0.4], [0.1, 0.1, 0.1], [0.95, 0.95, 0.95], [0.9, 0.5, 0.2], [0.2, 0.5, 0.8], [0.4, 0.7, 0.5], [0.85, 0.7, 0.3]]); k.box(x, y, D - 0.19, x + 0.035, y + 0.08, D - 0.15, pc); k.box(x + 0.01, y + 0.08, D - 0.18, x + 0.025, y + 0.12, D - 0.16, DARK); } }
+    k.sign('NAILS  SPA  WAXING', 0, 2.75, D - 0.04, 3, 0.3, [0, 0, -1], { bg: '#fff', fg: '#ad1457' });
+    // manicure tables along the west wall
+    for (var m = 0; m < 4; m++) { var mz = 2.6 + m * 1.6; if (mz > D - 1.6) break; var tf = F(k, x0 + 0.9, mz, 'e');
+      tf.box(-0.3, 0.3, -0.55, 0.55, 0.72, 0.76, [0.95, 0.95, 0.95]); tf.box(-0.28, 0.28, -0.53, -0.4, 0, 0.72, [0.9, 0.9, 0.92]); tf.box(-0.28, 0.28, 0.4, 0.53, 0, 0.72, [0.9, 0.9, 0.92]); tf.col(-0.3, 0.3, -0.55, 0.55, 0, 0.76);
+      tf.box(-0.12, 0.12, -0.05, 0.15, 0.76, 0.8, [0.98, 0.85, 0.88]); tf.box(0.12, 0.2, -0.5, -0.42, 0.76, 1.1, [0.9, 0.9, 0.9]); tf.box(0.0, 0.2, -0.5, -0.3, 1.08, 1.12, [1, 1, 0.95], { glow: true });
+      for (var b = 0; b < 5; b++) tf.box(-0.25 + b * 0.05, -0.22 + b * 0.05, 0.3, 0.33, 0.76, 0.84, pick(R, [[0.85, 0.1, 0.15], [0.95, 0.4, 0.6], [0.6, 0.1, 0.3], [0.1, 0.1, 0.1]]));
+      k.chair(x0 + 0.35, mz, 'e', [0.15, 0.15, 0.17]); k.chair(x0 + 1.45, mz, 'w', [0.9, 0.9, 0.92]); }
+    // pedicure thrones on a platform along the east wall, with foot basins
+    var pz0 = 2.6, pz1 = Math.min(D - 1.2, 2.6 + 3 * 1.4); k.box(x1 - 1.3, 0, pz0 - 0.5, x1 - 0.02, 0.4, pz1, [0.85, 0.8, 0.75], { solid: true, m: 'tile' });
+    for (var p = pz0 + 0.2; p < pz1 - 0.5; p += 1.4) { var pf = F(k, x1 - 0.65, p, 'w'); pf.box(-0.4, 0.4, -0.4, 0.4, 0.4, 0.85, [0.2, 0.15, 0.12]); pf.box(-0.36, 0.36, -0.3, 0.4, 0.85, 0.98, [0.25, 0.18, 0.15]); pf.box(-0.36, 0.36, -0.4, -0.25, 0.85, 1.6, [0.25, 0.18, 0.15]); pf.box(-0.42, -0.32, -0.4, 0.4, 0.85, 1.12, [0.2, 0.15, 0.12]); pf.box(0.32, 0.42, -0.4, 0.4, 0.85, 1.12, [0.2, 0.15, 0.12]); pf.col(-0.42, 0.42, -0.4, 0.4, 0, 1.2);
+      var bb = pf.P(0, 0.95); k.box(bb[0] - 0.28, 0, bb[1] - 0.25, bb[0] + 0.28, 0.3, bb[1] + 0.25, WHITE, { solid: true }); k.box(bb[0] - 0.22, 0.24, bb[1] - 0.19, bb[0] + 0.22, 0.301, bb[1] + 0.19, [0.55, 0.75, 0.9]); k.stool(bb[0] - 0.75, bb[1], [0.9, 0.9, 0.92]); }
+    counter(k, x1 - 2.6, 1.2, x1 - 1.4, 1.9, [0.95, 0.95, 0.95], [0.9, 0.75, 0.8]); register(k, x1 - 2.0, 1.5); sofaF(k, x0 + 0.5, 1.4, 'e', 1.6, [0.85, 0.85, 0.88], [0.9, 0.6, 0.7]); k.plant(x1 - 0.5, 0.8, 1); clerk(k, x1 - 2.0, 2.3, [0.95, 0.6, 0.75]);
+    k.spawn = [0, 1.4];
+  };
+  function bagel(k, x, z, y, col) { k.cyl(x, z, 0.055, y, y + 0.035, col, { n: 8 }); }
+  SHOPGEN.bagels = function (k, d, R) {
+    var c = shopShell(k, d, R, { W: 7 + Math.floor(R() * 4), D: 11 + Math.floor(R() * 3), floor: [0.9, 0.9, 0.88], fm: 'check', wall: [0.96, 0.92, 0.8], sign: { bg: '#e65100', fg: '#fff' } });
+    var x0 = c.x0, x1 = c.x1, D = c.D, cz = D - 3.0, kinds = [['PLAIN', [0.85, 0.65, 0.38]], ['SESAME', [0.9, 0.75, 0.48]], ['EVERYTHING', [0.6, 0.45, 0.3]], ['POPPY', [0.45, 0.38, 0.32]], ['CINNAMON', [0.62, 0.36, 0.2]], ['ONION', [0.8, 0.6, 0.35]], ['PUMPERNICKEL', [0.32, 0.2, 0.14]], ['EGG', [0.95, 0.75, 0.35]]];
+    // wire bins of bagels on the back wall
+    var nb = Math.min(8, Math.floor((c.W - 1.2) / 0.75)); for (var i = 0; i < nb * 2; i++) { var bx = x0 + 0.6 + (i % nb) * 0.75, by = 1.1 + Math.floor(i / nb) * 0.55, kd = kinds[i % kinds.length];
+      k.box(bx, by, D - 0.55, bx + 0.65, by + 0.03, D - 0.05, STEEL); k.box(bx, by, D - 0.57, bx + 0.65, by + 0.18, D - 0.55, STEEL);
+      for (var bb = 0; bb < 9; bb++) bagel(k, bx + 0.1 + (bb % 3) * 0.22, D - 0.45 + Math.floor(bb / 3) * 0.13, by + 0.03 + (bb % 2) * 0.03, sh(kd[1], 0.92 + R() * 0.15));
+      k.sign(kd[0], bx + 0.325, by - 0.06, D - 0.58, 0.6, 0.09, [0, 0, -1], { bg: '#fff', fg: '#bf360c' }); }
+    // the counter: cream cheese case, slicer, register
+    counter(k, x0 + 0.6, cz, x1 - 0.6, cz + 0.7, [0.6, 0.35, 0.2]); for (var t = 0; t < 8; t++) { var tx = x0 + 1.0 + t * 0.32; if (tx > x1 - 2.0) break; k.box(tx - 0.13, 1.06, cz + 0.15, tx + 0.13, 1.1, cz + 0.45, STEEL); k.box(tx - 0.11, 1.1, cz + 0.17, tx + 0.11, 1.14, cz + 0.43, pick(R, [[0.97, 0.96, 0.92], [0.95, 0.8, 0.8], [0.85, 0.9, 0.75], [0.98, 0.9, 0.75]])); }
+    k.box(x0 + 0.9, 1.3, cz + 0.05, x1 - 2.0, 1.33, cz + 0.6, [0.85, 0.92, 0.95]); for (var g = x0 + 0.9; g < x1 - 1.95; g += 0.8) k.box(g, 1.06, cz + 0.55, g + 0.02, 1.33, cz + 0.6, CHROME);
+    register(k, x1 - 1.1, cz + 0.35); k.box(x1 - 1.9, 1.06, cz + 0.1, x1 - 1.4, 1.3, cz + 0.55, STEEL); k.cyl(x1 - 1.65, cz + 0.33, 0.14, 1.3, 1.32, [0.85, 0.85, 0.88], { n: 10 });
+    menuBoard(k, 0, D - 0.04, Math.min(c.W - 1, 4.5), 'BAGELS  SCHMEARS  COFFEE', ['BAGEL W/ CC $3.50', 'BEC $5.95', 'LOX $11', 'COFFEE $2'], { bg: '#212121', fg: '#ffcc80' });
+    clerk(k, -0.4, D - 1.3, [0.9, 0.9, 0.9]); clerk(k, 1.0, D - 1.6, [0.9, 0.5, 0.1]);
+    k.box(x1 - 0.5, 1.0, 2.0, x1 - 0.05, 1.04, D - 4.0, [0.55, 0.38, 0.22]); for (var u = 0; u < 3; u++) k.cyl(x1 - 0.27, 2.4 + u * 0.4, 0.1, 1.04, 1.5, STEEL, { n: 8 });
+    k.box(x0 + 0.05, 1.05, 1.6, x0 + 0.45, 1.1, D - 3.6, [0.55, 0.38, 0.22]); for (var s = 2.0; s < D - 3.8; s += 0.7) k.stool(x0 + 0.75, s, [0.85, 0.3, 0.1]);
+    cooler(k, x1 - 0.7, D - 3.8, x1 - 0.05, D - 3.2, 'w', R);
+    k.spawn = [0, 1.4];
+  };
+  SHOPGEN.bakery = function (k, d, R) {
+    var c = shopShell(k, d, R, { W: 7 + Math.floor(R() * 4), D: 11 + Math.floor(R() * 3), floor: [0.6, 0.45, 0.32], fm: 'wood', wall: [0.95, 0.9, 0.82], lamp: [1, 0.9, 0.72], sign: { bg: '#4e342e', fg: '#ffe0b2', family: 'Georgia, serif' } });
+    var x0 = c.x0, x1 = c.x1, D = c.D, cz = D - 3.0, cw = Math.min(c.W - 2.4, 4.0);
+    // pastry case: open-front shelves of pastries behind frame bars, glass top
+    k.box(-cw / 2, 0, cz, cw / 2, 0.35, cz + 0.8, [0.35, 0.22, 0.14], { solid: true }); k.box(-cw / 2, 0.35, cz + 0.6, cw / 2, 1.3, cz + 0.8, [0.35, 0.22, 0.14]); k.cbox(-cw / 2, 0, cz, cw / 2, 1.3, cz + 0.8);
+    k.box(-cw / 2, 0.35, cz - 0.02, cw / 2, 0.42, cz + 0.02, CHROME); k.box(-cw / 2, 1.28, cz - 0.02, cw / 2, 1.32, cz + 0.6, [0.85, 0.92, 0.95]); for (var g = -cw / 2; g <= cw / 2 + 0.01; g += cw / 4) k.box(g - 0.015, 0.35, cz - 0.02, g + 0.015, 1.3, cz + 0.02, CHROME);
+    for (var lv = 0; lv < 2; lv++) { var ly = 0.42 + lv * 0.42; k.box(-cw / 2 + 0.03, ly, cz + 0.05, cw / 2 - 0.03, ly + 0.02, cz + 0.58, [0.95, 0.95, 0.95]); k.box(-cw / 2 + 0.03, ly + 0.3, cz + 0.05, cw / 2 - 0.03, ly + 0.32, cz + 0.58, [1, 0.95, 0.85], { glow: true });
+      for (var x = -cw / 2 + 0.1; x < cw / 2 - 0.12; x += 0.16) for (var z = cz + 0.12; z < cz + 0.5; z += 0.16) { var pc = pick(R, [[0.85, 0.6, 0.3], [0.6, 0.35, 0.2], [0.95, 0.85, 0.6], [0.85, 0.3, 0.35], [0.95, 0.95, 0.9], [0.45, 0.25, 0.15]]); if (R() < 0.5) k.box(x - 0.05, ly + 0.02, z - 0.04, x + 0.05, ly + 0.07, z + 0.04, pc); else k.cyl(x, z, 0.05, ly + 0.02, ly + 0.08, pc, { n: 8 }); } }
+    // cakes on stands on the counter, espresso machine, grinder, cups
+    counter(k, x1 - 1.6, cz, x1 - 0.6, cz + 0.8, [0.35, 0.22, 0.14]); register(k, x1 - 1.1, cz + 0.4);
+    k.box(x0 + 0.6, 0, D - 0.75, x1 - 0.6, 0.95, D - 0.05, [0.35, 0.22, 0.14], { solid: true }); k.box(x0 + 0.6, 0.95, D - 0.75, x1 - 0.6, 0.99, D - 0.05, [0.85, 0.85, 0.82]);
+    k.box(-0.5, 0.99, D - 0.6, 0.3, 1.45, D - 0.15, STEEL); k.box(-0.45, 1.1, D - 0.62, 0.25, 1.15, D - 0.6, CHROME); k.box(-0.3, 1.45, D - 0.5, 0.1, 1.55, D - 0.2, [0.95, 0.95, 0.95]); k.box(0.5, 0.99, D - 0.5, 0.7, 1.35, D - 0.25, DARK); k.box(0.53, 1.35, D - 0.47, 0.67, 1.5, D - 0.28, [0.4, 0.25, 0.15]);
+    for (var cs = 0; cs < 4; cs++) k.cyl(x0 + 1.0 + cs * 0.15, D - 0.4, 0.05, 0.99, 1.2, [0.95, 0.95, 0.95], { n: 8 });
+    for (var ck = 0; ck < 2; ck++) { var kx = x0 + 0.9 + ck * 0.5; k.cyl(kx, cz + 0.4, 0.04, 0, 1.06, [0.4, 0.4, 0.42]); }
+    // bread rack on the west wall
+    var bf = F(k, x0 + 0.25, cz - 1.5, 'e'); bf.box(-0.9, 0.9, -0.25, -0.22, 0, 2.0, [0.4, 0.26, 0.15], { m: 'wood' }); bf.col(-0.9, 0.9, -0.25, 0.25, 0, 2.0);
+    for (var bl = 0; bl < 4; bl++) { var by = 0.5 + bl * 0.4; bf.box(-0.9, 0.9, -0.22, 0.25, by, by + 0.03, [0.45, 0.3, 0.18], { m: 'wood' }); for (var lo = -0.8; lo < 0.75; lo += 0.32) bf.box(lo, lo + 0.26, -0.15, 0.15, by + 0.03, by + 0.14, pick(R, [[0.78, 0.55, 0.3], [0.65, 0.42, 0.22], [0.88, 0.7, 0.42], [0.4, 0.26, 0.16]])); }
+    menuBoard(k, 0, D - 0.04, Math.min(c.W - 1, 4.5), 'COFFEE & BAKERY', ['LATTE $4.50', 'CROISSANT $3.75', 'SOURDOUGH $8'], { bg: '#3e2723', fg: '#ffe0b2' });
+    for (var ct = 0; ct < 4; ct++) { var tx = (ct % 2 ? 1 : -1) * c.W / 4, tz = 2.0 + Math.floor(ct / 2) * 2.0; if (tz > cz - 1.2) continue; k.cyl(tx, tz, 0.4, 0.72, 0.76, [0.9, 0.88, 0.85], { n: 12 }); k.cyl(tx, tz, 0.05, 0, 0.72, DARK, { solid: true }); k.chair(tx - 0.65, tz, 'e', [0.45, 0.3, 0.2]); k.chair(tx + 0.65, tz, 'w', [0.45, 0.3, 0.2]); }
+    clerk(k, -0.6, D - 1.3, [0.3, 0.2, 0.15]); k.plant(x1 - 0.5, 1.0);
+    k.spawn = [0, 1.4];
+  };
+  function glasses(f, u, y, v, col) { f.box(u - 0.07, u - 0.01, v, v + 0.01, y, y + 0.035, col); f.box(u + 0.01, u + 0.07, v, v + 0.01, y, y + 0.035, col); f.box(u - 0.01, u + 0.01, v, v + 0.01, y + 0.02, y + 0.03, col); }
+  SHOPGEN.optician = function (k, d, R) {
+    var c = shopShell(k, d, R, { W: 7 + Math.floor(R() * 3), D: 12 + Math.floor(R() * 3), floor: [0.85, 0.82, 0.78], fm: 'wood', wall: [0.97, 0.97, 0.97], lamp: [1, 1, 1], sign: { bg: '#fff', fg: '#263238' } });
+    var x0 = c.x0, x1 = c.x1, D = c.D, ez = D - 3.6;
+    // lit frame walls on both sides
+    [[x0, 'e'], [x1, 'w']].forEach(function (s) { var L = ez - 2.4, f = F(k, s[0], 1.8 + L / 2, s[1]); f.box(-L / 2, L / 2, 0, 0.03, 0.9, 2.3, [0.96, 0.96, 0.96], { glow: true });
+      for (var r = 0; r < 6; r++) { var y = 1.0 + r * 0.22; f.box(-L / 2, L / 2, 0.03, 0.16, y - 0.012, y, [0.98, 0.98, 0.98]); for (var u = -L / 2 + 0.12; u < L / 2 - 0.1; u += 0.2) glasses(f, u, y + 0.02, 0.06, pick(R, [[0.08, 0.08, 0.08], [0.45, 0.25, 0.12], [0.75, 0.6, 0.3], [0.2, 0.3, 0.6], [0.7, 0.1, 0.15], [0.7, 0.7, 0.72]])); } });
+    k.sign('DESIGNER FRAMES', x0 + 0.06, 2.55, ez / 2 + 0.6, 1.8, 0.25, [1, 0, 0], { bg: '#263238', fg: '#fff' });
+    // fitting tables with mirrors
+    for (var t = 0; t < 2; t++) { var tz = 3.2 + t * 2.4; if (tz > ez - 1.0) break; k.table(0, tz, 1.4, 0.7, 0.75, [0.95, 0.95, 0.95]); k.box(-0.15, 0.75, tz - 0.05, 0.15, 1.15, tz + 0.0, [0.72, 0.8, 0.86], { glow: true }); k.box(-0.03, 0.75, tz, 0.03, 0.9, tz + 0.04, CHROME); k.chair(0, tz - 0.6, 'n', [0.15, 0.15, 0.17]); k.chair(0, tz + 0.6, 's', [0.15, 0.15, 0.17]); }
+    // exam room at the back behind a door: chair, refractor, eye chart
+    pdoor(k, x0, ez, x1, ez, c.H, [0.92, 0.92, 0.92], [x1 - 1.8, x1 - 0.95], { side: 1, hinge: 'hi' });
+    var ef = F(k, 0, ez + 1.6, 's'); ef.box(-0.35, 0.35, -0.35, 0.35, 0, 0.5, [0.15, 0.15, 0.17]); ef.box(-0.32, 0.32, -0.3, 0.35, 0.5, 0.62, [0.2, 0.2, 0.22]); ef.box(-0.32, 0.32, 0.25, 0.4, 0.62, 1.4, [0.2, 0.2, 0.22]); ef.col(-0.35, 0.4, -0.35, 0.4, 0, 1.0);
+    ef.box(0.5, 0.58, 0.0, 0.08, 0, 1.6, STEEL); ef.box(-0.2, 0.58, -0.45, -0.35, 1.5, 1.56, STEEL); ef.box(-0.22, 0.22, -0.55, -0.42, 1.3, 1.5, DARK); ef.box(-0.14, -0.06, -0.56, -0.55, 1.36, 1.44, [0.5, 0.7, 0.9], { glow: true }); ef.box(0.06, 0.14, -0.56, -0.55, 1.36, 1.44, [0.5, 0.7, 0.9], { glow: true });
+    k.sign('E\nF P\nT O Z\nL P E D\nP E C F D', 0, 1.6, ez + 0.08, 0.6, 0.9, [0, 0, 1], { bg: '#ffffff', fg: '#000', border: '#ddd' }); k.box(x1 - 1.4, 0, D - 0.6, x1 - 0.2, 0.75, D - 0.05, [0.9, 0.9, 0.9], { solid: true }); k.lightPanel(0, ez + 1.6, c.H, 0.8, 0.8);
+    counter(k, x1 - 2.4, 1.4, x1 - 1.4, 2.4, [0.95, 0.95, 0.95], [0.3, 0.35, 0.4]); register(k, x1 - 1.9, 1.9); clerk(k, x1 - 0.8, 1.9, [0.95, 0.95, 0.95]); k.plant(x0 + 0.5, 1.0);
+    k.spawn = [0, 1.4];
+  };
+  SHOPGEN.shoerepair = function (k, d, R) {
+    var c = shopShell(k, d, R, { W: 6 + Math.floor(R() * 3), D: 9 + Math.floor(R() * 3), floor: [0.5, 0.42, 0.35], fm: 'tile', wall: [0.82, 0.78, 0.7], light: 0.92, sign: { bg: '#4e342e', fg: '#ffd54f' } });
+    var x0 = c.x0, x1 = c.x1, D = c.D, cz = 3.2;
+    counter(k, x0 + 1.4, cz, x1 - 0.05, cz + 0.6, [0.45, 0.3, 0.18]); register(k, 0.6, cz + 0.3); for (var t = 0; t < 4; t++) k.box(-0.6 + t * 0.14, 1.06, cz + 0.1, -0.52 + t * 0.14, 1.08, cz + 0.4, [0.95, 0.9, 0.6]);
+    k.sign('SHOE REPAIR  SHINE  KEYS', 0.4, 2.6, cz + 0.3, 2.6, 0.32, [0, 0, -1], { bg: '#ffd54f', fg: '#3e2723' });
+    // shelves of repaired shoes waiting with their tickets
+    var sf = F(k, 0, D - 0.2, 's'), L = c.W - 1.0; sf.box(-L / 2, L / 2, -0.2, -0.17, 0, 2.3, [0.4, 0.28, 0.18], { m: 'wood' }); sf.col(-L / 2, L / 2, -0.2, 0.2, 0, 2.3);
+    for (var r = 0; r < 6; r++) { var y = 0.2 + r * 0.36; sf.box(-L / 2, L / 2, -0.17, 0.2, y, y + 0.025, [0.45, 0.3, 0.18], { m: 'wood' }); for (var u = -L / 2 + 0.1; u < L / 2 - 0.3; u += 0.32 + R() * 0.1) { var sc = pick(R, [[0.1, 0.1, 0.1], [0.4, 0.22, 0.1], [0.55, 0.35, 0.2], [0.7, 0.1, 0.12], [0.85, 0.8, 0.7]]); [0, 0.13].forEach(function (o) { sf.box(u + o, u + o + 0.1, -0.1, 0.15, y + 0.025, y + 0.06, DARK); sf.box(u + o + 0.005, u + o + 0.095, -0.08, 0.06, y + 0.06, y + 0.15, sc); }); sf.box(u + 0.05, u + 0.12, 0.15, 0.16, y + 0.06, y + 0.12, [0.95, 0.9, 0.6]); } }
+    // finishing machine with brushes, patcher, workbench
+    var mf = F(k, x0 + 0.4, cz + 2.0, 'e'); mf.box(-1.0, 1.0, -0.35, 0.3, 0, 0.95, [0.3, 0.32, 0.3]); mf.col(-1.0, 1.0, -0.35, 0.3, 0, 1.3); for (var b = 0; b < 5; b++) { var p = mf.P(-0.8 + b * 0.38, 0.05); k.cyl(p[0], p[1], 0.11, 0.95, 1.15, b % 2 ? DARK : [0.6, 0.45, 0.3], { n: 8 }); } mf.box(-1.0, 1.0, -0.35, -0.2, 0.95, 1.5, [0.28, 0.3, 0.28]);
+    k.table(1.0, cz + 2.0, 1.4, 0.7, 0.9, [0.45, 0.32, 0.2]); k.box(0.6, 0.9, cz + 1.8, 0.9, 1.3, cz + 2.1, [0.2, 0.2, 0.22]); k.box(0.6, 1.25, cz + 1.8, 1.2, 1.32, cz + 1.95, [0.2, 0.2, 0.22]); k.box(1.2, 0.9, cz + 1.9, 1.5, 0.95, cz + 2.1, [0.35, 0.2, 0.1]); k.stool(1.0, cz + 2.6, [0.2, 0.2, 0.22]);
+    pegWall(k, 'z', x1, 'w', cz + 0.8, D - 0.8, R);
+    // two shoe-shine chairs up front
+    k.box(x0 + 0.05, 0, 1.2, x0 + 0.9, 0.45, cz - 0.1, [0.4, 0.28, 0.18], { solid: true, m: 'wood' }); for (var s = 0; s < 2; s++) { var sz = 1.6 + s * 0.9; if (sz > cz - 0.5) break; armchair(k, x0 + 0.47, sz, 'e', [0.5, 0.12, 0.1]); k.box(x0 + 1.0, 0.25, sz - 0.2, x0 + 1.15, 0.45, sz + 0.2, STEEL); }
+    clerk(k, -0.3, cz + 1.1, [0.35, 0.25, 0.2]);
+    k.spawn = [0, 1.4];
+  };
+  SHOPGEN.thai = function (k, d, R) {
+    var c = shopShell(k, d, R, { W: 8 + Math.floor(R() * 3), D: 13 + Math.floor(R() * 3), floor: [0.35, 0.22, 0.14], fm: 'wood', wall: [0.62, 0.15, 0.12], light: 0.95, lamp: [1, 0.85, 0.6], sign: { bg: '#b8860b', fg: '#fff8e1', family: 'Georgia, serif' } });
+    var x0 = c.x0, x1 = c.x1, D = c.D, kz = D - 2.8;
+    // kitchen pass at the back with woks over burners and heat lamps
+    k.part(x0, kz, x1, kz, c.H, [0.95, 0.92, 0.85], [-1.2, 1.2]); k.box(-1.2, 1.1, kz - 0.25, 1.2, 1.16, kz + 0.25, STEEL); k.cbox(-1.2, 0, kz - 0.25, 1.2, 1.16, kz + 0.25); k.box(-1.2, 0, kz - 0.06, 1.2, 1.1, kz + 0.06, [0.95, 0.92, 0.85]);
+    for (var hl = -0.8; hl <= 0.81; hl += 0.8) k.box(hl - 0.15, 1.6, kz - 0.15, hl + 0.15, 1.68, kz + 0.15, [1, 0.45, 0.2], { glow: true });
+    k.box(-1.8, 0, D - 0.75, 1.8, 0.9, D - 0.05, STEEL, { solid: true }); for (var w = 0; w < 3; w++) { var wx = -1.2 + w * 1.2; k.cyl(wx, D - 0.4, 0.22, 0.9, 0.92, [0.15, 0.15, 0.15], { n: 10 }); k.cyl(wx, D - 0.4, 0.2, 0.92, 1.02, [0.2, 0.2, 0.22], { n: 10 }); k.box(wx + 0.18, 0.98, D - 0.42, wx + 0.45, 1.0, D - 0.38, DARK); } k.box(-1.8, 1.7, D - 0.75, 1.8, 1.85, D - 0.05, STEEL); clerk(k, 0, D - 1.3, [0.95, 0.95, 0.95]);
+    // dining room: tables, booth along the east wall, lanterns
+    for (var b = 0; b < 4; b++) { var bz = 1.9 + b * 1.7; if (bz > kz - 1.0) break; sofaF(k, x1 - 0.42, bz - 0.55, 'w', 1.0, [0.7, 0.55, 0.15]); sofaF(k, x1 - 0.42, bz + 0.55, 'w', 1.0, [0.7, 0.55, 0.15]); k.table(x1 - 1.3, bz, 0.7, 0.9, 0.75, [0.25, 0.15, 0.1]); k.chair(x1 - 1.95, bz, 'e', [0.25, 0.15, 0.1]); }
+    for (var t = 0; t < 3; t++) { var tz = 2.4 + t * 2.0; if (tz > kz - 1.2) break; var tx = x0 + 1.6; k.table(tx, tz, 0.9, 0.9, 0.75, [0.25, 0.15, 0.1]); k.chair(tx - 0.65, tz, 'e', [0.25, 0.15, 0.1]); k.chair(tx + 0.65, tz, 'w', [0.25, 0.15, 0.1]); k.chair(tx, tz - 0.65, 'n', [0.25, 0.15, 0.1]); k.chair(tx, tz + 0.65, 's', [0.25, 0.15, 0.1]); k.cyl(tx, tz, 0.08, 0.75, 0.83, [0.95, 0.95, 0.95], { n: 8 }); k.cyl(tx + 0.2, tz + 0.1, 0.03, 0.75, 0.9, [0.8, 0.2, 0.1], { n: 6 }); }
+    for (var l = 0; l < 6; l++) { var lx = (l % 2 ? 1 : -1) * c.W / 4, lz = 1.8 + Math.floor(l / 2) * 2.4; if (lz > kz - 0.5) continue; k.box(lx - 0.005, c.H - 0.6, lz - 0.005, lx + 0.005, c.H, lz + 0.005, DARK); k.cyl(lx, lz, 0.18, c.H - 0.95, c.H - 0.6, pick(R, [[1, 0.25, 0.15], [1, 0.6, 0.15]]), { glow: true, n: 10 }); }
+    for (var a = 0; a < 3; a++) wallArt(k, x0 + 0.01, 2.2 + a * 2.2, 'e', 0.8, 0.6, 1.8, R);
+    counter(k, x0 + 0.05, 1.2, x0 + 0.8, 1.9, [0.45, 0.3, 0.12], [0.75, 0.6, 0.25]); register(k, x0 + 0.42, 1.55);
+    menuBoard(k, 0, kz - 0.07, Math.min(c.W - 1, 4), 'THAI KITCHEN', ['PAD THAI $13', 'GREEN CURRY $14', 'TOM YUM $9', 'THAI ICED TEA $4'], { bg: '#1b0f08', fg: '#ffcc80' });
+    k.plant(x1 - 0.5, 0.8, 1.1); k.plant(x0 + 1.2, 0.8, 0.9);
+    k.spawn = [0, 1.4];
+  };
+  SHOPGEN.deli = function (k, d, R) {
+    var c = shopShell(k, d, R, { W: 8 + Math.floor(R() * 3), D: 12 + Math.floor(R() * 3), floor: [0.9, 0.9, 0.9], fm: 'check', wall: [0.93, 0.88, 0.7], sign: { bg: '#c62828', fg: '#fff' } });
+    var x0 = c.x0, x1 = c.x1, D = c.D, dz = D - 2.4;
+    for (var a = 0; a < 2; a++) { var ax = -1.4 + a * 2.0; k.shelf(ax - 0.35, 3.4, ax + 0.35, dz - 1.4, 1.7, [0.85, 0.85, 0.85], R, null, 4); }
+    cooler(k, x1 - 0.7, 3.0, x1 - 0.05, dz - 0.4, 'w', R);
+    // deli counter: case of cold cuts and cheeses, slicer, sandwich board
+    var dx0 = x0 + 0.6, dx1 = x1 - 1.6; k.box(dx0, 0, dz, dx1, 0.5, dz + 0.75, [0.85, 0.86, 0.88], { solid: true }); k.box(dx0, 0.5, dz + 0.55, dx1, 1.25, dz + 0.75, [0.85, 0.86, 0.88]); k.cbox(dx0, 0, dz, dx1, 1.25, dz + 0.75);
+    k.box(dx0, 1.23, dz - 0.02, dx1, 1.27, dz + 0.55, [0.85, 0.92, 0.95]); for (var g = dx0; g <= dx1 + 0.01; g += (dx1 - dx0) / 4) k.box(g - 0.015, 0.5, dz - 0.02, g + 0.015, 1.25, dz + 0.02, CHROME); k.box(dx0, 0.5, dz - 0.02, dx1, 0.56, dz + 0.02, CHROME);
+    k.box(dx0 + 0.03, 1.15, dz + 0.05, dx1 - 0.03, 1.17, dz + 0.5, [1, 0.97, 0.9], { glow: true });
+    for (var x = dx0 + 0.15; x < dx1 - 0.2; x += 0.32) { var mc = pick(R, [[0.9, 0.55, 0.55], [0.85, 0.4, 0.35], [0.95, 0.85, 0.4], [0.98, 0.95, 0.8], [0.75, 0.3, 0.25], [0.9, 0.7, 0.6]]); k.box(x - 0.12, 0.56, dz + 0.1, x + 0.12, 0.7, dz + 0.45, mc); k.box(x - 0.1, 0.56, dz + 0.1, x - 0.06, 0.7, dz + 0.45, sh(mc, 0.8)); k.box(x - 0.13, 0.82, dz + 0.12, x + 0.13, 0.86, dz + 0.42, STEEL); k.box(x - 0.11, 0.86, dz + 0.14, x + 0.11, 0.9, dz + 0.4, pick(R, [[0.95, 0.9, 0.6], [0.4, 0.6, 0.25], [0.9, 0.3, 0.2], [0.95, 0.95, 0.9]])); }
+    k.box(dx0 + 0.2, 1.25, dz + 0.55, dx0 + 0.6, 1.5, dz + 0.75, STEEL); k.cyl(dx0 + 0.4, dz + 0.5, 0.15, 1.3, 1.33, [0.85, 0.85, 0.88], { n: 10 });
+    menuBoard(k, (dx0 + dx1) / 2, D - 0.04, Math.min(dx1 - dx0, 4.5), 'DELI  HEROS  WRAPS', ['BACON EGG & CHEESE $5', 'CHOPPED CHEESE $8', 'TURKEY CLUB $10', 'COFFEE $1.50'], { bg: '#212121', fg: '#ffeb3b' });
+    k.box(x0 + 0.6, 0, D - 0.7, x1 - 1.6, 0.95, D - 0.05, [0.85, 0.86, 0.88], { solid: true }); k.box(x0 + 0.8, 0.95, D - 0.6, x0 + 1.5, 1.2, D - 0.2, STEEL); clerk(k, (dx0 + dx1) / 2, D - 1.2, [0.95, 0.95, 0.95]);
+    counter(k, x0 + 0.05, 1.5, x0 + 0.75, 3.2, [0.55, 0.35, 0.2]); register(k, x0 + 0.4, 2.2); k.box(x0 + 0.05, 1.2, 1.5, x0 + 0.35, 2.4, 3.2, [0.3, 0.3, 0.3]); for (var cg = 1.55; cg < 3.15; cg += 0.06) k.box(x0 + 0.35, 1.3, cg, x0 + 0.37, 2.3, cg + 0.05, pick(R, [[0.9, 0.9, 0.9], [0.8, 0.15, 0.15], [0.2, 0.3, 0.6], [0.2, 0.5, 0.3]]));
+    k.box(x0 + 0.45, 1.06, 2.75, x0 + 0.65, 1.2, 2.95, [0.9, 0.55, 0.2]); k.box(x0 + 0.5, 1.2, 2.8, x0 + 0.6, 1.3, 2.9, [0.9, 0.55, 0.2]); // the deli cat
+    k.spawn = [0, 1.4];
+  };
+  SHOPGEN.checkcash = function (k, d, R) {
+    var c = shopShell(k, d, R, { W: 7 + Math.floor(R() * 3), D: 9 + Math.floor(R() * 3), floor: [0.6, 0.6, 0.62], fm: 'tile', wall: [0.9, 0.92, 0.85], light: 0.95, sign: { bg: '#1b5e20', fg: '#fff' } });
+    var x0 = c.x0, x1 = c.x1, D = c.D, tz = Math.round(D * 0.55 * 10) / 10, nW = Math.max(2, Math.min(4, Math.floor(c.W / 2)));
+    // teller wall: counter, bulletproof window frames, pass-through trays
+    k.box(x0, 0, tz, x1, 1.05, tz + 0.5, [0.25, 0.4, 0.3]); k.box(x0, 1.05, tz - 0.05, x1, 1.1, tz + 0.55, [0.85, 0.85, 0.82]); k.box(x0, 2.45, tz + 0.2, x1, c.H, tz + 0.3, [0.25, 0.4, 0.3]); k.cbox(x0, 0, tz, x1, c.H, tz + 0.5);
+    for (var w = 0; w <= nW; w++) { var gx = x0 + w * c.W / nW; k.box(gx - 0.06, 1.1, tz + 0.18, gx + 0.06, 2.45, tz + 0.32, [0.25, 0.4, 0.3]); }
+    for (var i = 0; i < nW; i++) { var wx = x0 + (i + 0.5) * c.W / nW; k.box(wx - 0.6, 1.1, tz + 0.24, wx + 0.6, 2.45, tz + 0.26, [0.78, 0.86, 0.9], { glow: true }); k.box(wx - 0.25, 1.1, tz - 0.1, wx + 0.25, 1.15, tz + 0.24, STEEL); k.box(wx - 0.1, 1.55, tz + 0.22, wx + 0.1, 1.62, tz + 0.27, DARK); k.sign('WINDOW ' + (i + 1), wx, 2.3, tz + 0.18, 0.8, 0.2, [0, 0, -1], { bg: '#1b5e20', fg: '#fff' }); }
+    k.sign('CHECKS CASHED  MONEY ORDERS  BILL PAY  MONEY TRANSFERS', 0, 2.8, tz + 0.17, Math.min(c.W - 0.4, 6), 0.4, [0, 0, -1], { bg: '#ffeb3b', fg: '#1b5e20' });
+    // queue posts and ropes, chairs, ATM, posters
+    for (var p = 0; p < 3; p++) { var px = -1.0 + p * 1.0; k.cyl(px, tz - 1.2, 0.15, 0, 0.03, CHROME, { n: 8 }); k.box(px - 0.025, 0.03, tz - 1.225, px + 0.025, 0.95, tz - 1.175, CHROME); if (p < 2) k.box(px, 0.85, tz - 1.21, px + 1.0, 0.88, tz - 1.19, [0.6, 0.1, 0.12]); }
+    for (var ch = 0; ch < 3; ch++) k.chair(x0 + 0.5, 1.6 + ch * 0.6, 'e', [0.3, 0.45, 0.75]);
+    k.box(x1 - 0.85, 0, tz - 1.0, x1 - 0.05, 1.7, tz - 0.3, [0.3, 0.32, 0.36], { solid: true }); k.box(x1 - 0.86, 1.1, tz - 0.9, x1 - 0.85, 1.45, tz - 0.4, [0.3, 0.6, 0.9], { glow: true }); k.sign('ATM', x1 - 0.86, 1.6, tz - 0.65, 0.4, 0.12, [-1, 0, 0], { bg: '#0d47a1', fg: '#fff' });
+    wallArt(k, x0 + 0.01, tz - 1.0, 'e', 0.7, 0.9, 1.6, R);
+    // behind the glass: desks and a safe
+    k.box(x0 + 0.6, 0, D - 0.9, x0 + 1.5, 1.2, D - 0.1, [0.3, 0.3, 0.32]); k.box(x0 + 0.95, 0.5, D - 0.92, x0 + 1.15, 0.7, D - 0.9, CHROME); for (var dk = 0; dk < nW; dk++) { var dxk = x0 + (dk + 0.5) * c.W / nW; k.box(dxk - 0.5, 0.72, tz + 0.9, dxk + 0.5, 0.76, tz + 1.5, [0.6, 0.5, 0.4]); clerk(k, dxk, tz + 1.0, [0.2, 0.4, 0.3]); }
+    k.spawn = [0, 1.4];
+  };
+  SHOPGEN.dollar = function (k, d, R) {
+    var c = shopShell(k, d, R, { W: 8 + Math.floor(R() * 4), D: 13 + Math.floor(R() * 4), floor: [0.88, 0.88, 0.85], fm: 'tile', wall: [0.95, 0.95, 0.9], lamp: [1, 1, 1], sign: { bg: '#ad1457', fg: '#ffeb3b' } });
+    var x0 = c.x0, x1 = c.x1, D = c.D, nA = Math.max(2, Math.floor((c.W - 2.6) / 1.8));
+    for (var a = 0; a < nA; a++) { var ax = x0 + 1.7 + a * (c.W - 3.4) / Math.max(1, nA - 1); k.shelf(ax - 0.35, 3.0, ax + 0.35, D - 1.6, 1.8, [0.9, 0.9, 0.9], R, null, 5); k.sign(pick(R, ['PARTY', 'KITCHEN', 'CLEANING', 'TOYS', 'SNACKS', 'BEAUTY', 'HARDWARE', 'SCHOOL']), ax, 2.7, 3.0, 1.2, 0.3, [0, 0, -1], { bg: '#ffeb3b', fg: '#ad1457' }); }
+    k.wallShelf(x0 + 0.05, 2.0, x0 + 0.6, D - 0.6, 2.2, [0.9, 0.9, 0.9], R, null, 6, 'e'); k.wallShelf(x1 - 0.6, 3.5, x1 - 0.05, D - 0.6, 2.2, [0.9, 0.9, 0.9], R, null, 6, 'w'); k.wallShelf(x0 + 0.8, D - 0.6, x1 - 0.8, D - 0.05, 2.2, [0.9, 0.9, 0.9], R, null, 6, 's');
+    k.sign('EVERYTHING 99¢ AND UP', 0, 2.9, D - 0.62, Math.min(c.W - 2, 4), 0.35, [0, 0, -1], { bg: '#ad1457', fg: '#ffeb3b' });
+    for (var b = 0; b < 3; b++) { var bx = -0.9 + b * 0.9; k.box(bx - 0.4, 0, 2.0, bx + 0.4, 0.6, 2.6, [0.3, 0.5, 0.8], { solid: true }); for (var t = 0; t < 10; t++) k.box(bx - 0.35 + R() * 0.55, 0.6, 2.05 + R() * 0.4, bx - 0.2 + R() * 0.55, 0.65 + R() * 0.15, 2.15 + R() * 0.4, pick(R, BRIGHT)); }
+    counter(k, x1 - 2.0, 1.4, x1 - 1.1, 3.0, [0.85, 0.2, 0.4]); register(k, x1 - 1.55, 2.0); for (var bl = 0; bl < 7; bl++) { var bxx = x1 - 0.7 + (R() - 0.5) * 0.5, bzz = 1.6 + (R() - 0.5) * 0.5, by = 1.9 + R() * 0.6; k.box(bxx - 0.005, 1.06, bzz - 0.005, bxx + 0.005, by, bzz + 0.005, [0.9, 0.9, 0.9]); k.box(bxx - 0.14, by, bzz - 0.14, bxx + 0.14, by + 0.3, bzz + 0.14, pick(R, BRIGHT)); }
+    clerk(k, x1 - 0.6, 2.3, [0.85, 0.2, 0.4]);
+    k.spawn = [0, 1.4];
+  };
+  SHOPGEN.closed = function (k, d, R) {
+    var c = shopShell(k, d, R, { W: 7 + Math.floor(R() * 4), D: 10 + Math.floor(R() * 4), floor: [0.55, 0.52, 0.48], fm: 'plain', wall: [0.75, 0.73, 0.68], light: 0.7, sign: false });
+    var x0 = c.x0, x1 = c.x1, D = c.D;
+    k.sign('FOR LEASE  RETAIL SPACE AVAILABLE', 0, 2.2, D - 0.03, Math.min(c.W - 1, 4), 0.5, [0, 0, -1], { bg: '#fff', fg: '#c62828' });
+    k.box(x0 + 1, 0.005, 2, x1 - 1.5, 0.012, 5, [0.85, 0.85, 0.8]); ladder(k, x0 + 0.3, 3.0, 'e', 2.4, [0.85, 0.75, 0.2]);
+    for (var p = 0; p < 4; p++) k.cyl(x1 - 1.2 + (p % 2) * 0.35, D - 1.2 + Math.floor(p / 2) * 0.35, 0.14, 0, 0.36, [0.95, 0.95, 0.93], { n: 8 });
+    k.box(x0 + 0.05, 0, D - 3.5, x0 + 0.5, 1.8, D - 0.6, [0.6, 0.6, 0.6], { solid: true }); k.box(-1.0, 0, D - 2.8, 0.8, 1.0, D - 2.2, [0.5, 0.42, 0.35], { solid: true });
+    for (var i = 0; i < 12; i++) { var x = x0 + 0.5 + R() * (c.W - 1), z = 1.6 + R() * (D - 2.6); k.box(x - 0.2, 0, z - 0.15, x + 0.2, 0.1 + R() * 0.3, z + 0.15, pick(R, [[0.6, 0.5, 0.35], [0.4, 0.4, 0.4], [0.75, 0.7, 0.6]])); }
+    k.spawn = [0, 1.4];
+  };
+
+  // ---- the new rooms replace the v8.8 ones ----
+  GEN.apt = function (k, d, R) { aptUnit(k, d, R); k.spawn = [0, 1.4]; };
+  GEN.hotelroom = function (k, d, R) { hotelRoom(k, d, R); k.spawn = [0, 1.4]; };
+  GEN.house = function (k, d, R) {
+    var nt = night(), W = 9, D = 10, H = 2.8, x0 = -W / 2, x1 = W / 2, up = d.floor === 1;
+    var wallC = pick(R, [[0.93, 0.9, 0.82], [0.85, 0.88, 0.82], [0.9, 0.86, 0.8], [0.86, 0.88, 0.92]]), fC = pick(R, [[0.7, 0.52, 0.35], [0.55, 0.4, 0.28], [0.78, 0.65, 0.48]]);
+    var holes = up ? { s: [{ a0: 1.5, a1: 3.0, y0: 0.9, y1: 2.2 }, { a0: 6.0, a1: 7.5, y0: 0.9, y1: 2.2 }], e: [{ a0: 6, a1: 8, y0: 0.9, y1: 2.2 }], w: [{ a0: 2.5, a1: 3.5, y0: 1.5, y1: 2.2 }] }
+      : { w: [{ a0: 2, a1: 4, y0: 0.9, y1: 2.2 }, { a0: 6, a1: 8, y0: 0.9, y1: 2.2 }], e: [{ a0: 2, a1: 4, y0: 0.9, y1: 2.2 }, { a0: 6, a1: 8, y0: 0.9, y1: 2.2 }] };
+    k.room(x0, 0, x1, D, H, { floor: fC, fm: up ? 'carpet' : 'wood', wall: wallC, holes: holes });
+    if (up) { k.win(x0 + 1.5, 0.9, -0.05, x0 + 3.0, 2.2, -0.02, nt); k.win(x0 + 6.0, 0.9, -0.05, x0 + 7.5, 2.2, -0.02, nt); k.win(x1 + 0.02, 0.9, 6, x1 + 0.05, 2.2, 8, nt); k.win(x0 - 0.05, 1.5, D - 3.5, x0 - 0.02, 2.2, D - 2.5, nt); }
+    else { k.win(x0 - 0.05, 0.9, D - 4, x0 - 0.02, 2.2, D - 2, nt); k.win(x0 - 0.05, 0.9, D - 8, x0 - 0.02, 2.2, D - 6, nt); k.win(x1 + 0.02, 0.9, 2, x1 + 0.05, 2.2, 4, nt); k.win(x1 + 0.02, 0.9, 6, x1 + 0.05, 2.2, 8, nt); }
+    var sx0 = x1 - 1.1, sx1 = x1 - 0.05;
+    if (!up) {
+      exitDoor(k, 0, 'leave the house');
+      for (var s = 0; s < 10; s++) k.box(sx0, s * 0.27, D - 4.6 + s * 0.42, sx1, (s + 1) * 0.27, D - 4.6 + (s + 1) * 0.42, [0.5, 0.35, 0.22], { m: 'wood' });
+      k.box(sx0 - 0.05, 0, D - 4.6, sx0, 2.9, D - 0.05, wallC, { solid: true });
+      k.cbox(sx0, 0, D - 4.6, sx1, 2.0, D); k.portal(sx0 - 0.5, D - 4.9, 'go upstairs', function () { go(Object.assign({}, d, { floor: 1 }), 'stairs'); }, 'stairs', -1, 0);
+      // living room at the front
+      var sofaC = pick(R, [[0.35, 0.4, 0.5], [0.55, 0.35, 0.25], [0.4, 0.4, 0.38], [0.3, 0.45, 0.32]]), wood = [0.4, 0.28, 0.18];
+      sofaF(k, x1 - 2.2, 2.6, 'w', 2.4, sofaC, pick(R, BRIGHT)); coffeeTable(k, x1 - 3.6, 2.6, 0.6, 1.1, wood, R); tvStand(k, x0 + 0.25, 2.6, 'e', 1.8, [0.3, 0.22, 0.16], 1.3, nt);
+      rug(k, x1 - 4.6, 1.3, x1 - 2.0, 3.9, pick(R, [[0.8, 0.75, 0.65], [0.5, 0.35, 0.3], [0.35, 0.4, 0.5]])); floorLamp(k, x1 - 1.7, 4.2); armchair(k, x0 + 2.3, 4.4, 's', sh(sofaC, 1.15));
+      bookcase(k, -2.4, 0.2, 'n', 1.0, 2.0, wood, R); closet(k, 1.9, 0.35, 'n', 1.0, R, { doors: 'swing' }); k.plant(x0 + 0.5, 0.6, 0.9); wallArt(k, x1 - 0.01, 2.6, 'w', 1.2, 0.7, 1.7, R);
+      k.part(x0, 5.4, x1 - 1.3, 5.4, H, wallC, [-1.0, 0.6]);
+      // kitchen along the back wall, dining table
+      kitchenRun(k, x0 + 0.05 + 2.1, D - 0.3, 's', 4.2, [['fridge', 0.9], ['base', 0], ['stove', 0.76], ['base', 0.5], ['sink', 0.8], ['dish', 0.6]], { cab: pick(R, [[0.95, 0.95, 0.94], [0.55, 0.42, 0.3], [0.7, 0.78, 0.72]]) });
+      dining(k, -0.6, 7.4, 1.6, 0.95, [0.5, 0.33, 0.2], [0.45, 0.3, 0.18], 'x');
+      ceilLight(k, -0.6, 7.4, H, [1, 0.9, 0.7]); ceilLight(k, 0.5, 2.6, H); ceilLight(k, -2.6, D - 1.4, H);
+      k.spawn = [0, 1.4];
+    } else {
+      k.box(sx0, 0, D - 4.6, sx1, 0.05, D - 0.4, [0.5, 0.35, 0.22]); k.box(sx0 - 0.05, 0, D - 4.6, sx0, 1.0, D - 0.4, [0.9, 0.9, 0.9], { solid: true });
+      k.portal(sx0 - 0.5, D - 0.9, 'go downstairs', function () { go(Object.assign({}, d, { floor: 0 }), 'stairs'); }, 'stairs', -1, 0);
+      houseUp(k, d, R, nt, wallC, sx0, D, H, x0, x1);
+      k.spawn = [sx0 - 0.6, D - 1.2];
+    }
+  };
+
+  var shopV88 = GEN.shop;
+  GEN.shop = function (k, d, R) { var g = SHOPGEN[d.sub]; if (g) { g(k, d, R); if (!k.spawn) k.spawn = [0, 1.4]; return; } return shopV88(k, d, R); };
+
   var picker = null;
   function floorPick(d) {
     var floors = Math.max(2, Math.min(d.kind === 'office' ? 60 : 40, d.floors || 5));
@@ -630,7 +1317,7 @@
       var D = N.D; if (D && D.bmap && D.bmap.size) { var s = N.e2s(pos.x, pos.z);
         D.bmap.forEach(function (b) { if (b.x1 < s.x - r || b.x0 > s.x + r || b.z1 < s.z - r || b.z0 > s.z + r) return;
           var ring = [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]].map(function (p) { var e = N.s2e(p[0], p[1]); return [e.x, e.z]; });
-          out.push({ id: b.id, ring: ring, h: b.h, base: b.y0, src: 'district', style: b.style, gf: b.gf, front: b.front }); }); }
+          out.push({ id: b.id, ring: ring, h: b.h, base: b.y0, src: 'district', style: b.style, gf: b.gf, front: b.front, signs: b.signs }); }); }
     } catch (e) {}
     return out;
   }

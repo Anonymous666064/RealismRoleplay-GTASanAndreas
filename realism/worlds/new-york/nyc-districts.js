@@ -290,6 +290,7 @@
         var hh = gfKind === 'pg' ? FLOOR : GFH;
         var uv = gfKind === 'pg' ? atlasUV(cell[0], cell[1], 0, k / 4, 0, 0.25) : atlasUV(cell[0], cell[1], 0, k / 4, 0, 1);
         wallQ(gb, sx, sz, ex, ez, y, y + hh, tint, uv);
+        if (gfKind === 'store') (D._sg || (D._sg = [])).push([sx, sz, ex, ez, cell[0]]); // v8.9: which sign hangs where (interiors match it)
       }
       y += gfKind === 'pg' ? FLOOR : GFH; floors -= 1;
     }
@@ -344,7 +345,7 @@
   }
   // v8.8: every building is registered so nyc-interiors.js can find its doors
   D.bmap = new Map();
-  function reg(x0, z0, x1, z1, y0, h, style, gf, front) { var k = Math.round(x0 * 2) + ',' + Math.round(z0 * 2); if (!D.bmap.has(k)) D.bmap.set(k, { id: 'd' + k, x0: x0, z0: z0, x1: x1, z1: z1, y0: y0, h: h, style: style, gf: gf, front: front }); }
+  function reg(x0, z0, x1, z1, y0, h, style, gf, front) { var k = Math.round(x0 * 2) + ',' + Math.round(z0 * 2), sg = D._sg && D._sg.length ? D._sg : null; D._sg = []; if (!D.bmap.has(k)) D.bmap.set(k, { id: 'd' + k, x0: x0, z0: z0, x1: x1, z1: z1, y0: y0, h: h, style: style, gf: gf, front: front, signs: sg }); }
   // v8.8: detached houses (siding, gable roof, porch, yard, picket fence)
   var HOUSE_COLS = [[0.86, 0.84, 0.78], [0.62, 0.72, 0.80], [0.78, 0.70, 0.55], [0.70, 0.78, 0.66], [0.86, 0.80, 0.62], [0.74, 0.62, 0.58], [0.92, 0.92, 0.90], [0.55, 0.58, 0.62]];
   var ROOF_COLS = [[0.28, 0.27, 0.28], [0.40, 0.25, 0.20], [0.22, 0.26, 0.32], [0.35, 0.33, 0.30]];
