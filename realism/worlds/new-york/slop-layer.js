@@ -1033,8 +1033,131 @@ function pedNext(p, first) {
   if (!first) p.i = (p.i + p.dir + n) % n;
   p.st = 'walk'; pedGo(p, lp[p.i].x, lp[p.i].z);
 }
+// ---- v9.4 people: walk around signs, poles, hydrants, trees and cars within 5 m ahead ----
+const PAV = { LOOK: 5, PED_R: 0.45, detours: 0 };
+function pedObstacles(x, z) { // oriented boxes near x, z (slop frame): { x, z, ux, uz, hl, hw }
+  const out = [], idx = colIndex(), cx0 = Math.floor((x - 7) / CELL), cx1 = Math.floor((x + 7) / CELL), cz0 = Math.floor((z - 7) / CELL), cz1 = Math.floor((z + 7) / CELL);
+  if (idx) for (let ix = cx0; ix <= cx1; ix++) for (let iz = cz0; iz <= cz1; iz++) {
+    const l = idx.get(ix + ',' + iz); if (!l) continue;
+    for (const it of l) {
+      let bx, bz, hx, hz;
+      if (it.t === 'c' || it.t === 'f') { const r = it.c || it.f; if (it.t === 'c' && (r.minY != null && r.minY > 1.6)) continue; bx = (r.minX + r.maxX) / 2; bz = (r.minZ + r.maxZ) / 2; hx = (r.maxX - r.minX) / 2; hz = (r.maxZ - r.minZ) / 2; if (hx > 2.5 || hz > 2.5) continue; }
+      else if (it.t === 't') { bx = it.p.x; bz = it.p.z; hx = hz = 0.35; }
+      else continue;
+      if (Math.abs(bx - x) > 7 || Math.abs(bz - z) > 7) continue;
+      out.push({ x: bx, z: bz, ux: 1, uz: 0, hl: Math.max(0.15, hx), hw: Math.max(0.15, hz) });
+    }
+  }
+  const T = L.traffic; if (T) for (const c of T.list.concat(T.parked)) { if (c.dead || Math.abs(c.x - x) > 9 || Math.abs(c.z - z) > 9) continue; const l = Math.hypot(c.fdx, c.fdz) || 1; out.push({ x: c.x, z: c.z, ux: c.fdx / l, uz: c.fdz / l, hl: 2.5, hw: 1.1, car: true }); }
+  return out;
+}
+function pedOnFoot(x, z) { const n = L.traffic && L.traffic.net; try { return !n || !n.onSidewalk || n.onSidewalk(x, z); } catch (e) { return true; } }
+function pedBlock(p, q) { // the nearest thing within 5 m on the way to the ped's target, and the two waypoints around it
+  let dx = p.tx - q.x, dz = p.tz - q.z; const L0 = Math.hypot(dx, dz); if (L0 < 1.2) return null; dx /= L0; dz /= L0;
+  const px = dz, pz = -dx; let best = null;
+  for (const o of pedObstacles(q.x, q.z)) {
+    const rx = o.x - q.x, rz = o.z - q.z, al = rx * dx + rz * dz, lt = rx * px + rz * pz;
+    const vx = -o.uz, vz = o.ux; // box side axis
+    const ea = o.hl * Math.abs(o.ux * dx + o.uz * dz) + o.hw * Math.abs(vx * dx + vz * dz), el = o.hl * Math.abs(o.ux * px + o.uz * pz) + o.hw * Math.abs(vx * px + vz * pz);
+    const amin = al - ea, amax = al + ea, lmin = lt - el, lmax = lt + el;
+    if (amax < 0.15 || amin > Math.min(PAV.LOOK, L0)) continue;
+    if (lmax < -PAV.PED_R || lmin > PAV.PED_R) continue;
+    if (amin < -0.3 && amax > 0.3 && lmin < 0 && lmax > 0) continue; // we're inside it (bad data): ignore
+    if (!best || amin < best.amin) best = { amin, amax, lmin, lmax, car: o.car };
+  }
+  if (!best) return null;
+  const sides = [best.lmax + 0.75, best.lmin - 0.75].sort((a, b) => Math.abs(a) - Math.abs(b));
+  const walk = p.st !== 'cross';
+  for (const s of sides) {
+    const a1 = Math.max(0, best.amin - 0.5), a2 = Math.min(L0, best.amax + 0.7);
+    const w1 = { x: q.x + dx * a1 + px * s, z: q.z + dz * a1 + pz * s }, w2 = { x: q.x + dx * a2 + px * s, z: q.z + dz * a2 + pz * s };
+    if (walk && (!pedOnFoot(w1.x, w1.z) || !pedOnFoot(w2.x, w2.z))) continue;
+    return [w1, w2];
+  }
+  return walk ? null : [{ x: q.x + px * sides[0], z: q.z + pz * sides[0] }];
+}
+// ---- v9.4 panic: gunfire, explosions and people getting hurt. Close people run, further ones film it on their phone ----
+const PANIC = { events: 0, fled: 0, filmed: 0, hooked: false, last: null };
+const saXY = (e) => ({ x: e.x, y: -e.z });
+function panicHook() {
+  if (PANIC.hooked) return; const K = window.__RR && window.__RR.sound; if (!K || typeof K.combat !== 'function') return;
+  const orig = K.combat; PANIC.hooked = true;
+  K.combat = function (e, t, n, r) {
+    try { if ((e === 'fire' || e === 'explosion') && !(e === 'fire' && (t === 0 || t === 1 || t >= 41 && t <= 46))) panicFromSound(e, n, r); } catch (x) {}
+    return orig.apply(this, arguments);
+  };
+}
+function panicFromSound(e, n, r) {
+  const pos = N.pos(); if (!pos || !G) return;
+  let ep = null;
+  if (r === 'player' || r === 'stealth') ep = pos;
+  else if (n && Number.isFinite(n.x)) {
+    const a = { x: n.x, y: n.z, z: -n.y }, b = { x: n.x, y: n.y, z: n.z }; // the shot as San Andreas or engine coordinates: the nearer one
+    ep = Math.hypot(a.x - pos.x, a.z - pos.z) < Math.hypot(b.x - pos.x, b.z - pos.z) ? a : b;
+  }
+  if (!ep) return;
+  panicEvent(e === 'explosion' ? 'explosion' : 'shot', toS(ep), r === 'player' ? toS(pos) : null);
+}
+function panicEvent(kind, s, shooter) { // s: where it happened (slop frame); shooter: who to run from, if known
+  const now = performance.now();
+  if (PANIC.last && PANIC.last.kind === kind && now - PANIC.last.t < 250 && Math.hypot(PANIC.last.x - s.x, PANIC.last.z - s.z) < 3) return;
+  PANIC.last = { kind, t: now, x: s.x, z: s.z }; PANIC.events++;
+  const R = kind === 'explosion' ? [40, 100] : kind === 'hit' ? [15, 50] : [25, 75];
+  const from = shooter || s;
+  for (const p of PEDS.list) {
+    if (p.dead || !p.ped || p.ped.health <= 0) continue;
+    const q = pedPos(p); if (!q) continue;
+    const d = Math.hypot(q.x - s.x, q.z - s.z);
+    if (p.panic && p.panic.kind === 'flee') continue;
+    if (p.panic && p.panic.kind === 'film') { if (d < 20 || Math.hypot(q.x - from.x, q.z - from.z) < 8) pedFlee(p, from); continue; }
+    if (d <= R[0]) pedFlee(p, from);
+    else if (d <= R[1]) { const r = Math.random(); if (r < (kind === 'hit' ? 0.6 : 0.45)) pedFilm(p, from); else if (r < 0.8) pedFlee(p, from); }
+  }
+}
+L.panicEvent = (kind, s, shooter) => panicEvent(kind, s, shooter);
+function pedFlee(p, from) {
+  const P = pedApi(); if (!P) return; p.av = null;
+  const secs = 10 + Math.random() * 10;
+  try { P.giveOrder(p.ped, { kind: 'smartFlee', from: saXY(toE(from.x, 0, from.z)), safe: 35 + Math.random() * 25, seconds: secs }); } catch (e) { return; }
+  p.panic = { kind: 'flee', until: performance.now() + secs * 1000 + 1500, from }; PANIC.fled++;
+}
+function pedFace(p, at) {
+  const P = pedApi(), a = p.ped && p.ped.actor && p.ped.actor.player && p.ped.actor.player.position; if (!P || !a) return;
+  const t = toE(at.x, 0, at.z), ex = t.x - a.x, ey = -(t.z - a.z);
+  try { P.giveOrder(p.ped, { kind: 'achieveHeading', degrees: (Math.atan2(-ex, ey) * 180 / Math.PI % 360 + 360) % 360 }); } catch (e) {}
+}
+function pedFilm(p, at) {
+  const P = pedApi(); if (!P) return; p.av = null;
+  const secs = 10 + Math.random() * 12, me = p.ped;
+  p.panic = { kind: 'film', until: performance.now() + secs * 1000, at, faced: performance.now() }; PANIC.filmed++;
+  pedFace(p, at);
+  setTimeout(() => { if (p.panic && p.panic.kind === 'film' && p.ped === me) try { P.giveOrder(me, { kind: 'mobilePhone' }); } catch (e) {} }, 700);
+  setTimeout(() => { if (p.panic && p.panic.kind === 'film' && p.ped === me) try { P.giveOrder(me, { kind: 'playAnim', file: 'CAMERA', name: 'picstnd_take', loop: true, keepLastFrame: true, seconds: secs }); } catch (e) {} }, 1400);
+}
+function pedCalm(p, q) { // back to walking the nearest block's sidewalk after running or filming
+  p.panic = null; p.av = null;
+  const b = cityCfg.blockAt(q.x, q.z) || nearBlock(q.x, q.z); const lp = b && pgLoop(b, PEDC.INSET);
+  if (!lp) { pedDrop(p); return; }
+  let bi = 0, bd = Infinity; for (let i = 0; i < lp.length; i++) { const dd = Math.hypot(lp[i].x - q.x, lp[i].z - q.z); if (dd < bd) { bd = dd; bi = i; } }
+  p.b = b; p.loop = lp; p.i = bi; p.cross = null; p.st = 'walk'; p.stuck = 0; pedGo(p, lp[bi].x, lp[bi].z);
+}
+function pedPanicTick(p, q, now) { // true: this ped is busy panicking
+  const ped = p.ped;
+  if (p.hp == null) p.hp = ped.health;
+  if (ped.health < p.hp - 0.5) { const hurt = p.hp - ped.health; p.hp = ped.health; if (hurt > 1) panicEvent('hit', q, (() => { const ps = N.pos(); return ps ? toS(ps) : null; })()); }
+  else p.hp = ped.health;
+  if (!p.panic) return false;
+  if (p.panic.kind === 'flee') { if (now > p.panic.until && !(ped.flee > 0)) pedCalm(p, q); return true; }
+  if (p.panic.kind === 'film') {
+    const ps = N.pos(); const me = ps ? toS(ps) : null;
+    if (me && Math.hypot(me.x - q.x, me.z - q.z) < 5) { pedFlee(p, me); return true; }
+    if (now > p.panic.until) { pedCalm(p, q); return true; }
+    return true;
+  }
+  return false;
+}
 function pedTick() {
-  const P = pedApi();
+  const P = pedApi(); panicHook();
   if (!PEDS.on || !P || L.state !== 'ready' || !cityCfg || !G) { if (PEDS.list.length) { PEDS.list.forEach(pedDrop); PEDS.list = []; } PEDS.why = !P ? 'no ped engine' : !PEDS.on ? 'off' : 'city not ready'; return; }
   const pos = N.pos(); if (!pos) return;
   const near = L.on && N.distToNyc(pos) < 200; if (!near) { if (PEDS.list.length) { PEDS.list.forEach(pedDrop); PEDS.list = []; } PEDS.why = 'not in New York'; return; }
@@ -1045,7 +1168,18 @@ function pedTick() {
     const ped = p.ped; if (!ped || ped.health <= 0 || ped.removed) { if (!p.deadAt) p.deadAt = now; if (now - p.deadAt > 15000) pedDrop(p); continue; }
     const q = pedPos(p); if (!q) continue;
     if (Math.hypot(q.x - me.x, q.z - me.z) > PEDC.RADIUS + 35) { PEDS.gone = (PEDS.gone || 0) + 1; pedDrop(p); continue; }
+    if (pedPanicTick(p, q, now)) continue;
     if (ped.flee > 0 || ped.wanted) continue; // scared off by the player: the game's own ped brain has it
+    // v9.4: something within 5 m ahead (a sign, a pole, a hydrant, a car): walk around it, then carry on
+    if (p.av) {
+      const w = p.av.pts[0];
+      if (Math.hypot(q.x - w.x, q.z - w.z) < 0.8 || now > p.av.until) { p.av.pts.shift(); if (p.av.pts.length && now <= p.av.until) { const n = p.av.pts[0], g = p.av.goal; pedGo(p, n.x, n.z); p.tx = n.x; p.tz = n.z; p.av.goal = g; } else { const g = p.av.goal; p.av = null; pedGo(p, g.x, g.z); } }
+      continue;
+    }
+    if (p.st !== 'wait' && now - (p.avAt || 0) > 500) {
+      p.avAt = now; const w = pedBlock(p, q);
+      if (w) { const goal = { x: p.tx, z: p.tz }; p.av = { pts: w, goal, until: now + 9000 }; PAV.detours++; pedGo(p, w[0].x, w[0].z); continue; }
+    }
     const d = Math.hypot(q.x - p.tx, q.z - p.tz);
     if (p.st === 'wait') {
       const secs = p.cross.width / PEDC.WALK_SPEED + 2;
@@ -1081,7 +1215,7 @@ L.pedsCmd = function (arg) {
   if (n >= 0 && n <= 40) { PEDS.count = n; st.pedCount = n; N.saveStore(); return 'New York people: ' + n + ' around you, ' + n * PEDC.TIMES_SQUARE + ' in Times Square.'; }
   const m = ((elapsed % 60) + 60) % 60;
   return 'People ' + (PEDS.on ? 'on' : 'off') + (PEDS.why ? ' (' + PEDS.why + ')' : '') + ': ' + PEDS.list.length + ' walking (want ' + Math.round(PEDS.count * (PEDS.inTS ? PEDC.TIMES_SQUARE : 1)) + (PEDS.inTS ? ', Times Square x' + PEDC.TIMES_SQUARE : '') + '), '
-    + PEDS.list.filter((p) => p.st === 'wait').length + ' waiting at a light, ' + PEDS.crossed + ' crossings, ' + PEDS.made + ' spawned' + (PEDS.bad.size ? ', models skipped: ' + [...PEDS.bad].join(' ') : '')
+    + PEDS.list.filter((p) => p.st === 'wait').length + ' waiting at a light, ' + PEDS.list.filter((p) => p.panic && p.panic.kind === 'flee').length + ' running away, ' + PEDS.list.filter((p) => p.panic && p.panic.kind === 'film').length + ' filming, ' + PAV.detours + ' walked around something, ' + PEDS.crossed + ' crossings, ' + PEDS.made + ' spawned' + (PEDS.bad.size ? ', models skipped: ' + [...PEDS.bad].join(' ') : '')
     + '. Lights: avenues ' + (cityCfg && cityCfg.signalPhase ? cityCfg.signalPhase(elapsed, true) : '?') + ', streets ' + (cityCfg && cityCfg.signalPhase ? cityCfg.signalPhase(elapsed, false) : '?') + ' (' + Math.round(m) + ' s into the cycle). /nyc peds on|off|<0-40>';
 };
 // ---- v9.1 pedestrian geometry (slop frame: x east, z south) ----
@@ -1168,7 +1302,35 @@ function trIndex() {
   TR.idx = m; return m;
 }
 function trEdgesNear(x, z, r) { const m = trIndex(), out = []; if (!m) return out; for (let ix = Math.floor((x - r) / 64); ix <= Math.floor((x + r) / 64); ix++) for (let iz = Math.floor((z - r) / 64); iz <= Math.floor((z + r) / 64); iz++) { const l = m.get(ix + ',' + iz); if (l) out.push(...l); } return out; }
-function trLanePos(e, i, s, o) { o.x = e.sx + e.dx * s + e.rx * e.lanes[i]; o.z = e.sz + e.dz * s + e.rz * e.lanes[i]; o.dx = e.dx; o.dz = e.dz; return o; }
+// v9.4: lane keeping. Each car keeps to the middle of its own lane, between the road lines and the curb: where the curb
+// really is is read from the sidewalks, so a car on a two-way street stays well right of the double yellow line
+function trKerb(e, s) { // distance from the road's centre line to the right-hand curb at s, or null
+  const n = TR.net; if (!n || !n.onSidewalk) return null;
+  const bx = e.sx + e.dx * s, bz = e.sz + e.dz * s, o0 = e.lanes[e.lanes.length - 1];
+  if (n.onSidewalk(bx + e.rx * o0, bz + e.rz * o0)) return null;
+  for (let o = o0 + 0.25; o <= o0 + 9; o += 0.25) if (n.onSidewalk(bx + e.rx * o, bz + e.rz * o)) return o;
+  return null;
+}
+L._trKerb = (e, s) => trKerb(e, s);
+function trRev(e) { if (e._rev !== undefined) return e._rev; e._rev = (TR.net.edges || []).find((g) => g.from === e.to && g.to === e.from) || null; return e._rev; }
+function trPrep(e) {
+  e._lo = null; const ks = [0.3, 0.5, 0.7].map((f) => trKerb(e, e.len * f)).filter((k) => k != null).sort((a, b) => a - b);
+  if (!ks.length) return; const k = ks[(ks.length - 1) >> 1]; e._kerb = k;
+  const n = e.lanes.length, lo = e.lanes.slice(), two = !!trRev(e) && e.lanes[0] > 0.5 && e.lanes[0] < 2.6;
+  if (two) { // the lanes on our side: from the centre line to the curb, less a parking lane when there's room for one
+    const use = k >= 6.2 ? k - 2.4 : k;
+    for (let i = 0; i < n; i++) lo[i] = Math.max(1.6 + i * 3.2, Math.min(k - 1.3, use * (i + 0.5) / n));
+  } else if (lo[n - 1] > k - 1.3) { const d = k - 1.3 - lo[n - 1]; for (let i = 0; i < n; i++) lo[i] += d; } // never ride the curb
+  else if (n >= 2 && lo[0] < 0 && k - lo[n - 1] < 3.4) { const d = Math.min(0.6, 3.4 - (k - lo[n - 1])); for (let i = 0; i < n; i++) lo[i] -= d; } // narrow one-way street: leave room to park on the right
+  if (lo.some((v, i) => Math.abs(v - e.lanes[i]) > 0.15)) e._lo = lo;
+  TR.laneFix = (TR.laneFix || 0) + (e._lo ? 1 : 0);
+}
+function trLat(e, i, s) {
+  const base = e.lanes[i]; if (e._lo === undefined) trPrep(e); if (!e._lo) return base;
+  const w = Math.min(1, Math.max(0, Math.min(s, e.len - s) / 8)), sm = w * w * (3 - 2 * w); // meets the turn curves smoothly
+  return base + (e._lo[i] - base) * sm;
+}
+function trLanePos(e, i, s, o) { const l = trLat(e, i, s); o.x = e.sx + e.dx * s + e.rx * l; o.z = e.sz + e.dz * s + e.rz * l; o.dx = e.dx; o.dz = e.dz; return o; }
 const trTmp = { x: 0, z: 0, dx: 0, dz: 1 };
 function trPlace(c, x, z, dx, dz) {
   const body = c.veh && c.veh.car && c.veh.car.body; if (!body) return;
@@ -1223,10 +1385,16 @@ function trSpawn(me, parked) {
   const F = trFleet(); if (!F || !TR.net) return false;
   const rMin = parked ? 25 : TRC.MIN_SPAWN, rMax = parked ? TRC.PARK_RADIUS : TRC.RADIUS - 15;
   const cand = trEdgesNear(me.x, me.z, rMax); if (!cand.length) return false;
-  for (let tries = 0; tries < 12; tries++) {
+  for (let tries = 0; tries < (parked ? 40 : 12); tries++) {
     const e = cand[(Math.random() * cand.length) | 0];
     let i, s = 6 + Math.random() * Math.max(1, e.len - 16), off = 0;
-    if (parked) { const last = e.lanes[e.lanes.length - 1]; if (!(e.half - last > 2.6) || e.len < 20) continue; i = e.lanes.length - 1; off = e.half - 1.25 - last; }
+    if (parked) { // v9.4: tight against the curb, read from the sidewalk right there
+      const W = TR.pkWhy || (TR.pkWhy = {}), why = (r) => { W[r] = (W[r] || 0) + 1; };
+      if (e.len < 20) { why('short'); continue; } i = e.lanes.length - 1; const last = e.lanes[i], k = trKerb(e, s); if (k == null) { why('nokerb'); continue; }
+      if (e._lo === undefined) trPrep(e); const lane = e._lo ? e._lo[i] : last;
+      const spot = k - 1.08; if (spot - lane < 2.2) { why('narrow'); continue; } off = spot - trLat(e, i, s);
+      if (TR.net.onSidewalk && (TR.net.onSidewalk(e.sx + e.dx * (s - 2.4) + e.rx * (k - 0.3), e.sz + e.dz * (s - 2.4) + e.rz * (k - 0.3)) || TR.net.onSidewalk(e.sx + e.dx * (s + 2.4) + e.rx * (k - 0.3), e.sz + e.dz * (s + 2.4) + e.rz * (k - 0.3)))) { why('bend'); continue; } // curb not straight here
+    }
     else i = (Math.random() * e.lanes.length) | 0;
     trLanePos(e, i, s, trTmp); const x = trTmp.x + e.rx * off, z = trTmp.z + e.rz * off, d = Math.hypot(x - me.x, z - me.z);
     if (d < rMin || d > rMax) continue;
