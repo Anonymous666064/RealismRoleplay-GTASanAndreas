@@ -519,6 +519,11 @@
     var lot = { x0: cr.x0 + SW, z0: cr.z0 + SW, x1: cr.x1 - SW, z1: cr.z1 - SW };
     var type = A.typeOf(i, j, R, cr);
     if ((type === 'rows' || type === 'vacant') && DC.HOUSES !== false && hash(A.seed + 911, i, j) % 100 < (typeof DC.HOUSES === 'number' ? DC.HOUSES : 35) && lot.z1 - lot.z0 > 24 && lot.x1 - lot.x0 > 26) type = 'houses';
+    // v9.0: most parks and empty lots become homes (houses or apartment buildings)
+    if ((type === 'park' || type === 'vacant') && DC.PARKS_TO_HOMES !== false) {
+      var ph = hash(A.seed + 1307, i, j) % 100, pct = typeof DC.PARKS_TO_HOMES === 'number' ? DC.PARKS_TO_HOMES : (type === 'park' ? 75 : 65);
+      if (ph < pct) { type = (ph % 2 === 0 && lot.z1 - lot.z0 > 24 && lot.x1 - lot.x0 > 26) ? 'houses' : 'tenements'; D.stats.homesFromLots = (D.stats.homesFromLots || 0) + 1; }
+    }
     if (type === 'houses') {
       top(B.ground, lot.x0, lot.z0, lot.x1, lot.z1, y + Y_LOT, mix(COL.grass, COL.grassDead, R() * 0.4));
       houseRow(B, A, lot, 'n', R); houseRow(B, A, lot, 's', R);

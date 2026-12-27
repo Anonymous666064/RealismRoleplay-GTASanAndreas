@@ -860,7 +860,7 @@ L.buildingsNearE = function (ex, ez, r) {
   }
   return out;
 };
-L.collision = COL; L.props = PROPS; L._scene = () => scene;
+L.collision = COL; L.props = PROPS; L._scene = () => scene; L.Ginv = () => Ginv; L.three = () => THREE;
 
 // ---------------------------------------------------------------- San Andreas sky and sea (v8.1.2)
 // San Andreas' sky dome and clouds wrote depth in front of the city picture, so wherever the game had no

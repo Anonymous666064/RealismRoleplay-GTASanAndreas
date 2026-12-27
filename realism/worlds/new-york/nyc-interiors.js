@@ -178,8 +178,22 @@
     if (MATS) return MATS; var tx = textures(T); MATS = {};
     ['plain', 'tile', 'check', 'wood', 'carpet', 'brick'].forEach(function (k) { MATS[k] = new T.MeshBasicMaterial({ vertexColors: true, map: tx[k] || null, fog: false }); });
     MATS.glow = new T.MeshBasicMaterial({ vertexColors: true, fog: false });
-    return MATS;
+    applyLight(); return MATS;
   }
+  // v9.0: interiors were far too bright (unlit full-colour materials). One dimmer, warm multiplier on every
+  // interior material; lamps and screens stay a little brighter than the room. /nyc interiors light 0.3..1.2
+  var LIGHT = (function () { var v = IC.LIGHT; try { var st = window.localStorage && localStorage.getItem('rrnyc.intLight'); if (st) v = +st; } catch (e) {} return v > 0.15 && v <= 1.5 ? v : 0.6; })();
+  var SIGNMATS = [];
+  function applyLight() {
+    var L = LIGHT, gl = Math.min(1, L * 1.4), sg = Math.min(1, L * 1.3);
+    if (MATS) Object.keys(MATS).forEach(function (k) { var m = MATS[k]; if (!m || !m.color) return; if (k === 'glow') m.color.setRGB(gl, gl * 0.97, gl * 0.9); else m.color.setRGB(L, L * 0.95, L * 0.86); });
+    SIGNMATS.forEach(function (m) { if (m && m.color) m.color.setRGB(sg, sg, sg * 0.95); });
+  }
+  I.setLight = function (v) {
+    if (v == null || v === '') return 'Interior brightness is ' + LIGHT.toFixed(2) + ' (default 0.60). Use /nyc interiors light 0.3 to 1.2.';
+    var n = parseFloat(v); if (!(n >= 0.3 && n <= 1.2)) return 'Pick a brightness from 0.3 (dark) to 1.2 (bright).';
+    LIGHT = n; try { localStorage.setItem('rrnyc.intLight', String(n)); } catch (e) {} applyLight(); return 'Interior brightness set to ' + n.toFixed(2) + '.';
+  };
   function signTexture(T, s) {
     var o = s.o, ar = s.w / s.h, H = 128, W = Math.min(1024, Math.max(128, Math.round(H * ar / 32) * 32)), c = document.createElement('canvas'); c.width = W; c.height = H;
     var g = c.getContext('2d'); g.fillStyle = o.bg || '#202020'; g.fillRect(0, 0, W, H);
@@ -204,7 +218,7 @@
         var idx = (cn[0] * n[0] + cn[1] * n[1] + cn[2] * n[2]) >= 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
         var pos = []; P.forEach(function (p) { var w = self.W(p[0] + n[0] * 0.02, p[1], p[2] + n[2] * 0.02); pos.push(w[0], w[1], w[2]); });
         var geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); geo.setIndex(idx);
-        var mesh = new T.Mesh(geo, new T.MeshBasicMaterial({ map: signTexture(T, s), fog: false, side: T.DoubleSide })); mesh.frustumCulled = false; mesh.renderOrder = 3; grp.add(mesh);
+        var sm = new T.MeshBasicMaterial({ map: signTexture(T, s), fog: false, side: T.DoubleSide }); SIGNMATS.push(sm); if (SIGNMATS.length > 400) SIGNMATS.splice(0, SIGNMATS.length - 400); applyLight(); var mesh = new T.Mesh(geo, sm); mesh.frustumCulled = false; mesh.renderOrder = 3; grp.add(mesh);
       } catch (e) { N.say('[interiors] sign: ' + e.message); }
     });
     return grp;
@@ -1370,6 +1384,239 @@
     if (c.door) enter(c.door);
     else if (c.portal) { if (c.portal.go === 'out') leave(); else if (typeof c.portal.go === 'function') c.portal.go(); }
   }, true);
+
+  // ================= v9.0: lobbies, hallways and homes in the style of the original Realism Roleplay =================
+  // (warm beige walls, wood floors, burgundy rugs, blue-grey couches, potted plants, framed prints, pendant lights;
+  //  hotel lobby: front desk with monitors and a bell, wood feature wall with the hotel's name, facing sofas, armchairs,
+  //  luggage cart, pendant lights, elevators either side)
+  var OLDWALL = [[0.85, 0.79, 0.71], [0.79, 0.73, 0.65], [0.82, 0.78, 0.7], [0.76, 0.74, 0.68]];
+  function pendant(k, x, z, H, drop) { drop = drop || 0.9; k.box(x - 0.012, H - drop, z - 0.012, x + 0.012, H, z + 0.012, DARK); k.cyl(x, z, 0.28, H - drop - 0.28, H - drop, [1, 0.88, 0.68], { glow: true, n: 10 }); }
+  function bareBulb(k, x, z, H) { k.box(x - 0.01, H - 0.45, z - 0.01, x + 0.01, H, z + 0.01, DARK); k.cyl(x, z, 0.07, H - 0.6, H - 0.45, [1, 0.85, 0.55], { glow: true, n: 8 }); }
+  function luggageCart(k, x, z) {
+    var gold = [0.82, 0.66, 0.3]; k.box(x - 0.5, 0.12, z - 0.3, x + 0.5, 0.18, z + 0.3, [0.55, 0.12, 0.12], { m: 'carpet' });
+    k.box(x - 0.5, 0.18, z - 0.03, x - 0.45, 1.8, z + 0.03, gold); k.box(x + 0.45, 0.18, z - 0.03, x + 0.5, 1.8, z + 0.03, gold); k.box(x - 0.5, 1.75, z - 0.03, x + 0.5, 1.82, z + 0.03, gold);
+    k.box(x - 0.42, 0.18, z - 0.22, x - 0.05, 0.78, z + 0.05, [0.2, 0.25, 0.4]); k.box(x + 0.02, 0.18, z - 0.15, x + 0.42, 0.62, z + 0.22, [0.45, 0.3, 0.18]); k.box(x - 0.3, 0.78, z - 0.12, x - 0.15, 0.84, z - 0.05, DARK);
+    for (var w = 0; w < 4; w++) k.cyl(x + (w % 2 ? 0.42 : -0.42), z + (w < 2 ? 0.22 : -0.22), 0.06, 0, 0.12, DARK, { n: 6 });
+    k.cbox(x - 0.5, 0, z - 0.3, x + 0.5, 1.8, z + 0.3);
+  }
+  function buildingSign(d) { var nm = String(d.name || ''), top = nm.replace(/\s+(Apartments|Walk-up)$/i, '');
+    return (top || nm).toUpperCase() + '\n' + (d.kind === 'hotel' ? 'HOTEL' : /housing|houses|gardens/i.test(nm) ? 'PUBLIC HOUSING' : d.lux ? 'LUXURY APARTMENTS' : 'APARTMENTS'); }
+  function aptLobby9(k, d, R) {
+    var poor = d.poor, lux = d.lux, nt = night(), W = lux ? 10 : 9, D = lux ? 11 : 10, H = 3.4;
+    var wallC = poor ? [0.72, 0.66, 0.55] : lux ? [0.86, 0.8, 0.7] : pick(R, OLDWALL), floorC = poor ? [0.5, 0.46, 0.4] : lux ? [0.88, 0.86, 0.82] : [0.66, 0.6, 0.52];
+    if (poor) k.light = 0.8;
+    k.room(-W / 2, 0, W / 2, D, H, { floor: floorC, fm: lux ? 'tile' : poor ? 'tile' : 'check', wall: wallC });
+    storefront(k, -W / 2, W / 2, 0, nt); exitDoor(k, 0, 'leave the building');
+    // feature wall with the building's name, like the old game's hotel lobby
+    var wood = poor ? [0.4, 0.32, 0.24] : [0.5, 0.35, 0.22], fx0 = -W / 2 + 1.7, fx1 = 0.9;
+    k.box(fx0, 0, D - 0.08, fx1, H - 0.25, D, wood, { m: 'wood' }); k.box(fx0 + 0.2, 1.95, D - 0.1, fx1 - 0.2, 2.85, D - 0.08, DARK);
+    k.sign(buildingSign(d), (fx0 + fx1) / 2, 2.4, D - 0.11, fx1 - fx0 - 0.5, 0.75, [0, 0, -1], { bg: '#141414', fg: lux ? '#d4af37' : '#efe4cc' });
+    // stairs up the west side + sign, the elevator on the back wall
+    for (var st = 0; st < 8; st++) k.box(-W / 2 + 0.2, st * 0.18, D - 3.4 + st * 0.3, -W / 2 + 1.4, (st + 1) * 0.18, D, poor ? [0.5, 0.48, 0.45] : [0.62, 0.5, 0.38], { solid: true, m: poor ? 'plain' : 'wood' });
+    k.sign('STAIRS', -W / 2 + 0.05, 2.6, D - 1.8, 0.9, 0.22, [1, 0, 0], { bg: '#0a3a12', fg: '#ffffff' });
+    var ex = W / 2 - 1.6; elevator(k, ex, D, 'take the elevator', function () { floorPick(d); }, 'elev'); k.sign('ELEVATOR', ex, 2.75, D - 0.06, 1.2, 0.22, [0, 0, -1], { bg: '#222', fg: '#eee' });
+    // brass mailboxes on the west wall
+    k.box(-W / 2, 0.85, 1.5, -W / 2 + 0.05, 2.0, 3.6, [0.35, 0.28, 0.2]);
+    for (var mb = 0; mb < 4; mb++) for (var mr = 0; mr < 7; mr++) { k.box(-W / 2 + 0.05, 0.92 + mb * 0.26, 1.58 + mr * 0.28, -W / 2 + 0.09, 1.14 + mb * 0.26, 1.82 + mr * 0.28, [0.78, 0.64, 0.36]); k.box(-W / 2 + 0.09, 1.08 + mb * 0.26, 1.66 + mr * 0.28, -W / 2 + 0.1, 1.1 + mb * 0.26, 1.74 + mr * 0.28, DARK); }
+    k.sign('MAIL', -W / 2 + 0.06, 2.2, 2.55, 0.7, 0.2, [1, 0, 0], { bg: '#3a2a18', fg: '#e8d29a' });
+    // notice board on the east wall
+    k.box(W / 2 - 0.05, 1.2, 1.4, W / 2, 2.1, 2.8, [0.62, 0.45, 0.28]);
+    k.sign('NOTICES\nRent is due on the 1st', W / 2 - 0.06, 1.65, 2.1, 1.2, 0.7, [-1, 0, 0], { bg: '#efe8d8', fg: '#333' });
+    // lights: pendants (bare bulbs in a rundown building)
+    for (var lz = 2.4; lz < D - 1; lz += 3.2) { if (poor) bareBulb(k, 0, lz, H); else pendant(k, 0, lz, H, 0.7); }
+    if (poor) {
+      k.sign('NO LOITERING', W / 2 - 0.06, 1.8, 4.6, 1.4, 0.3, [-1, 0, 0], { bg: '#fff', fg: '#b00' });
+      k.cyl(W / 2 - 0.5, 0.6, 0.22, 0, 0.75, [0.25, 0.3, 0.28], { n: 8, solid: true }); k.box(W / 2 - 0.65, 0, 0.9, W / 2 - 0.35, 0.2, 1.3, [0.12, 0.12, 0.12]);
+      k.box(-0.9, 0.003, 4.5, -0.2, 0.006, 5.0, [0.3, 0.27, 0.22]);
+    } else {
+      rug(k, 0.2, 3.4, W / 2 - 0.4, 6.2, [0.48, 0.2, 0.22]); // burgundy rug
+      armchair(k, 1.3, 4.8, 'e', [0.3, 0.35, 0.45]); armchair(k, W / 2 - 1.1, 4.8, 'w', [0.3, 0.35, 0.45]);
+      k.cyl((1.3 + W / 2 - 1.1) / 2, 4.8, 0.28, 0, 0.55, [0.45, 0.3, 0.2], { n: 10, solid: true });
+      k.plant(-1.8, 0.7, 1.1); k.plant(1.8, 0.7, 1.1); k.plant(W / 2 - 0.6, D - 0.6, 1.2);
+      wallArt(k, W / 2 - 0.01, 7.2, 'w', 1.0, 0.7, 1.7, R);
+      if (lux) { // concierge desk
+        var f = F(k, -1.0, D - 2.8, 's'); f.box(-1.1, 1.1, -0.35, 0.35, 0, 1.0, [0.35, 0.22, 0.14], { m: 'wood' }); f.box(-1.15, 1.15, -0.4, 0.45, 1.0, 1.05, [0.9, 0.88, 0.84]);
+        f.box(0.3, 0.7, -0.3, -0.28, 1.05, 1.35, DARK); f.box(0.33, 0.67, -0.28, -0.27, 1.08, 1.32, [0.3, 0.45, 0.7], { glow: true }); f.col(-1.1, 1.1, -0.35, 0.45, 0, 1.05);
+        k.person(-1.0, D - 2.0, [0.1, 0.1, 0.15]);
+      }
+    }
+  }
+  function hotelLobby9(k, d, R) {
+    var nt = night(), W = 14, D = 13, H = 5.5, L = 4.2, dz = D - 2.4, wood = [0.48, 0.32, 0.2], sofa = pick(R, [[0.3, 0.35, 0.45], [0.42, 0.2, 0.2], [0.3, 0.38, 0.3]]), gold = [0.85, 0.68, 0.3];
+    k.room(-W / 2, 0, W / 2, D, H, { floor: [0.84, 0.8, 0.72], fm: 'tile', wall: [0.86, 0.8, 0.68] });
+    storefront(k, -W / 2, W / 2, 0, nt); exitDoor(k, 0, 'leave the hotel');
+    // front desk (guests' side faces the entrance)
+    var f = F(k, 0, dz, 's');
+    f.box(-L / 2, L / 2, -0.45, 0.45, 0, 1.0, wood, { m: 'wood' }); f.box(-L / 2 - 0.05, L / 2 + 0.05, -0.45, 0.6, 1.0, 1.06, [0.9, 0.88, 0.84]);
+    f.box(-L / 2 + 0.05, L / 2 - 0.05, -0.75, -0.45, 0.72, 0.76, wood); f.box(-L / 2 + 0.1, L / 2 - 0.1, 0.45, 0.46, 0.08, 0.12, [1, 0.88, 0.6], { glow: true });
+    f.box(-L / 2 + 0.1, L / 2 - 0.1, 0.45, 0.47, 0.25, 0.85, [0.55, 0.14, 0.14]);
+    [-1, 1].forEach(function (q) { var u = q * L / 4; f.box(u - 0.25, u + 0.25, -0.62, -0.6, 0.8, 1.12, DARK); f.box(u - 0.22, u + 0.22, -0.6, -0.59, 0.83, 1.09, [0.3, 0.45, 0.7], { glow: true }); k.chair(-u, dz + 1.05, 's', DARK); });
+    f.col(-L / 2, L / 2, -0.45, 0.6, 0, 1.06);
+    k.cyl(-0.4, dz - 0.4, 0.06, 1.06, 1.12, gold, { n: 8 }); k.sign('RECEPTION', 0, 0.55, dz - 0.48, 2.4, 0.3, [0, 0, -1], { bg: '#3b0d0d', fg: '#f3d27a' });
+    k.person(0.6, dz + 0.8, [0.4, 0.1, 0.1]);
+    // wood feature wall with the hotel's name
+    k.box(-L / 2 - 0.6, 0, D - 0.08, L / 2 + 0.6, 3.5, D, sh(wood, 0.85), { m: 'wood' }); k.box(-L / 2 - 0.4, 2.0, D - 0.1, L / 2 + 0.4, 2.9, D - 0.08, DARK);
+    k.sign(String(d.name || 'HOTEL').toUpperCase(), 0, 2.45, D - 0.11, L + 0.6, 0.8, [0, 0, -1], { bg: '#141414', fg: '#d4af37' });
+    // elevators either side of the feature wall
+    [-5, 5].forEach(function (ex) { elevator(k, ex, D, 'take the elevator', function () { floorPick(d); }, 'elev' + ex); });
+    // seating group right of the entrance: facing sofas on a rug around a coffee table
+    var gx = 4.6, gz = 4.4; rug(k, gx - 1.8, gz - 2.2, gx + 1.8, gz + 2.2, sh(sofa, 0.8));
+    sofaF(k, gx, gz - 1.45, 'n', 2.1, sofa); sofaF(k, gx, gz + 1.45, 's', 2.1, sofa); coffeeTable(k, gx, gz, 1.1, 0.6, wood, R);
+    // armchairs and a round side table left of the entrance
+    var ax = -4.6; armchair(k, ax - 0.75, 3.4, 'e', sofa); armchair(k, ax + 0.75, 3.4, 'w', sofa); k.cyl(ax, 3.4, 0.28, 0, 0.55, wood, { n: 10, solid: true });
+    rug(k, ax - 1.6, 2.2, ax + 1.6, 4.6, [0.48, 0.2, 0.22]);
+    // plants by the entrance and in the corners, the luggage cart by the desk
+    k.plant(-2.0, 0.6, 1.2); k.plant(2.0, 0.6, 1.2); k.plant(W / 2 - 0.6, D - 0.6, 1.3); k.plant(-W / 2 + 0.6, D - 0.6, 1.3); k.plant(W / 2 - 0.6, 0.7, 1.1);
+    luggageCart(k, L / 2 + 1.4, dz - 0.4);
+    // pendant lights
+    for (var q = -1; q <= 1; q++) { pendant(k, q * 3.6, D / 2 - 0.6, H, 1.3); }
+    pendant(k, 0, dz - 1.6, H, 1.6);
+  }
+  var lobby88 = GEN.lobby;
+  GEN.lobby = function (k, d, R) {
+    if (d.kind === 'apartments') { aptLobby9(k, d, R); k.spawn = [0, 1.4]; return; }
+    if (d.kind === 'hotel') { hotelLobby9(k, d, R); k.spawn = [0, 1.4]; return; }
+    return lobby88(k, d, R);
+  };
+  // hallway details: carpet runner, baseboards, sconces, doormats, exit sign, extinguisher, ice machine in hotels
+  var hall88 = GEN.hall;
+  GEN.hall = function (k, d, R) {
+    hall88(k, d, R); if (d.kind === 'office') return;
+    var L = 26, W = 3, hotel = d.kind === 'hotel', poor = d.poor;
+    if (!poor) rug(k, -0.6, 1.3, 0.6, L - 0.5, hotel ? [0.5, 0.15, 0.15] : [0.42, 0.3, 0.26], hotel ? [0.8, 0.62, 0.3] : null);
+    var bb = poor ? [0.35, 0.3, 0.25] : [0.92, 0.9, 0.86];
+    k.box(-W / 2, 0, 0.2, -W / 2 + 0.02, 0.1, L, bb); k.box(W / 2 - 0.02, 0, 0.2, W / 2, 0.1, L, bb);
+    for (var i = 0; i < 4; i++) {
+      var z = 4 + i * 5.5, sz = z + 2.75;
+      if (sz < L - 1) [-1, 1].forEach(function (q) { var x = q * (W / 2 - 0.03); k.box(x - 0.05, 1.75, sz - 0.12, x + 0.05, 2.05, sz + 0.12, poor ? [0.85, 0.8, 0.6] : [1, 0.86, 0.62], { glow: true }); });
+      if (!hotel && R() < 0.6) k.box(-W / 2 + 0.1, 0.004, z - 0.4, -W / 2 + 0.6, 0.012, z + 0.4, pick(R, [[0.4, 0.3, 0.2], [0.3, 0.32, 0.38], [0.5, 0.2, 0.2]]), { m: 'carpet' });
+      if (!hotel && R() < 0.6) k.box(W / 2 - 0.6, 0.004, z - 0.4, W / 2 - 0.1, 0.012, z + 0.4, pick(R, [[0.4, 0.3, 0.2], [0.3, 0.32, 0.38], [0.5, 0.2, 0.2]]), { m: 'carpet' });
+    }
+    k.sign('EXIT', 0, 2.6, L - 0.06, 0.6, 0.2, [0, 0, -1], { bg: '#1a0000', fg: '#ff3030' });
+    k.cyl(W / 2 - 0.12, 1.4, 0.08, 0.55, 1.05, [0.75, 0.1, 0.1], { n: 8 }); k.box(W / 2 - 0.03, 0.5, 1.2, W / 2, 1.15, 1.6, [0.85, 0.85, 0.82]);
+    if (hotel) { k.box(-W / 2 + 0.02, 0, L - 1.0, -W / 2 + 0.77, 1.7, L - 0.3, [0.78, 0.8, 0.82], { solid: true }); k.sign('ICE', -W / 2 + 0.78, 1.45, L - 0.65, 0.5, 0.2, [1, 0, 0], { bg: '#1e4fa0', fg: '#fff' }); }
+    else k.sign(poor ? 'TRASH' : 'TRASH / RECYCLING', -W / 2 + 0.03, 2.3, L - 1.3, 1.0, 0.2, [1, 0, 0], { bg: '#333', fg: '#ddd' });
+  };
+  // the old game's apartment touches on top of the v8.9 layout: warm walls, a plant or trash bags by the door, moving boxes
+  var apt89 = GEN.apt;
+  GEN.apt = function (k, d, R) {
+    apt89(k, d, R); var W = d.lux ? 12.4 : 9.6, x0 = -4.4, R2 = rng(hstr('extra' + d.seed + d.unit));
+    if (d.poor) { k.box(x0 - 0.05 + 0.25, 0, 0.25, x0 + 0.75, 0.55, 0.75, [0.12, 0.12, 0.12]); k.box(x0 + 0.3, 0.55, 0.4, x0 + 0.55, 0.62, 0.6, [0.12, 0.12, 0.12]); }
+    else k.plant(x0 + 0.45, 0.5, 0.9);
+    if (R2() < 0.35) { k.box(2.0, 0, 0.15, 2.55, 0.42, 0.6, [0.72, 0.56, 0.36], { solid: true }); k.box(2.05, 0.42, 0.2, 2.5, 0.78, 0.55, [0.7, 0.55, 0.35]); k.box(2.05, 0.43, 0.36, 2.5, 0.44, 0.4, [0.8, 0.75, 0.6]); }
+  };
+
+  // ================= v9.0: wording on every home, apartment building and hotel outside =================
+  // The nearest residential buildings get an entrance on their street side: a door, a canopy and a lit sign
+  // ("412 LINDEN AVE / APARTMENTS", "PUBLIC HOUSING", "HOTEL", house number plaques). Built only near the player.
+  var WS = { on: IC.SIGNS !== false, map: new Map(), info: new Map(), last: null, lastT: 0, tex: new Map(), mats: new Map(), sp: null, shown: 0 };
+  function wsT(slop) { var L = N.LAYER; var t3 = slop && L && L.three ? L.three() : null; return t3 || N.T(); }
+  function wsEdge(b, i) {
+    var R = b.ring, n = R.length, a = R[i], c = R[(i + 1) % n], dx = c[0] - a[0], dz = c[1] - a[1], L = Math.hypot(dx, dz); if (L < 0.01) return null;
+    var mx = (a[0] + c[0]) / 2, mz = (a[1] + c[1]) / 2, nx = -dz / L, nz = dx / L; if (inPoly(mx + nx * 0.4, mz + nz * 0.4, R)) { nx = -nx; nz = -nz; }
+    return { i: i, L: L, mx: mx, mz: mz, nx: nx, nz: nz, ux: dx / L, uz: dz / L };
+  }
+  function wsInfo(b, bs) {
+    var R = b.ring, n = R.length, c = [];
+    if (n < 3 || !(b.h > 4)) return null;
+    for (var i = 0; i < n; i++) {
+      var e = wsEdge(b, i); if (!e || e.L < 4.5) continue;
+      if (b.shops && b.shops[i] && b.shops[i].length) continue; // painted shops on this wall: they carry their own signs
+      var px = e.mx + e.nx * 3, pz = e.mz + e.nz * 3, open = true;
+      for (var j = 0; j < bs.length && open; j++) if (bs[j] !== b && bs[j].ring && bs[j].ring.length > 2 && inPoly(px, pz, bs[j].ring)) open = false;
+      if (!open) continue;
+      c.push({ e: e, s: e.L + (b.src === 'district' && 'nesw'.indexOf(b.front) === i ? 1000 : 0) });
+    }
+    c.sort(function (p, q) { return q.s - p.s; });
+    for (var k = 0; k < c.length && k < 4; k++) {
+      var e2 = c[k].e, d; try { d = classify({ b: b, edge: e2.i, x: e2.mx, z: e2.mz }); } catch (er) { d = null; }
+      if (d && (d.kind === 'apartments' || d.kind === 'hotel' || d.kind === 'house' || d.kind === 'office')) return { e: e2, d: d };
+    }
+    return null;
+  }
+  function wsText(d) {
+    if (d.kind === 'house') { var m = String(d.name).match(/^(\d+)\s+(.*)$/); return m ? m[1] + '\n' + m[2].replace(/\bStreet\b/, 'St').toUpperCase() : String(d.name).toUpperCase(); }
+    if (d.kind === 'office') return String(d.name).toUpperCase() + '\nOFFICES';
+    return buildingSign(d);
+  }
+  function wsStyle(d) {
+    if (d.kind === 'hotel') return { bg: '#3b0d0d', fg: '#f3d27a', canopy: [0.45, 0.08, 0.08] };
+    if (d.kind === 'office') return { bg: '#0b1d3a', fg: '#ffffff', canopy: [0.15, 0.2, 0.3] };
+    if (d.kind === 'house') return { bg: '#f4f1e8', fg: '#1a1a1a' };
+    if (/housing|houses|gardens/i.test(d.name)) return { bg: '#1d3d6b', fg: '#ffffff', canopy: [0.2, 0.22, 0.25] };
+    if (d.lux) return { bg: '#111111', fg: '#d4af37', canopy: [0.1, 0.1, 0.1] };
+    if (d.poor) return { bg: '#1f3b2a', fg: '#f2f2f2', canopy: [0.18, 0.3, 0.2] };
+    return { bg: '#1c2a44', fg: '#f4efe2', canopy: [0.16, 0.28, 0.2] };
+  }
+  function wsTex(T, text, st, w, h) {
+    var key = text + '|' + st.bg + st.fg + '|' + w + 'x' + h + (T === N.T() ? 'e' : 's'), t = WS.tex.get(key); if (t) { t.n++; return t; }
+    t = { tex: signTexture(T, { text: text, w: w, h: h, o: { bg: st.bg, fg: st.fg, border: st.fg } }), n: 1, key: key }; WS.tex.set(key, t); return t;
+  }
+  function wsMat(T, key, o) { var k2 = key + (T === N.T() ? 'e' : 's'), m = WS.mats.get(k2); if (!m) { m = new T.MeshBasicMaterial(o); WS.mats.set(k2, m); } return m; }
+  function wsBuild(b, inf) {
+    var slop = b.src === 'slop', T = wsT(slop), e = inf.e, d = inf.d, st = wsStyle(d), nt = night(), y0 = b.base || 0;
+    var grp = new T.Group(); grp.name = 'RRNYC-homesign'; grp.position.set(e.mx + e.nx * 0.02, y0, e.mz + e.nz * 0.02); grp.rotation.y = Math.atan2(e.nx, e.nz);
+    var P = [], C = [], I2 = [];
+    function bx(x0, y0b, z0, x1, y1, z1, c) { // axis box in the sign's frame: x along the wall, z out from the wall
+      var v = [[x0, y0b, z0], [x1, y0b, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0b, z1], [x1, y0b, z1], [x1, y1, z1], [x0, y1, z1]], F2 = [[4, 5, 6, 7, 0.95], [1, 0, 3, 2, 0.6], [0, 4, 7, 3, 0.8], [5, 1, 2, 6, 0.8], [3, 7, 6, 2, 1], [0, 1, 5, 4, 0.55]];
+      F2.forEach(function (f) { var o = P.length / 3; for (var q = 0; q < 4; q++) { var p = v[f[q]]; P.push(p[0], p[1], p[2]); C.push(c[0] * f[4], c[1] * f[4], c[2] * f[4]); } I2.push(o, o + 1, o + 2, o, o + 2, o + 3); });
+    }
+    var glass = nt ? [0.95, 0.85, 0.55] : [0.35, 0.45, 0.5], frame = [0.12, 0.12, 0.13], lamp = nt ? [1, 0.92, 0.7] : [0.85, 0.82, 0.72];
+    var house = d.kind === 'house', signs = [];
+    if (house) { // a house number plaque and porch light beside the front door
+      var px0 = Math.min(1.6, e.L / 2 - 0.6); bx(px0 - 0.5, 1.75, 0, px0 + 0.5, 2.3, 0.05, [0.3, 0.25, 0.2]); signs.push({ text: wsText(d), x: px0, y: 2.025, z: 0.055, w: 0.92, h: 0.47 });
+      bx(-px0 - 0.12, 2.1, 0, -px0 + 0.12, 2.45, 0.18, lamp);
+    } else {
+      var hw = Math.min(1.5, e.L / 2 - 0.4), sw = Math.min(3.8, e.L - 1);
+      bx(-0.8, 0, 0, 0.8, 2.6, 0.1, frame); bx(-0.65, 0.05, 0.1, -0.02, 2.4, 0.12, glass); bx(0.02, 0.05, 0.1, 0.65, 2.4, 0.12, glass); bx(-0.08, 1.0, 0.12, -0.04, 1.4, 0.16, [0.8, 0.8, 0.82]); bx(0.04, 1.0, 0.12, 0.08, 1.4, 0.16, [0.8, 0.8, 0.82]);
+      bx(-1.1, 0, 0, 1.1, 0.12, 0.9, [0.55, 0.53, 0.5]); // step
+      bx(-hw, 2.75, 0, hw, 2.9, 1.5, st.canopy); bx(-hw, 2.5, 1.45, hw, 2.9, 1.52, st.canopy); bx(-hw, 2.5, 0, -hw + 0.05, 2.9, 1.5, st.canopy); bx(hw - 0.05, 2.5, 0, hw, 2.9, 1.5, st.canopy);
+      bx(-hw + 0.1, 2.73, 0.3, -hw + 0.4, 2.75, 0.6, lamp); bx(hw - 0.4, 2.73, 0.3, hw - 0.1, 2.75, 0.6, lamp);
+      bx(-0.95, 2.0, 0, -0.85, 2.3, 0.15, lamp); bx(0.85, 2.0, 0, 0.95, 2.3, 0.15, lamp);
+      var lbl = d.kind === 'hotel' ? 'HOTEL' : d.kind === 'office' ? 'OFFICES' : /housing|houses|gardens/i.test(d.name) ? 'HOUSING' : 'APARTMENTS';
+      signs.push({ text: lbl, x: 0, y: 2.7, z: 1.53, w: hw * 2 - 0.2, h: 0.36 });
+      bx(-sw / 2 - 0.06, 3.0, 0, sw / 2 + 0.06, 4.1, 0.08, [0.1, 0.1, 0.1]); signs.push({ text: wsText(d), x: 0, y: 3.55, z: 0.085, w: sw, h: 0.95 });
+    }
+    var geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(C, 3)); geo.setIndex(I2); geo.computeBoundingSphere();
+    grp.add(new T.Mesh(geo, wsMat(T, 'box', { vertexColors: true })));
+    var texs = [];
+    signs.forEach(function (sg) { var tt = wsTex(T, sg.text, st, sg.w, sg.h); texs.push(tt); var m = new T.Mesh(new T.PlaneGeometry(sg.w, sg.h), new T.MeshBasicMaterial({ map: tt.tex })); m.position.set(sg.x, sg.y, sg.z); grp.add(m); });
+    var parent = null;
+    if (slop) { var L = N.LAYER, sc = L && L._scene && L._scene(), Gi = L && L.Ginv && L.Ginv(); if (!sc || !Gi) return null;
+      if (!WS.sp || WS.sp.parent !== sc) { WS.sp = new T.Group(); WS.sp.name = 'RRNYC-homesigns'; WS.sp.matrixAutoUpdate = false; sc.add(WS.sp); }
+      WS.sp.matrix.copy(Gi); parent = WS.sp; }
+    else parent = N.scene();
+    if (!parent) return null; parent.add(grp);
+    return { grp: grp, texs: texs, parent: parent, geo: geo, d: d };
+  }
+  function wsDrop(id) {
+    var s2 = WS.map.get(id); if (!s2) return; WS.map.delete(id);
+    try { if (s2.grp.parent) s2.grp.parent.remove(s2.grp); s2.geo.dispose(); s2.grp.children.forEach(function (m) { if (m.material && m.material.map) { m.geometry.dispose(); m.material.dispose(); } });
+      s2.texs.forEach(function (t) { if (--t.n <= 0) { t.tex.dispose(); WS.tex.delete(t.key); } }); } catch (e) {}
+  }
+  I.wsUpdate = function (force) {
+    var pos = N.pos(); if (!pos) return;
+    var vis = !I.active && WS.on; WS.map.forEach(function (s2) { s2.grp.visible = vis; }); if (!vis) return;
+    var now = Date.now(); if (!force && WS.last && Math.hypot(pos.x - WS.last.x, pos.z - WS.last.z) < 6 && now - WS.lastT < 4000) return;
+    WS.last = { x: pos.x, z: pos.z }; WS.lastT = now;
+    var bs = nearbyBuildings(pos, IC.SIGN_RANGE || 75), keep = [], max = IC.SIGN_MAX || 16;
+    bs.forEach(function (b) {
+      var inf = WS.info.get(b.id); if (inf === undefined) { inf = wsInfo(b, bs); WS.info.set(b.id, inf); if (WS.info.size > 4000) WS.info.clear(); }
+      if (!inf) return; keep.push({ b: b, inf: inf, dd: Math.hypot(inf.e.mx - pos.x, inf.e.mz - pos.z) });
+    });
+    keep.sort(function (p, q) { return p.dd - q.dd; }); keep = keep.slice(0, max);
+    var want = new Set(keep.map(function (q) { return q.b.id; }));
+    Array.from(WS.map.keys()).forEach(function (id) { if (!want.has(id)) wsDrop(id); });
+    keep.forEach(function (q) { if (WS.map.has(q.b.id)) return; try { var s2 = wsBuild(q.b, q.inf); if (s2) WS.map.set(q.b.id, s2); } catch (e) { if (!WS._e) { WS._e = 1; N.say('[interiors] signs: ' + e.message); } } });
+    WS.shown = WS.map.size;
+  };
+  I.signs = function (v) {
+    if (v === 'off') { WS.on = false; I.wsUpdate(true); return 'Building signs are off.'; }
+    if (v === 'on') { WS.on = true; WS.last = null; I.wsUpdate(true); return 'Building signs are on.'; }
+    return 'Building signs: ' + (WS.on ? 'on' : 'off') + ', ' + WS.shown + ' shown near you. Use /nyc interiors signs on|off.';
+  };
+  I._ws = WS;
+  setInterval(function () { try { if (I.enabled) I.wsUpdate(false); } catch (e) { if (!WS._te) { WS._te = 1; N.say('[interiors] signs tick: ' + e.message); } } }, 700);
 
   // ---------------- /nyc interiors ----------------
   I.status = function () { var D = N.D; return 'Interiors: ' + (I.active ? 'inside ' + (I.shownName || '') : 'outside') + ', entered ' + I.entered + ' times, district buildings ' + (D && D.bmap ? D.bmap.size : 0) + ', houses ' + (D && D.stats ? D.stats.houses || 0 : 0); };
