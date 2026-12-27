@@ -1363,7 +1363,7 @@
       root = el('div'); root.id = 'rrc-chat';
       box = el('div', 'msgs');
       var bar = el('div', 'bar'); sug = el('div', 'sug');
-      inp = el('input'); inp.id = 'rrv-term-in'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.maxLength = 160; inp.placeholder = 'Say something, or type /help';
+      inp = el('input'); inp.id = 'rrv-term-in'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.maxLength = 160; inp.placeholder = 'Say something, /help · Tab: inventory';
       bar.appendChild(inp); root.appendChild(box); root.appendChild(bar); root.appendChild(sug);
       inp.addEventListener('keydown', function (e) {
         e.stopPropagation();
@@ -1371,16 +1371,17 @@
         else if (e.key === 'Escape') { e.preventDefault(); inp.value = ''; close(); }
         else if (e.key === 'ArrowUp') { if (hi > 0) inp.value = hist[--hi]; e.preventDefault(); suggest(); }
         else if (e.key === 'ArrowDown') { inp.value = hi < hist.length - 1 ? hist[++hi] : (hi = hist.length, ''); e.preventDefault(); suggest(); }
-        else if (e.key === 'Tab') { e.preventDefault(); var f = sug.querySelector('b'); if (f) { inp.value = f.textContent + ' '; suggest(); } }
+        else if (e.key === 'Tab' || (e.code === 'KeyI' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); var f = e.key === 'Tab' && inp.value.trim() ? sug.querySelector('b') : null; if (f) { inp.value = f.textContent + ' '; suggest(); } else { var keep = inp.value; close(); keptText = keep; setTimeout(function () { try { if (U.inv && U.inv.open) U.inv.open(); } catch (er) {} }, 0); } }
       });
       inp.addEventListener('keyup', function (e) { e.stopPropagation(); });
       inp.addEventListener('input', suggest);
       document.body.appendChild(root);
     }
+    var keptText = '';
     function open(prefill) {
       if (!root) build(); if (top && top !== 'term') return;
       top = 'term'; root.classList.add('on', 'live'); releasePointer();
-      inp.value = typeof prefill === 'string' ? prefill : ''; suggest();
+      inp.value = typeof prefill === 'string' ? prefill : (keptText || ''); keptText = ''; suggest();
       setTimeout(function () { inp.focus(); }, 0);
     }
     function close() {
@@ -1420,12 +1421,12 @@
     if (e.code === 'Escape') { eat(e); Pause.open(); }
     else if (e.code === 'KeyP') { eat(e); Phone.open(); }
     else if ((e.code === 'KeyT' && !inVehicle()) || e.code === 'Slash' || e.code === 'Backquote') { eat(e); Term.open(e.code === 'Slash' ? '/' : ''); }
-    else if ((e.code === 'AltLeft' || e.code === 'AltRight') && !e.repeat) { eat(e); Wheel.down(); }
+    else if ((e.code === 'AltLeft' || e.code === 'AltRight') && !e.repeat) { eat(e); if (window.__RR_GUNOUT && window.__RR_GUNOUT()) window.__RR_ALTAIM = true; else Wheel.down(); }
   }, true);
   window.addEventListener('keyup', function (e) {
-    if (e.code === 'AltLeft' || e.code === 'AltRight') { e.preventDefault(); Wheel.up(); }
+    if (e.code === 'AltLeft' || e.code === 'AltRight') { e.preventDefault(); if (window.__RR_ALTAIM) window.__RR_ALTAIM = false; else Wheel.up(); }
   }, true);
-  window.addEventListener('blur', function () { Wheel.up(); });
+  window.addEventListener('blur', function () { window.__RR_ALTAIM = false; Wheel.up(); });
   // First Esc while the mouse is locked is eaten by the browser; open the menu on unlock instead.
   document.addEventListener('pointerlockchange', function () {
     if (document.pointerLockElement || suppressUnlock || top || U._ui || performance.now() < unlockQuiet || !opt('unlockPause', true)) return;
@@ -2876,7 +2877,7 @@
 
         // ---------------- inventory window ----------------
         I.open = function (with_) {
-          if (veh() && !with_) { var v0 = veh(); with_ = { kind: 'veh', car: v0, title: 'Glovebox' }; }
+          if (veh() && !with_) { var v0 = veh(), vn = ''; try { vn = (v0.name || (v0.car && v0.car.name) || (v0.model && v0.model.name) || '') + ''; } catch (eN) {} with_ = { kind: 'veh', car: v0, title: 'Glovebox' + (vn && vn.length < 30 ? ' \u00b7 ' + vn : '') }; }
           other = with_ || { kind: 'ground' };
           if (!invBox) { invBox = el('div'); invBox.id = 'rr8-inv'; document.body.appendChild(invBox); invO = { name: 'inventory', close: I.close, key: function (e) { if (e.code === 'KeyI' || e.code === 'Tab') I.close(); } }; openUI(invO); }
           selSide = null; selIdx = -1; render();
@@ -3061,7 +3062,7 @@
         // keys: I inventory, Y taser
         window.addEventListener('keydown', function (e) {
           if (uiOpen || top != null || typing(e) || e.repeat) return;
-          if (e.code === 'KeyI' && !window.__RR_V73KEYS) { e.preventDefault(); e.stopImmediatePropagation(); I.open(); }
+          if (e.code === 'KeyI') { e.preventDefault(); e.stopImmediatePropagation(); I.open(); } // v9.6: I opens it too (Tab tap still works); in a vehicle the glovebox shows on the right
           else if (e.code === 'KeyY' && (I.taser.on || I.has('taser')) && !veh()) { e.preventDefault(); e.stopImmediatePropagation(); I.taser.toggle(); }
         }, true);
         I.tick = function () { I.tickDrops(); I.tickOwned(); I.taser.tick(); };
@@ -4253,6 +4254,7 @@
         if (c === 'jail') { print(Cop.jail.cmd(p)); return true; }
         if (c === 'gang' || c === 'gangs' || c === 'territory') { var g63 = Gangs.cmd(c === 'territory' ? ['gang', 'where'] : p); if (g63) print(g63); return true; }
         if (c === 'fp' || c === 'firstperson') { print(FPV.cmd(p)); return true; }
+        if (c === 'combat' || c === 'gore' || c === 'aim') { print(V96.cmd(c === 'combat' ? p : ['combat', c === 'gore' ? 'gore' : 'shoulder'].concat(p.slice(1)))); return true; }
         if (c === 'sun') { print(Sun.status()); return true; }
         if (c === 'gunstore' || c === 'ammunation') { if (!Dev.on()) { print('Walk up to an Ammu-Nation door and press E .'); return true; } Term.close(); Arms.openStore(p[1] === 'street' ? 'street' : 'legal'); return true; }
         if (c === 'weapons' || c === 'weapon' || c === 'npcs' || c === 'npc') { print(Arms.cmd(p)); return true; }
@@ -4532,7 +4534,7 @@
           var rd = rr.renderer, orig = rd.render; if (orig && orig.__rrFp) { wrapped = true; return; }
           var fn = function (scn, cam) {
             var r2 = R(), s = null;
-            if (r2 && cam === r2.camera && !active(r2)) window.__RR_FPAIM = null;
+            if (r2 && cam === r2.camera && !active(r2) && !window.__RR_SHOULDER) window.__RR_FPAIM = null;
             if (r2 && cam === r2.camera && active(r2)) { try { s = enter(r2, cam); } catch (e) { s = null; if (!F.err) { F.err = 1; log('first person: ' + e.message); } } }
             var pr = r2 && cam === r2.camera; if (pr) for (var k = 0; k < F.pre.length; k++) { try { F.pre[k](r2, !!s); } catch (e) {} }
             try { return orig.apply(this, arguments); }
@@ -4550,8 +4552,8 @@
           var autoFp = on && !veh() && gun && opt('rrFPAutoAim', true) !== false;
           AIM.assist = autoFp;
           if (AIM.manual && (veh() || !started())) AIM.manual = false;
-          AIM.held = !!(AIM.manual || autoFp);
-          if (!on) window.__RR_FPAIM = null;
+          AIM.held = !!(AIM.manual || autoFp || (window.__RR_ALTAIM && !veh()));
+          if (!on && !window.__RR_SHOULDER) window.__RR_FPAIM = null;
           ch.style.display = on ? 'block' : 'none'; ch.className = on && aiming && !veh() ? '' : 'dot';
           document.body.classList.toggle('rr-fpaim', on && aiming);
           aimTag.style.display = AIM.held && top == null ? 'block' : 'none'; aimTag.textContent = autoFp && !AIM.manual ? 'AUTO AIM' : 'AIM';
@@ -4572,6 +4574,323 @@
           return 'First person is ' + (F.on ? 'on' : 'off') + (window.__RR_AREA ? '' : ' (V switching needs the v6.0 installer)') + '\nfp on|off | fp pitch <degrees> | fp car on|off | fp autoaim on|off\nV cycles close, medium, far, first person. R locks the aim (or hold right click); click or Ctrl fires.';
         };
         return F;
+      })();
+
+      // ---------------- v9.6: shoulder camera, aim dot, Alt aim, run while aiming, muzzle flash, blood and gore, glass ----------------
+      var V96 = (function () {
+        var Z = { k: 0, last: 0, shots: -1, lastFlash: 0, hp: null, dmg: 0, shift: false, hits: {}, err: {} };
+        function X() { return window.__RR; }
+        function R() { var x = X(); return x && x.render; }
+        function T() { var x = X(); return x && x.THREE; }
+        function SC() { var r = R(); return r && r.scene; }
+        function sp() { var x = X(); return x && x.sim && x.sim.player; }
+        function world() { var x = X(); return x && x.sim && x.sim.world; }
+        function E(n, e) { if (!Z.err[n]) { Z.err[n] = 1; log('v9.6 ' + n + ': ' + (e && e.message)); } }
+        function gunInfo() {
+          var W0 = window.__RR_WEAPONS, inv = W0 && W0.inv; if (!inv) return null;
+          var sel = +inv.selected || 0, k = inv.weapon && inv.weapon.kind;
+          var gun = k === 'bullet' || k === 'shotgun' || (k == null && sel >= 22 && sel <= 34);
+          return gun ? { sel: sel, kind: k } : null;
+        }
+        function gunOut() { var p = sp(); return !!(gunInfo() && !veh() && started() && top == null && p && p.health > 0); }
+        window.__RR_GUNOUT = gunOut;
+        Z.css = [
+          '#rr96-dot{position:fixed;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.7),0 0 3px rgba(0,0,0,.6);z-index:9989;pointer-events:none;display:none;transition:transform .08s}',
+          '#rr96-dot.fire{transform:scale(1.6)}#rr96-dot.hit{background:#ff4a4a}',
+          'body.rr96-aim [class*="crosshair" i]:not(#rr96-dot):not(#rr10-ch),body.rr96-aim [id*="crosshair" i]:not(#rr96-dot):not(#rr10-ch){visibility:hidden!important}',
+          '#rr96-hurt{position:fixed;inset:0;pointer-events:none;z-index:9985;opacity:0;background:radial-gradient(ellipse 70% 65% at 50% 50%,rgba(120,0,0,0) 40%,rgba(120,0,0,.45) 75%,rgba(70,0,0,.85) 100%)}',
+          '#rr96-drops{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9986;opacity:0}'
+        ].join('\n');
+
+        // ---------- Alt aim + Shift run while aiming ----------
+        window.__RR_AIMRUN = opt('rrAimRun', true) !== false;
+        window.addEventListener('keydown', function (e) { if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') Z.shift = true; }, true);
+        window.addEventListener('keyup', function (e) { if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') Z.shift = false; }, true);
+        window.addEventListener('blur', function () { Z.shift = false; window.__RR_ALTAIM = false; });
+
+        // ---------- textures (drawn once) ----------
+        var TX = {};
+        function canvasTex(w, h, draw) { var T0 = T(), c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); draw(g, w, h); var t = new T0.CanvasTexture(c); if (T0.SRGBColorSpace) t.colorSpace = T0.SRGBColorSpace; return t; }
+        function rnd(a, b) { return a + Math.random() * (b - a); }
+        function bloodSplat(g, w, h, pool) {
+          var cx = w / 2, cy = h / 2;
+          function blob(x, y, r, a) { var gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(' + (95 + (a * 30 | 0)) + ',4,6,' + (0.95) + ')'); gr.addColorStop(0.7, 'rgba(70,2,4,0.92)'); gr.addColorStop(1, 'rgba(50,0,2,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+          if (pool) {
+            for (var i = 0; i < 14; i++) { var a = Math.random() * 6.28, d = rnd(0, w * 0.16); blob(cx + Math.cos(a) * d, cy + Math.sin(a) * d, rnd(w * 0.16, w * 0.3), Math.random()); }
+            var gl = g.createRadialGradient(cx - w * 0.08, cy - h * 0.08, 0, cx, cy, w * 0.3); gl.addColorStop(0, 'rgba(160,30,30,.35)'); gl.addColorStop(1, 'rgba(160,30,30,0)'); g.fillStyle = gl; g.fillRect(0, 0, w, h);
+            return;
+          }
+          blob(cx, cy, rnd(w * 0.12, w * 0.18), 1);
+          for (var j = 0; j < 9; j++) { var a2 = Math.random() * 6.28, d2 = rnd(w * 0.05, w * 0.2); blob(cx + Math.cos(a2) * d2, cy + Math.sin(a2) * d2, rnd(w * 0.04, w * 0.1), Math.random()); }
+          // streaks and droplets thrown outwards
+          for (var k = 0; k < 7; k++) { var a3 = Math.random() * 6.28, L = rnd(w * 0.18, w * 0.46); g.strokeStyle = 'rgba(80,2,4,.85)'; g.lineCap = 'round'; g.lineWidth = rnd(2, 6); g.beginPath(); g.moveTo(cx + Math.cos(a3) * w * 0.08, cy + Math.sin(a3) * w * 0.08); g.lineTo(cx + Math.cos(a3) * L, cy + Math.sin(a3) * L); g.stroke(); blob(cx + Math.cos(a3) * L, cy + Math.sin(a3) * L, rnd(3, 8), 0.5); }
+          for (var m = 0; m < 40; m++) { var a4 = Math.random() * 6.28, d4 = rnd(w * 0.12, w * 0.48); blob(cx + Math.cos(a4) * d4, cy + Math.sin(a4) * d4, rnd(1, 4), Math.random()); }
+        }
+        function textures() {
+          if (TX.ok) return true; var T0 = T(); if (!T0) return false;
+          TX.blood = []; for (var i = 0; i < 4; i++) TX.blood.push(canvasTex(256, 256, function (g, w, h) { bloodSplat(g, w, h, false); }));
+          TX.pool = canvasTex(256, 256, function (g, w, h) { bloodSplat(g, w, h, true); });
+          TX.crack = canvasTex(256, 256, function (g, w, h) {
+            var cx = w / 2, cy = h / 2; g.strokeStyle = 'rgba(235,245,255,.85)'; g.lineWidth = 1.4;
+            var gr = g.createRadialGradient(cx, cy, 0, cx, cy, 14); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, 14, 0, 7); g.fill();
+            var n = 11 + (Math.random() * 6 | 0), ends = [];
+            for (var i = 0; i < n; i++) { var a = i / n * 6.28 + rnd(-0.2, 0.2), x = cx, y = cy, L = rnd(60, 125), st = 6; g.beginPath(); g.moveTo(x, y); for (var s = 1; s <= st; s++) { var t = L * s / st, aa = a + rnd(-0.12, 0.12); x = cx + Math.cos(aa) * t; y = cy + Math.sin(aa) * t; g.lineTo(x, y); } g.stroke(); ends.push([a, L]); }
+            for (var r = 1; r <= 3; r++) { g.beginPath(); for (var j = 0; j <= n; j++) { var e = ends[j % n], rr = Math.min(e[1], 28 * r + rnd(-6, 6)), xx = cx + Math.cos(e[0]) * rr, yy = cy + Math.sin(e[0]) * rr; j ? g.lineTo(xx, yy) : g.moveTo(xx, yy); } g.globalAlpha = 0.6; g.stroke(); g.globalAlpha = 1; }
+          });
+          TX.flash = canvasTex(128, 128, function (g, w, h) {
+            var cx = w / 2, cy = h / 2; g.globalCompositeOperation = 'lighter';
+            for (var i = 0; i < 6; i++) { var a = i / 6 * 6.28 + rnd(-0.25, 0.25), L = rnd(w * 0.3, w * 0.48); g.save(); g.translate(cx, cy); g.rotate(a); var gr = g.createLinearGradient(0, 0, L, 0); gr.addColorStop(0, 'rgba(255,240,200,1)'); gr.addColorStop(0.4, 'rgba(255,170,60,.8)'); gr.addColorStop(1, 'rgba(255,90,10,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(0, -w * 0.05); g.lineTo(L, 0); g.lineTo(0, w * 0.05); g.fill(); g.restore(); }
+            var c = g.createRadialGradient(cx, cy, 0, cx, cy, w * 0.22); c.addColorStop(0, 'rgba(255,255,240,1)'); c.addColorStop(0.35, 'rgba(255,210,120,.95)'); c.addColorStop(1, 'rgba(255,120,20,0)'); g.fillStyle = c; g.beginPath(); g.arc(cx, cy, w * 0.22, 0, 7); g.fill();
+          });
+          TX.plume = canvasTex(128, 64, function (g, w, h) {
+            var gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,250,220,1)'); gr.addColorStop(0.3, 'rgba(255,190,80,.9)'); gr.addColorStop(1, 'rgba(255,80,0,0)'); g.fillStyle = gr; g.globalCompositeOperation = 'lighter';
+            g.beginPath(); g.moveTo(0, h * 0.35); g.quadraticCurveTo(w * 0.5, h * 0.05, w, h * 0.5); g.quadraticCurveTo(w * 0.5, h * 0.95, 0, h * 0.65); g.fill();
+          });
+          TX.smoke = canvasTex(64, 64, function (g, w, h) { var gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(200,200,200,.55)'); gr.addColorStop(1, 'rgba(200,200,200,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+          TX.ok = true; return true;
+        }
+
+        // ---------- shoulder camera + aim dot (third person, gun out) ----------
+        var V = null, saved = null, setAim = false, dot = null, shake = 0, lastPre = 0;
+        function vecs() { var T0 = T(); if (!V && T0) V = { d: new T0.Vector3(), r: new T0.Vector3(), h: new T0.Vector3(), w: new T0.Vector3(), o: new T0.Vector3(), up: new T0.Vector3(0, 1, 0), t: new T0.Vector3() }; return V; }
+        function head(rr) {
+          var p = sp(); if (!p) return null;
+          try { var nc = rr.nativeCharacter, h = nc && nc.headPosition && nc.headPosition(); if (h && isFinite(h.x) && isFinite(h.y)) return V.h.set(h.x, h.y, h.z); } catch (e) {}
+          return V.h.set(p.position.x, p.position.y + (p.crouched ? 1.05 : 1.58), p.position.z);
+        }
+        function clearAim() { if (setAim) { window.__RR_FPAIM = null; setAim = false; } window.__RR_SHOULDER = false; }
+        function pre(rr, fp) {
+          var now = performance.now(), dt = lastPre ? Math.min(0.1, (now - lastPre) / 1000) : 0.016; lastPre = now; saved = null;
+          var cam = rr.camera; if (!cam || !vecs()) return;
+          var g = !fp && opt('rrShoulder', true) !== false && gunOut() && !rr.firstPerson && !rr.scoped && !rr.fixedCamera;
+          var aiming = !!(rr.targetHeld || rr.aiming);
+          var tk = g ? (aiming ? 1 : 0.8) : 0; Z.k += (tk - Z.k) * Math.min(1, dt * 9);
+          if (Z.k < 0.02) { Z.k = tk ? Z.k : 0; clearAim(); if (shake > 0.001) { saved = { p: cam.position.clone() }; cam.position.x += (Math.random() - 0.5) * shake; cam.position.y += (Math.random() - 0.5) * shake; cam.updateMatrixWorld(true); shake *= Math.pow(0.02, dt); } return; }
+          var H = head(rr); if (!H) return;
+          var D = cam.getWorldDirection(V.d), Rt = V.r.crossVectors(D, V.up); if (Rt.lengthSq() < 1e-6) Rt.set(1, 0, 0); Rt.normalize();
+          var back = aiming ? 1.2 : 1.85, side = aiming ? 0.52 : 0.6, upv = aiming ? 0.08 : 0.16;
+          var W = V.w.copy(H).addScaledVector(D, -back).addScaledVector(Rt, side); W.y += upv;
+          // keep the camera out of walls
+          try {
+            var w = world(); if (w && w.castRay) {
+              var o = V.o.copy(H).addScaledVector(Rt, 0.15), dir = V.t.copy(W).sub(o), len = dir.length(); dir.multiplyScalar(1 / Math.max(1e-4, len));
+              var hit = w.castRay({ origin: { x: o.x, y: o.y, z: o.z }, dir: { x: dir.x, y: dir.y, z: dir.z } }, len, true, 6);
+              var toi = hit ? (hit.timeOfImpact != null ? hit.timeOfImpact : hit.toi) : null; if (toi != null && toi < len) W.copy(o).addScaledVector(dir, Math.max(0.15, toi - 0.22));
+            }
+          } catch (e) {}
+          saved = { p: cam.position.clone() };
+          cam.position.lerp(W, Math.min(1, Z.k));
+          if (shake > 0.001) { cam.position.x += (Math.random() - 0.5) * shake; cam.position.y += (Math.random() - 0.5) * shake; shake *= Math.pow(0.02, dt); }
+          cam.updateMatrixWorld(true);
+          if (g && Z.k > 0.5) { // shots go exactly where the dot is
+            var along = Math.max(0.4, V.t.copy(H).sub(cam.position).dot(D)), O = V.o.copy(cam.position).addScaledVector(D, along);
+            window.__RR_FPAIM = { x: D.x, y: D.y, z: D.z, ox: O.x, oy: O.y, oz: O.z }; setAim = true; window.__RR_SHOULDER = true;
+          } else clearAim();
+        }
+        function post(rr) { if (!saved) return; var cam = rr.camera; cam.position.copy(saved.p); cam.updateMatrixWorld(true); saved = null; }
+
+        // ---------- muzzle flash ----------
+        var MF = null;
+        function mfBuild() {
+          var T0 = T(), sc = SC(); if (MF || !T0 || !sc || !textures()) return MF;
+          var add = T0.AdditiveBlending;
+          function spr(tex, op) { var m = new T0.SpriteMaterial({ map: tex, blending: add, transparent: true, depthWrite: false, opacity: op == null ? 1 : op, toneMapped: false }); var s = new T0.Sprite(m); s.visible = false; s.frustumCulled = false; s.renderOrder = 999; sc.add(s); return s; }
+          MF = { star: spr(TX.flash), plume: spr(TX.plume), smoke: [], light: null, t: -1 };
+          MF.plume.material.rotation = 0;
+          for (var i = 0; i < 10; i++) { var m = new T0.SpriteMaterial({ map: TX.smoke, transparent: true, depthWrite: false, opacity: 0 }); var s = new T0.Sprite(m); s.visible = false; s.frustumCulled = false; sc.add(s); MF.smoke.push({ s: s, t: 9, v: new T0.Vector3() }); }
+          try { MF.light = new T0.PointLight(0xffa040, 0, 9, 2); MF.light.castShadow = false; sc.add(MF.light); } catch (e) { MF.light = null; }
+          return MF;
+        }
+        window.__RR_MUZZLE = function (self, t) {
+          if (opt('rrMuzzle', true) === false) return;
+          var inv = self && self.weapons && self.weapons.inventory, sh = inv && inv.shots, now = performance.now();
+          if (sh != null) { if (sh === Z.shots) return; Z.shots = sh; } else if (now - Z.lastFlash < 85) { Z.lastFlash = now; return; }
+          Z.lastFlash = now;
+          if (!mfBuild()) return; var p = null; try { p = self.muzzle && self.muzzle(); } catch (e) {}
+          if (!p) return; var rr = R(), cam = rr && rr.camera; if (!cam) return;
+          var d = cam.getWorldDirection(vecs().t.clone()); if (window.__RR_FPAIM) d.set(window.__RR_FPAIM.x, window.__RR_FPAIM.y, window.__RR_FPAIM.z);
+          var big = inv && inv.weapon && inv.weapon.kind === 'shotgun' ? 1.5 : 1;
+          MF.pos = p.clone(); MF.dir = d; MF.t = 0; MF.big = big;
+          MF.star.position.copy(p).addScaledVector(d, 0.04); MF.star.material.rotation = Math.random() * 6.28; var s = rnd(0.28, 0.42) * big; MF.star.scale.set(s, s, 1); MF.star.visible = true; MF.star.material.opacity = 1;
+          MF.plume.position.copy(p).addScaledVector(d, 0.16 * big); var ps = rnd(0.32, 0.46) * big; MF.plume.scale.set(ps, ps * 0.45, 1); MF.plume.visible = true; MF.plume.material.opacity = 0.9;
+          // the plume faces along the barrel on screen
+          try { var a = p.clone().project(cam), b = p.clone().addScaledVector(d, 1).project(cam); MF.plume.material.rotation = Math.atan2(b.y - a.y, (b.x - a.x) * (innerWidth / innerHeight)); } catch (e) {}
+          if (MF.light) { MF.light.position.copy(p).addScaledVector(d, 0.2); MF.light.intensity = 60 * big; }
+          var n = 0; for (var i = 0; i < MF.smoke.length && n < 2; i++) { var q = MF.smoke[i]; if (q.t < 1.4) continue; q.t = 0; q.s.position.copy(p).addScaledVector(d, 0.1 + n * 0.08); q.v.copy(d).multiplyScalar(rnd(0.3, 0.7)); q.v.y += rnd(0.25, 0.45); q.s.visible = true; n++; }
+          if (dot) { dot.classList.add('fire'); clearTimeout(Z.dt); Z.dt = setTimeout(function () { dot && dot.classList.remove('fire'); }, 70); }
+          shake = Math.max(shake, 0.012 * big);
+        };
+        function mfFrame(dt) {
+          if (!MF) return;
+          if (MF.t >= 0) { MF.t += dt; var k = MF.t / 0.05; if (k >= 1) { MF.star.visible = MF.plume.visible = false; if (MF.light) MF.light.intensity = 0; MF.t = -1; } else { MF.star.material.opacity = 1 - k * 0.6; MF.plume.material.opacity = 0.9 * (1 - k); if (MF.light) MF.light.intensity = 60 * MF.big * (1 - k); } }
+          for (var i = 0; i < MF.smoke.length; i++) { var q = MF.smoke[i]; if (q.t > 1.4) continue; q.t += dt; if (q.t > 1.4) { q.s.visible = false; continue; } q.s.position.addScaledVector(q.v, dt); q.v.multiplyScalar(Math.pow(0.4, dt)); var s = 0.12 + q.t * 0.55; q.s.scale.set(s, s, 1); q.s.material.opacity = 0.28 * (1 - q.t / 1.4); }
+        }
+
+        // ---------- decals (blood, pools, cracks) ----------
+        var DEC = [];
+        function decal(tex, pos, nrm, size, kind, opts) {
+          var T0 = T(), sc = SC(); if (!T0 || !sc) return null;
+          var max = +opt('rrGoreDecals', 90) || 90;
+          while (DEC.length >= max) { var o = DEC.shift(); try { sc.remove(o.m); o.m.material.dispose(); } catch (e) {} }
+          var mat = kind === 'crack' ? new T0.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.9, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
+            : new T0.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 0.25, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, color: 0xffffff });
+          if (!Z.geo) Z.geo = new T0.PlaneGeometry(1, 1);
+          var m = new T0.Mesh(Z.geo, mat); m.position.set(pos.x + nrm.x * 0.012, pos.y + nrm.y * 0.012, pos.z + nrm.z * 0.012);
+          var tg = new T0.Vector3(m.position.x + nrm.x, m.position.y + nrm.y, m.position.z + nrm.z); m.lookAt(tg); m.rotateZ(Math.random() * 6.28);
+          m.scale.set(size, size * rnd(0.8, 1.2), 1); m.renderOrder = 2; m.frustumCulled = true; m.castShadow = m.receiveShadow = false; sc.add(m);
+          var d = { m: m, born: performance.now(), kind: kind, size: size, grow: opts && opts.grow, key: opts && opts.key };
+          DEC.push(d); return d;
+        }
+        function decFrame() {
+          var now = performance.now(), life = (+opt('rrGoreSeconds', 180) || 180) * 1000, sc = SC();
+          for (var i = DEC.length - 1; i >= 0; i--) {
+            var d = DEC[i], age = now - d.born;
+            if (d.grow) { var k = Math.min(1, age / d.grow.ms); var s = d.grow.from + (d.size - d.grow.from) * (1 - Math.pow(1 - k, 2)); d.m.scale.set(s, s, 1); }
+            if (age > life) { var f = 1 - (age - life) / 4000; if (f <= 0) { try { sc && sc.remove(d.m); d.m.material.dispose(); } catch (e) {} DEC.splice(i, 1); continue; } d.m.material.opacity = f; }
+          }
+        }
+        function ray(o, dir, len, normal) {
+          var w = world(); if (!w) return null;
+          try {
+            var r = { origin: { x: o.x, y: o.y, z: o.z }, dir: { x: dir.x, y: dir.y, z: dir.z } };
+            if (normal && w.castRayAndGetNormal) { var h = w.castRayAndGetNormal(r, len, true, 6); if (!h) return null; var t = h.timeOfImpact != null ? h.timeOfImpact : h.toi; return { t: t, n: h.normal ? { x: h.normal.x, y: h.normal.y, z: h.normal.z } : { x: -dir.x, y: -dir.y, z: -dir.z } }; }
+            var h2 = w.castRay(r, len, true, 6); if (!h2) return null; return { t: h2.timeOfImpact != null ? h2.timeOfImpact : h2.toi, n: { x: 0, y: 1, z: 0 } };
+          } catch (e) { return null; }
+        }
+        function shotDir(p) { var rr = R(), cam = rr && rr.camera; if (!cam) return { x: 0, y: 0, z: -1 }; var x = p.x - cam.position.x, y = p.y - cam.position.y, z = p.z - cam.position.z, l = Math.hypot(x, y, z) || 1; return { x: x / l, y: y / l, z: z / l }; }
+
+        // ---------- blood and gore ----------
+        window.__RR_HIT = function (e, t, fxs) {
+          if (!e || !e.ped || opt('rrGore', true) === false || !textures()) return;
+          var p = e.point, n = e.normal || { x: 0, y: 1, z: 0 }; if (!p) return;
+          var dir = shotDir(p), headShot = !!e.ped.head, dead = !!e.ped.dead, lvl = +opt('rrGoreLevel', 2) || 2; // 1 normal, 2 graphic, 3 extreme
+          var light = e.ped.light != null ? e.ped.light : 1;
+          try { // a thicker spray from the wound and an exit spray behind it
+            fxs.blood([p.x, -p.z, p.y], [n.x, -n.z, n.y], (headShot ? 30 : 14) * lvl, light);
+            var ex = { x: p.x + dir.x * 0.25, y: p.y + dir.y * 0.25, z: p.z + dir.z * 0.25 };
+            fxs.blood([ex.x, -ex.z, ex.y], [dir.x, -dir.z, dir.y], (headShot ? 36 : 12) * lvl, light);
+          } catch (er) { E('blood spray', er); }
+          // splatter on the wall or car behind
+          var h = ray({ x: p.x + dir.x * 0.35, y: p.y + dir.y * 0.35, z: p.z + dir.z * 0.35 }, dir, headShot ? 4.5 : 3.2, true);
+          if (h && h.t != null) decal(TX.blood[(Math.random() * 4) | 0], { x: p.x + dir.x * (0.35 + h.t), y: p.y + dir.y * (0.35 + h.t), z: p.z + dir.z * (0.35 + h.t) }, h.n, rnd(0.45, 0.8) * (headShot ? 1.5 : 1) * (lvl > 2 ? 1.3 : 1), 'blood');
+          // drips on the ground under the wound
+          var g = ray({ x: p.x + dir.x * 0.3, y: p.y + 0.1, z: p.z + dir.z * 0.3 }, { x: 0, y: -1, z: 0 }, 3, false);
+          if (g && g.t != null) {
+            var gp = { x: p.x + dir.x * 0.3, y: p.y + 0.1 - g.t, z: p.z + dir.z * 0.3 };
+            decal(TX.blood[(Math.random() * 4) | 0], gp, { x: 0, y: 1, z: 0 }, rnd(0.35, 0.65) * (headShot ? 1.3 : 1), 'blood');
+            if (dead) { // a pool spreads under the body
+              var key = Math.round(gp.x) + ',' + Math.round(gp.z), has = DEC.some(function (d) { return d.key === key && d.kind === 'pool'; });
+              if (!has) decal(TX.pool, { x: p.x - dir.x * 0.2, y: gp.y + 0.004, z: p.z - dir.z * 0.2 }, { x: 0, y: 1, z: 0 }, rnd(1.4, 2.1) * (lvl > 2 ? 1.25 : 1), 'pool', { key: key, grow: { from: 0.25, ms: 26000 } });
+            }
+          }
+        };
+
+        // ---------- glass: cracks, shards, shattering (shop windows and car windows) ----------
+        var SH = [];
+        function shardMat() { var T0 = T(); if (!Z.smat) Z.smat = new T0.MeshStandardMaterial({ color: 0xcfe6f0, transparent: true, opacity: 0.55, roughness: 0.05, metalness: 0.35, side: T0.DoubleSide, depthWrite: false }); return Z.smat; }
+        function shards(p, n, dir, count, floorY) {
+          var T0 = T(), sc = SC(); if (!T0 || !sc) return;
+          if (!Z.sgeo) { Z.sgeo = new T0.BufferGeometry(); Z.sgeo.setAttribute('position', new T0.Float32BufferAttribute([-0.5, -0.4, 0, 0.55, -0.3, 0, 0.05, 0.6, 0], 3)); Z.sgeo.computeVertexNormals(); }
+          for (var i = 0; i < count; i++) {
+            if (SH.length >= 240) { var o = SH.shift(); sc.remove(o.m); }
+            var m = new T0.Mesh(Z.sgeo, shardMat()); var s = rnd(0.02, 0.09); m.scale.set(s, s * rnd(0.6, 1.4), 1);
+            m.position.set(p.x + rnd(-0.08, 0.08), p.y + rnd(-0.08, 0.08), p.z + rnd(-0.08, 0.08)); m.rotation.set(rnd(0, 6.28), rnd(0, 6.28), rnd(0, 6.28)); m.frustumCulled = false; sc.add(m);
+            var sp0 = rnd(0.6, 3.2), v = new T0.Vector3(dir.x * sp0 + n.x * rnd(-0.6, 1.2) + rnd(-0.7, 0.7), dir.y * sp0 + rnd(0, 1.6), dir.z * sp0 + n.z * rnd(-0.6, 1.2) + rnd(-0.7, 0.7));
+            SH.push({ m: m, v: v, w: new T0.Vector3(rnd(-12, 12), rnd(-12, 12), rnd(-12, 12)), t: 0, fy: floorY, rest: false });
+          }
+        }
+        function shFrame(dt) {
+          var sc = SC();
+          for (var i = SH.length - 1; i >= 0; i--) {
+            var s = SH[i]; s.t += dt;
+            if (s.t > 9) { sc && sc.remove(s.m); SH.splice(i, 1); continue; }
+            if (!s.rest) {
+              s.v.y -= 9.8 * dt; s.m.position.addScaledVector(s.v, dt); s.m.rotation.x += s.w.x * dt; s.m.rotation.y += s.w.y * dt; s.m.rotation.z += s.w.z * dt;
+              if (s.fy != null && s.m.position.y < s.fy + 0.01) { s.m.position.y = s.fy + 0.01; if (Math.abs(s.v.y) < 0.8) { s.rest = true; s.m.rotation.x = -Math.PI / 2 + rnd(-0.1, 0.1); } else { s.v.y *= -0.25; s.v.x *= 0.5; s.v.z *= 0.5; s.w.multiplyScalar(0.4); } }
+            }
+          }
+        }
+        function carPos(c) { try { var b = (c.car && c.car.body) || c.body; var t = b && b.translation && b.translation(); return t || null; } catch (e) { return null; } }
+        window.__RR_HIT2 = function (e, t, glass, fxName) {
+          if (!e || e.ped || opt('rrGlass', true) === false || !textures()) return;
+          var p = e.point, n = e.normal || { x: 0, y: 1, z: 0 }; if (!p) return;
+          var isGlass = !!glass, key;
+          if (!isGlass && e.vehicle) { // a car: the windows are the upper part of the body
+            var cp = carPos(e.vehicle); if (cp && p.y > cp.y + 0.38) isGlass = true;
+            key = 'v' + (e.vehicle.id != null ? e.vehicle.id : (e.collider || 0)) + ':' + Math.round(p.x * 1.5) + ',' + Math.round(p.y * 2) + ',' + Math.round(p.z * 1.5);
+          }
+          if (!isGlass) return;
+          key = key || ('g' + Math.round(p.x / 1.2) + ',' + Math.round(p.y / 1.2) + ',' + Math.round(p.z / 1.2));
+          var dir = shotDir(p), g = ray({ x: p.x, y: p.y + 0.05, z: p.z }, { x: 0, y: -1, z: 0 }, 6, false), fy = g && g.t != null ? p.y + 0.05 - g.t : p.y - 1.2;
+          var hk = Z.hits[key] = (Z.hits[key] || 0) + 1;
+          if (hk >= (e.vehicle ? 3 : 4)) { // it gives way: a burst of glass, the cracks fall out with it
+            Z.hits[key] = 0; shards(p, n, dir, e.vehicle ? 40 : 70, fy);
+            for (var i = DEC.length - 1; i >= 0; i--) if (DEC[i].key === key) { try { SC().remove(DEC[i].m); DEC[i].m.material.dispose(); } catch (er) {} DEC.splice(i, 1); }
+            return;
+          }
+          decal(TX.crack, p, n, rnd(0.22, 0.42) * (hk > 1 ? 1.4 : 1), 'crack', { key: key });
+          shards(p, n, dir, 8 + (Math.random() * 8 | 0), fy);
+        };
+
+        // ---------- pain: hurt flash, blood on screen, heartbeat at low health ----------
+        var hurt = null, drops = null, dctx = null;
+        function painFrame(dt) {
+          var p = sp(); if (!p || !hurt) return;
+          var h = p.health; if (Z.hp != null && h < Z.hp - 0.5 && opt('rrPainFx', true) !== false) { var dmg = Z.hp - h; Z.dmg = Math.min(1, Z.dmg + dmg / 35); shake = Math.max(shake, Math.min(0.08, dmg / 400)); if (dmg > 6) splatScreen(Math.min(1, dmg / 40)); }
+          Z.hp = h;
+          Z.dmg = Math.max(0, Z.dmg - dt * 0.6);
+          var low = h > 0 && h < 30 ? (0.25 + 0.2 * Math.sin(performance.now() / 160)) * (1 - h / 30) : 0;
+          hurt.style.opacity = Math.min(1, Z.dmg + low).toFixed(3);
+          var dop = +drops.style.opacity || 0; if (dop > 0) drops.style.opacity = Math.max(0, dop - dt * 0.18).toFixed(3);
+        }
+        function splatScreen(k) {
+          if (!dctx) return; var w = drops.width = innerWidth, hh = drops.height = innerHeight;
+          dctx.clearRect(0, 0, w, hh);
+          for (var i = 0; i < 4 + k * 10; i++) {
+            var edge = Math.random() < 0.5, x = edge ? (Math.random() < 0.5 ? rnd(0, w * 0.18) : rnd(w * 0.82, w)) : rnd(0, w), y = edge ? rnd(0, hh) : (Math.random() < 0.5 ? rnd(0, hh * 0.18) : rnd(hh * 0.82, hh)), r = rnd(12, 50) * (0.6 + k);
+            var gr = dctx.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(120,0,0,.85)'); gr.addColorStop(0.8, 'rgba(90,0,0,.6)'); gr.addColorStop(1, 'rgba(60,0,0,0)'); dctx.fillStyle = gr; dctx.beginPath(); dctx.arc(x, y, r, 0, 7); dctx.fill();
+            dctx.fillStyle = 'rgba(90,0,0,.55)'; dctx.fillRect(x - 1.5, y, 3, rnd(20, 90) * k);
+          }
+          drops.style.opacity = Math.min(0.9, 0.45 + k * 0.5).toFixed(2);
+        }
+
+        // ---------- frame loop ----------
+        var lastF = 0;
+        function frame(t) {
+          requestAnimationFrame(frame); var dt = lastF ? Math.min(0.1, (t - lastF) / 1000) : 0; lastF = t; if (!dt) return;
+          try { mfFrame(dt); } catch (e) { E('muzzle', e); }
+          try { decFrame(); } catch (e) { E('decals', e); }
+          try { shFrame(dt); } catch (e) { E('glass', e); }
+          try { painFrame(dt); } catch (e) { E('pain', e); }
+        }
+        Z.tick = function () {
+          if (!dot) { dot = el('div'); dot.id = 'rr96-dot'; document.body.appendChild(dot); hurt = el('div'); hurt.id = 'rr96-hurt'; document.body.appendChild(hurt); drops = document.createElement('canvas'); drops.id = 'rr96-drops'; document.body.appendChild(drops); dctx = drops.getContext('2d'); }
+          var rr = R(), g = gunOut(), fpOn = !!(FPV.active && FPV.active()), show = g && !fpOn && opt('rrShoulder', true) !== false && rr && !rr.firstPerson && !rr.scoped;
+          dot.style.display = show ? 'block' : 'none';
+          document.body.classList.toggle('rr96-aim', !!show);
+          if (window.__RR_ALTAIM && !g) window.__RR_ALTAIM = false;
+          var aiming = !!(rr && (rr.targetHeld || rr.aiming));
+          window.__RR_AIMRUNK = window.__RR_AIMRUN && aiming ? (Z.shift ? 1.9 : 1.12) : 1;
+        };
+        Z.start = function () {
+          css('rr96-css', Z.css);
+          if (FPV && FPV.pre && FPV.post) { FPV.pre.push(function (r2, fp) { try { pre(r2, fp); } catch (e) { E('shoulder', e); } }); FPV.post.push(function (r2) { try { post(r2); } catch (e) {} }); }
+          requestAnimationFrame(frame);
+          setInterval(function () { try { Z.tick(); } catch (e) { E('tick', e); } }, 100);
+        };
+        Z.cmd = function (p) {
+          var a = p[1], b = p[2], on = b !== 'off';
+          if (a === 'shoulder') { store.rrShoulder = on; save(); return 'Shoulder camera with a gun out ' + (on ? 'on' : 'off') + '.'; }
+          if (a === 'run') { store.rrAimRun = on; window.__RR_AIMRUN = on; save(); return 'Moving and running while aiming ' + (on ? 'on' : 'off') + '.'; }
+          if (a === 'muzzle') { store.rrMuzzle = on; save(); return 'Realistic muzzle flash ' + (on ? 'on' : 'off') + '.'; }
+          if (a === 'gore') { if (b === '1' || b === '2' || b === '3') { store.rrGoreLevel = +b; store.rrGore = true; } else store.rrGore = on; save(); return 'Blood and gore ' + (store.rrGore === false ? 'off' : 'level ' + (store.rrGoreLevel || 2) + ' (1 normal, 2 graphic, 3 extreme)') + '.'; }
+          if (a === 'glass') { store.rrGlass = on; save(); return 'Glass cracks and shards ' + (on ? 'on' : 'off') + '.'; }
+          if (a === 'pain') { store.rrPainFx = on; save(); return 'Pain effects (red flash, blood on screen, heartbeat) ' + (on ? 'on' : 'off') + '.'; }
+          if (a === 'clean') { var sc = SC(); DEC.splice(0).forEach(function (d) { try { sc.remove(d.m); d.m.material.dispose(); } catch (e) {} }); SH.splice(0).forEach(function (s) { try { sc.remove(s.m); } catch (e) {} }); return 'Blood, cracks and glass cleaned up.'; }
+          return 'Combat: shoulder camera ' + (opt('rrShoulder', true) !== false ? 'on' : 'off') + ', run while aiming ' + (window.__RR_AIMRUN ? 'on' : 'off') + ', muzzle flash ' + (opt('rrMuzzle', true) !== false ? 'on' : 'off') + ', gore ' + (opt('rrGore', true) === false ? 'off' : 'level ' + opt('rrGoreLevel', 2)) + ', glass ' + (opt('rrGlass', true) !== false ? 'on' : 'off') + ', ' + DEC.length + ' blood/crack marks, ' + SH.length + ' shards.' +
+            '\n/combat shoulder|run|muzzle|glass|pain on|off | /combat gore 1|2|3|off | /combat clean. Hold Alt (or right click) with a gun out to aim, Shift while aiming to run.';
+        };
+        return Z;
       })();
 
       // ---------------- v6.1: sun rays, glare and vignette (Realism Roleplay sun / moon design) ----------------
@@ -5382,7 +5701,7 @@
 
       W6.help = '\nv6.3: gang (gang menu, also the Gang app on the phone) | gang where | gang status | gang notify on|off | gang hq here <factionId> | gang admin (dev) | territories from custom/gangs.json\nv6.2: L flashlight / weapon light | gunstore [street] (dev) | weapons (custom/weapons.json status) | weapons removemods | npcs near (custom/npcs.json) | Drug Dealer job: Menu > Jobs\nV: camera views incl. first person (fp on|off|pitch <deg>|car on|off|autoaim on|off) | first person aims by itself with a gun out; left click fires | Delete: drop the weapon you hold\ncoords on|off|copy (F9) | marker list|here (markers: custom/markers.json) | spawnpoint | here (spawn: custom/spawn.json) | playermodel (custom/player.json) | sun | gfx | traffic side | hud stock|custom | config reload | jail (book at the station desk, cells)\ncad (F6) | pullover (G in a patrol car) | E near a person: police menu or talk | cop | garages custom|stock | npctalk on|off\nwork | work join <police|sheriff|construction|burgershot|pizza|clothes|drugdealer> | work quit | work status\ndrift on|off | suspension on|off | lighting off|natural|vivid|cinematic\nshop (mechanic, opens when you drive into a mod shop or Pay n Spray) | dealer (LIBERTY dealership, E)';
       W6.start = function () {
-        styles(); css('rr7-css', Cop.css); css('rr8-css', Inv.css); css('rr9-css', Extra.css); css('rr10-css', FPV.css); css('rr62-css', Arms.css); try { Arms.start(); } catch (e62) { log('arms start: ' + e62.message); } css('rr63-css', Gangs.css); try { Gangs.start(); } catch (e63) { log('gangs start: ' + e63.message); } GameCfg.load(); Drive.start(); Grade.start(); Sun.start();
+        styles(); css('rr7-css', Cop.css); css('rr8-css', Inv.css); css('rr9-css', Extra.css); css('rr10-css', FPV.css); css('rr62-css', Arms.css); try { Arms.start(); } catch (e62) { log('arms start: ' + e62.message); } css('rr63-css', Gangs.css); try { Gangs.start(); } catch (e63) { log('gangs start: ' + e63.message); } GameCfg.load(); Drive.start(); Grade.start(); Sun.start(); try { V96.start(); } catch (e96) { log('v9.6 start: ' + e96.message); }
         setInterval(function () { try { if (ready()) Gangs.tick(); } catch (e63) { if (!W6.gerr) { W6.gerr = 1; log('gangs tick: ' + e63.message); } } try { if (ready()) Arms.tick(); } catch (e62) { if (!W6.aerr) { W6.aerr = 1; log('arms tick: ' + e62.message); } } try { FPV.tick(); } catch (e5) { if (!W6.ferr) { W6.ferr = 1; log('fp tick: ' + e5.message); } } try { Extra.tick(); } catch (e4) { if (!W6.xerr) { W6.xerr = 1; log('hud tick: ' + e4.message); } } try { if (ready() && top == null) Work.tick(); tickPrompt(); if (ready()) { autoShop(); Cop.tick(); try { Marks.tick(); } catch (e3) { if (!W6.merr) { W6.merr = 1; log('markers tick: ' + e3.message); } } try { Inv.tick(); } catch (e2) { if (!W6.ierr) { W6.ierr = 1; log('inventory tick: ' + e2.message); } } } } catch (e) { if (!W6.err) { W6.err = 1; log('v5.6 tick: ' + e.message); } } }, 250);
         var d = opt('rrDuty', null); if (d && Work.list[d]) setTimeout(function () { if (ready()) Work.clockIn(d); }, 9000);
         U.work = Work; U.shop = Shop; U.dealer = Dealer; U.cop = Cop; U.inv = Inv; U.marks = Marks; U.extra = Extra; U.fp = FPV; U.sun = Sun; U.pmodel = PModel; U.arms = Arms; U.gangs = Gangs; U.gameCfg = GameCfg; U.jail = Cop.jail; U.drive = Drive; U.grade = Grade;
@@ -5740,9 +6059,9 @@
       var KEYS = [
         ['On foot', [
           ['W A S D', 'Move'], ['Mouse', 'Look around'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['C', 'Crouch'],
-          ['Left click', 'Shoot / punch'], ['Right click (hold)', 'Aim (third person). First person aims by itself when a gun is out'],
+          ['Left click', 'Shoot / punch'], ['Right click or Alt (hold)', 'Aim: the camera moves over your shoulder with a dot. Shift while aiming runs'],
           ['Mouse wheel', 'Next / previous weapon (small icon, bottom right)'], ['Q', 'Put weapon away / take it back out'],
-          ['Tab (tap)', 'Inventory'], ['Tab (hold)', 'Weapon wheel: move the mouse or scroll to pick, let go to equip'],
+          ['Tab (tap) or I', 'Inventory (in a vehicle: your items left, glovebox right). Tab in the chat opens it too'], ['Tab (hold)', 'Weapon wheel: move the mouse or scroll to pick, let go to equip'],
           ['E', 'Interact: people, shops, doors, jobs'], ['F', 'Get in / out of a vehicle'], ['R', 'Action (answer phone, mission action)'],
           ['V', 'Camera view (close, medium, far, first person)'], ['L', 'Flashlight / weapon light'], ['Y / N', 'Yes / No in conversations']
         ]],
@@ -5753,7 +6072,7 @@
         ]],
         ['Menus and apps', [
           ['Esc', 'Pause menu (Controls tab shows this list) / close the open window'], ['T or /', 'Chat (type /help)'], ['P', 'Phone'],
-          ['Hold Alt', 'Character wheel'], ['F6', 'Police terminal (on duty)'], ['F9', 'Coordinates on / off']
+          ['Hold Alt', 'Aim with a gun out (character wheel when unarmed)'], ['F6', 'Police terminal (on duty)'], ['F9', 'Coordinates on / off']
         ]]
       ];
       Z.keys = KEYS;
@@ -6226,12 +6545,12 @@
     if (s) { document.head.appendChild(s); return; }
     css('rr70-theme', [
       ':root{--rr-bg:#0f1115;--rr-panel:#15181e;--rr-card:#1c2027;--rr-card2:#232831;--rr-line:rgba(255,255,255,.07);--rr-text:#e9ecf1;--rr-mute:#8c93a0;--rr-acc:#2f80ed;--rr-acc2:rgba(47,128,237,.16);--rr-ok:#3ecf6e;--rr-bad:#e5484d;--rr-font:"Inter","Roboto","Segoe UI",system-ui,Arial,sans-serif}',
-      '#rrc-chat{position:fixed;left:22px;top:52px;width:min(520px,44vw);z-index:99993;font:500 14px/1.4 var(--rr-font);color:var(--rr-text);pointer-events:none}',
-      '#rrc-chat .msgs{max-height:34vh;overflow-y:auto;display:flex;flex-direction:column;gap:3px;padding-right:4px;scrollbar-width:none;opacity:0;transition:opacity .5s}',
+      '#rrc-chat{position:fixed;left:16px;top:46px;width:min(360px,30vw);z-index:99993;font:500 12px/1.35 var(--rr-font);color:var(--rr-text);pointer-events:none}',
+      '#rrc-chat .msgs{max-height:22vh;overflow-y:auto;display:flex;flex-direction:column;gap:3px;padding-right:4px;scrollbar-width:none;opacity:0;transition:opacity .5s}',
       '#rrc-chat .msgs::-webkit-scrollbar{display:none}',
       '#rrc-chat.live .msgs,#rrc-chat.on .msgs{opacity:1}',
       '#rrc-chat.on .msgs{pointer-events:auto}',
-      '#rrc-chat .m{align-self:flex-start;max-width:100%;padding:6px 11px;border-radius:9px;background:rgba(15,17,21,.72);text-shadow:0 1px 2px rgba(0,0,0,.6);word-wrap:break-word;white-space:pre-wrap}',
+      '#rrc-chat .m{align-self:flex-start;max-width:100%;padding:3px 8px;border-radius:7px;background:rgba(15,17,21,.72);text-shadow:0 1px 2px rgba(0,0,0,.6);word-wrap:break-word;white-space:pre-wrap}',
       '#rrc-chat .m b{display:inline-block;margin-right:8px;padding:1px 7px;border-radius:6px;font:700 11px/1.6 var(--rr-font);letter-spacing:.04em;background:var(--rr-acc2);color:#7fb2ff}',
       '#rrc-chat .m.say b{background:rgba(255,255,255,.1);color:#fff}',
       '#rrc-chat .m.info b{background:var(--rr-acc);color:#fff}',
@@ -6240,9 +6559,9 @@
       '#rrc-chat .m.me{color:#d6a5ff}#rrc-chat .m.do{color:#ffd27a}',
       '#rrc-chat .m.sys{color:#c9ced8}',
       '#rrc-chat .m.help{background:rgba(15,17,21,.6)}#rrc-chat .m.help b{background:transparent;color:#7fb2ff;padding:0;font-size:13px;letter-spacing:0}',
-      '#rrc-chat .bar{display:none;margin-top:8px;background:rgba(15,17,21,.9);border:1px solid var(--rr-line);border-left:3px solid var(--rr-acc);border-radius:10px;padding:2px 4px;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,.45)}',
+      '#rrc-chat .bar{display:none;margin-top:5px;background:rgba(15,17,21,.9);border:1px solid var(--rr-line);border-left:3px solid var(--rr-acc);border-radius:10px;padding:2px 4px;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,.45)}',
       '#rrc-chat.on .bar{display:block}',
-      '#rrc-chat input{width:100%;box-sizing:border-box;background:transparent;border:0;outline:0;color:#fff;font:500 14px var(--rr-font);padding:9px 8px}',
+      '#rrc-chat input{width:100%;box-sizing:border-box;background:transparent;border:0;outline:0;color:#fff;font:500 12px var(--rr-font);padding:6px 7px}',
       '#rrc-chat input::placeholder{color:var(--rr-mute)}',
       '#rrc-chat .sug{display:none;margin-top:6px;background:rgba(15,17,21,.94);border:1px solid var(--rr-line);border-radius:10px;padding:4px;pointer-events:auto}',
       '#rrc-chat .sug .s{padding:6px 9px;border-radius:7px}#rrc-chat .sug .s:first-child{background:var(--rr-acc2)}',
