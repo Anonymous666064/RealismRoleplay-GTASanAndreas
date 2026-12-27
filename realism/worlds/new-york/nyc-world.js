@@ -266,6 +266,7 @@
       return N.chat(LY.status() + '. Use /nyc city quality low|medium|high|auto, /nyc city time game|golden|midday|twilight|midnight.');
     }
     if (c === 'depth') { if (!N.LAYER) return N.chat(N.notReady()); var v = (a[1] || '').toLowerCase(); N.LAYER.depthOff = v === 'off' ? true : v === 'on' ? false : !N.LAYER.depthOff; return N.chat('City depth ' + (N.LAYER.depthOff ? 'off: CJ sorts against the rough city again.' : 'on: CJ sorts against every step, kiosk and bench.')); }
+    if (c === 'peds' || c === 'people') { if (!N.LAYER || !N.LAYER.pedsCmd) return N.chat('People need the New York city layer.'); return N.chat(N.LAYER.pedsCmd(a && a[1])); }
     if (c === 'interiors' || c === 'inside') { if (!N.INT) return N.chat('Interiors are off.'); if (a && a[1] === 'leave' && N.INT.active) { N.INT.leave(); return; } if (a && a[1] === 'light' && N.INT.setLight) return N.chat(N.INT.setLight(a[2])); if (a && a[1] === 'signs' && N.INT.signs) return N.chat(N.INT.signs(a[2])); return N.chat(N.INT.status() + ' Brightness: /nyc interiors light 0.3-1.2. Building signs: /nyc interiors signs on|off.'); }
     if (c === 'ads') { if (!N.LAYER || !N.LAYER.adStatus) return N.chat(N.notReady()); return N.chat(N.LAYER.adStatus()); }
     if (c === 'peek') { if (!N.LAYER || !N.LAYER.peek) return N.chat(N.notReady()); return N.chat(N.LAYER.peek()); }

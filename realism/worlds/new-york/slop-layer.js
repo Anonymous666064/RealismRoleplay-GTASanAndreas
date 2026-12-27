@@ -21,7 +21,7 @@
 const N = await new Promise((ok) => { const w = () => (window.RRNYC ? ok(window.RRNYC) : setTimeout(w, 200)); w(); });
 const CFG = (N.cfg && N.cfg.SLOP) || {};
 const NYC_WATER = CFG.NYC_WATER === true; // v8.7: false = San Andreas' sea is the only water
-const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '8.9.0', drawn: 0, total: 0, freedMB: 0 };
+const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '9.1.0', drawn: 0, total: 0, freedMB: 0 };
 const BASE = new URL('./slop/', import.meta.url).href;
 const say = (m) => { L.why = m; N.say('[city] ' + m); };
 
@@ -950,4 +950,175 @@ L.retryNow = function () { return L.request(); };
 L.setQuality = function (q) { if (q !== 'auto' && !PRESETS[q]) return false; const st = N.store(); st.slopQuality = q; N.saveStore(); L.quality = qualityName(); if (R) R.shadowMap.enabled = !!PRESETS[L.quality].shadows; return true; };
 L.setTime = function (t) { const st = N.store(); st.slopTime = t; N.saveStore(); lastPreset = ''; presetT = 0; };
 L.debug = { get renderer() { return R; }, get scene() { return scene; }, get camera() { return cam; }, get world() { return world; }, get pieces() { return pieces; }, get released() { return released; } };
+// ---- v9.1 pedestrians: real San Andreas peds walking Manhattan's sidewalks, crossing only on the red ----
+const PEDC = Object.assign({ ENABLED: true, COUNT: 12, TIMES_SQUARE: 2, RADIUS: 90, MIN_SPAWN: 28, INSET: 2.2, CROSS_CHANCE: 0.4, WALK_SPEED: 1.25 }, CFG.PEDS || {});
+const PEDS = L.peds = { on: PEDC.ENABLED !== false && N.store().pedsOff !== true, count: N.store().pedCount || PEDC.COUNT, list: [], bad: new Set(), spawning: 0, made: 0, crossed: 0, waits: 0, failed: 0, inTS: false, why: '' };
+const PED_MODELS = [['bmyst', 8], ['wmyst', 8], ['hmyst', 6], ['bfyst', 7], ['wfyst', 7], ['hfyst', 5], ['bmori', 3], ['wmori', 3], ['hmori', 2], ['bfori', 3], ['wfori', 3], ['hfori', 2], ['omyst', 3], ['ofyst', 3], ['omori', 2], ['ofori', 2], ['bmost', 3], ['wmost', 3], ['hmost', 2], ['bfost', 2], ['wfost', 2], ['bmybu', 4], ['wmybu', 5], ['wfybu', 4], ['bmycr', 3], ['hmycr', 2], ['wmyjg', 2], ['bmyjg', 2], ['bmyri', 2], ['wmyri', 2], ['wfyri', 2], ['fam1', 1], ['fam2', 1], ['ryder', 1], ['sweet', 0.5]];
+function pedModel() {
+  let tot = 0; for (const [m, w] of PED_MODELS) if (!PEDS.bad.has(m)) tot += w;
+  let r = Math.random() * tot; for (const [m, w] of PED_MODELS) { if (PEDS.bad.has(m)) continue; r -= w; if (r <= 0) return m; }
+  return 'MALE01';
+}
+const pedApi = () => { const r = window.__RR2; return r && r.peds && r.peds.spawnScripted ? r.peds : null; };
+let TS_BOX = null;
+function tsBox() {
+  if (TS_BOX || !cityCfg || !cityCfg.avenueX) return TS_BOX;
+  try { const a = cityCfg.avenueX(7), z1 = cityCfg.streetZ(41), z2 = cityCfg.streetZ(48); TS_BOX = { minX: a - 160, maxX: a + 160, minZ: Math.min(z1, z2), maxZ: Math.max(z1, z2) }; } catch (e) { TS_BOX = null; }
+  return TS_BOX;
+}
+const inTS = (x, z) => { const b = tsBox(); return !!b && x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ; };
+const SIDEWALK_Y = () => (cityCfg && cityCfg.ISLAND_BOUNDS && cityCfg.ISLAND_BOUNDS.sidewalkHeight) || 0.22;
+const pedE = (x, z, up) => toE(x, SIDEWALK_Y() + (up || 0), z);
+const toSA = (e) => ({ x: e.x, y: -e.z, z: -1000 }); // script frame, no height (the ped keeps to the ground)
+function pedPos(p) { const a = p.ped && p.ped.actor && p.ped.actor.player; const q = a && a.position; return q ? toS(q) : null; }
+function pedGo(p, x, z, run) {
+  const P = pedApi(); if (!P) return; p.tx = x; p.tz = z; p.since = elapsed; p.lastMove = performance.now();
+  const e = pedE(x, z, 0);
+  try { P.giveOrder(p.ped, Object.assign({ kind: 'goToPoint', moveState: run ? 6 : 4, radius: 0.7, moveStateRadius: 0, seconds: 90 }, toSA(e))); } catch (e2) {}
+}
+function pedStand(p, secs) { const P = pedApi(); if (!P) return; try { P.giveOrder(p.ped, { kind: 'standStill', seconds: secs || 60 }); } catch (e) {} }
+function pedDrop(p) { const P = pedApi(); try { if (P && p.ped) P.removeScripted(p.ped); } catch (e) {} p.dead = true; }
+function pedSpawn(sx, sz) {
+  const P = pedApi(); if (!P || !cityCfg) return false;
+  for (let tries = 0; tries < 10; tries++) {
+    const ang = Math.random() * Math.PI * 2, d = PEDC.MIN_SPAWN + Math.random() * (PEDC.RADIUS - PEDC.MIN_SPAWN - 8);
+    const x = sx + Math.cos(ang) * d, z = sz + Math.sin(ang) * d, b = cityCfg.blockAt(x, z) || nearBlock(x, z); if (!b) continue;
+    const lp = pgLoop(b, PEDC.INSET); if (!lp) continue;
+    let bi = 0, bd = Infinity; for (let i = 0; i < lp.length; i++) { const dd = Math.hypot(lp[i].x - x, lp[i].z - z); if (dd < bd) { bd = dd; bi = i; } }
+    const sp = lp[bi], e = pedE(sp.x, sp.z, 1.3);
+    if (P.canSpawn && tries < 7) { try { if (!P.canSpawn({ x: e.x, y: e.y, z: e.z }, 1)) continue; } catch (e3) {} } // keep spawns out of view when we can
+    const model = pedModel(), dir = Math.random() < 0.5 ? 1 : -1, rec = { b, loop: lp, i: bi, dir, st: 'spawn', model, born: elapsed };
+    PEDS.spawning++;
+    Promise.resolve().then(() => P.spawnScripted(model, { x: e.x, y: e.y, z: e.z }, Math.random() * 6.28, true)).then((ped) => {
+      PEDS.spawning--; rec.counted = true; if (!ped) throw new Error('no ped');
+      rec.ped = ped; ped.flee = 0; PEDS.made++;
+      if (!PEDS.on) { pedDrop(rec); return; }
+      PEDS.list.push(rec); pedNext(rec, true);
+    }).catch(() => { if (!rec.counted) PEDS.spawning = Math.max(0, PEDS.spawning - 1); if (!rec.ped) { PEDS.bad.add(model); PEDS.failed++; } });
+    return true;
+  }
+  return false;
+}
+function nearBlock(x, z) { for (const [dx, dz] of [[6, 0], [-6, 0], [0, 6], [0, -6], [10, 10], [-10, -10]]) { const b = cityCfg.blockAt(x + dx, z + dz); if (b) return b; } return null; }
+// walk to the next corner of the block, or (at a corner) cross to the next block when the light lets us
+function pedNext(p, first) {
+  const lp = p.loop, n = lp.length;
+  if (!first && p.st === 'walk') {
+    const prev = lp[(p.i - p.dir + n) % n], cur = lp[p.i]; let dx = cur.x - prev.x, dz = cur.z - prev.z; const l = Math.hypot(dx, dz);
+    if (l > 3 && Math.random() < PEDC.CROSS_CHANCE) {
+      dx /= l; dz /= l; const c = pgCross(cityCfg, p.b, cur.x, cur.z, dx, dz);
+      if (c) { p.cross = c; p.st = 'curb'; p.cdx = dx; p.cdz = dz; pedGo(p, cur.x + dx * (PEDC.INSET - 0.7), cur.z + dz * (PEDC.INSET - 0.7)); return; }
+    }
+  }
+  if (!first) p.i = (p.i + p.dir + n) % n;
+  p.st = 'walk'; pedGo(p, lp[p.i].x, lp[p.i].z);
+}
+function pedTick() {
+  const P = pedApi();
+  if (!PEDS.on || !P || L.state !== 'ready' || !cityCfg || !G) { if (PEDS.list.length) { PEDS.list.forEach(pedDrop); PEDS.list = []; } PEDS.why = !P ? 'no ped engine' : !PEDS.on ? 'off' : 'city not ready'; return; }
+  const pos = N.pos(); if (!pos) return;
+  const near = L.on && N.distToNyc(pos) < 200; if (!near) { if (PEDS.list.length) { PEDS.list.forEach(pedDrop); PEDS.list = []; } PEDS.why = 'not in New York'; return; }
+  const me = toS(pos); PEDS.why = ''; PEDS.inTS = inTS(me.x, me.z);
+  const now = performance.now();
+  for (const p of PEDS.list) {
+    if (p.dead) continue;
+    const ped = p.ped; if (!ped || ped.health <= 0 || ped.removed) { if (!p.deadAt) p.deadAt = now; if (now - p.deadAt > 15000) pedDrop(p); continue; }
+    const q = pedPos(p); if (!q) continue;
+    if (Math.hypot(q.x - me.x, q.z - me.z) > PEDC.RADIUS + 35) { PEDS.gone = (PEDS.gone || 0) + 1; pedDrop(p); continue; }
+    if (ped.flee > 0 || ped.wanted) continue; // scared off by the player: the game's own ped brain has it
+    const d = Math.hypot(q.x - p.tx, q.z - p.tz);
+    if (p.st === 'wait') {
+      const secs = p.cross.width / PEDC.WALK_SPEED + 2;
+      if (pgMayCross(cityCfg, elapsed, p.cross.isAvenue, secs)) { p.st = 'cross'; PEDS.crossed++; pedGo(p, p.cross.loop[p.cross.i].x, p.cross.loop[p.cross.i].z); }
+      continue;
+    }
+    if (d < 1.1) {
+      if (p.st === 'curb') {
+        const secs = p.cross.width / PEDC.WALK_SPEED + 2;
+        if (pgMayCross(cityCfg, elapsed, p.cross.isAvenue, secs)) { p.st = 'cross'; PEDS.crossed++; pedGo(p, p.cross.loop[p.cross.i].x, p.cross.loop[p.cross.i].z); }
+        else { p.st = 'wait'; PEDS.waits++; pedStand(p, 70); }
+        continue;
+      }
+      if (p.st === 'cross') { p.b = p.cross.b; p.loop = p.cross.loop; p.i = p.cross.i; p.dir = Math.random() < 0.5 ? 1 : -1; p.cross = null; p.st = 'walk'; p.stuck = 0; p.i = (p.i + p.dir + p.loop.length) % p.loop.length; pedGo(p, p.loop[p.i].x, p.loop[p.i].z); continue; }
+      pedNext(p, false); continue;
+    }
+    // stuck (a hydrant, a car, another ped): move on after a while, give up after a long while
+    if (!p.lq || Math.hypot(q.x - p.lq.x, q.z - p.lq.z) > 0.8) { p.lastMove = now; p.lq = { x: q.x, z: q.z }; }
+    if (now - p.lastMove > 6000) { p.lastMove = now; p.stuck = (p.stuck || 0) + 1; if (p.stuck > 3 && p.st !== 'cross') { PEDS.stuckDrops = (PEDS.stuckDrops || 0) + 1; pedDrop(p); continue; } if (p.st === 'cross') pedGo(p, p.tx, p.tz); else { p.st = 'walk'; pedNext(p, false); } }
+  }
+  PEDS.list = PEDS.list.filter((p) => !p.dead);
+  if (window.RRNYC_INTERIOR) return; // no new people while the player is indoors
+  const want = Math.round(PEDS.count * (PEDS.inTS ? PEDC.TIMES_SQUARE : 1));
+  if (PEDS.list.length + PEDS.spawning < want && PEDS.spawning < 2) pedSpawn(me.x, me.z);
+}
+setInterval(() => { try { pedTick(); } catch (e) { if (!PEDS._e) { PEDS._e = 1; N.say('[city] people: ' + e.message); } } }, 300);
+L.pedsCmd = function (arg) {
+  const st = N.store(); arg = String(arg || '').trim().toLowerCase();
+  if (arg === 'off') { PEDS.on = false; st.pedsOff = true; N.saveStore(); PEDS.list.forEach(pedDrop); PEDS.list = []; return 'New York people off.'; }
+  if (arg === 'on') { PEDS.on = true; st.pedsOff = false; N.saveStore(); return 'New York people on (' + PEDS.count + ' around you, ' + PEDS.count * PEDC.TIMES_SQUARE + ' in Times Square).'; }
+  const n = parseInt(arg, 10);
+  if (n >= 0 && n <= 40) { PEDS.count = n; st.pedCount = n; N.saveStore(); return 'New York people: ' + n + ' around you, ' + n * PEDC.TIMES_SQUARE + ' in Times Square.'; }
+  const m = ((elapsed % 60) + 60) % 60;
+  return 'People ' + (PEDS.on ? 'on' : 'off') + (PEDS.why ? ' (' + PEDS.why + ')' : '') + ': ' + PEDS.list.length + ' walking (want ' + Math.round(PEDS.count * (PEDS.inTS ? PEDC.TIMES_SQUARE : 1)) + (PEDS.inTS ? ', Times Square x' + PEDC.TIMES_SQUARE : '') + '), '
+    + PEDS.list.filter((p) => p.st === 'wait').length + ' waiting at a light, ' + PEDS.crossed + ' crossings, ' + PEDS.made + ' spawned' + (PEDS.bad.size ? ', models skipped: ' + [...PEDS.bad].join(' ') : '')
+    + '. Lights: avenues ' + (cityCfg && cityCfg.signalPhase ? cityCfg.signalPhase(elapsed, true) : '?') + ', streets ' + (cityCfg && cityCfg.signalPhase ? cityCfg.signalPhase(elapsed, false) : '?') + ' (' + Math.round(m) + ' s into the cycle). /nyc peds on|off|<0-40>';
+};
+// ---- v9.1 pedestrian geometry (slop frame: x east, z south) ----
+const PEDGEO = { loops: new Map() };
+function pgInPoly(poly, x, z) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; }
+// the walking line of a block's sidewalk: its curb outline pulled in by `d` metres
+function pgLoop(b, d) {
+  if (PEDGEO.loops.has(b.id)) return PEDGEO.loops.get(b.id);
+  let out = null;
+  try {
+    const poly = b.poly, n = poly.length;
+    if (n >= 3 && !(b.park > 0.6) && !b.median && b.area > 250) {
+      const nrm = [];
+      for (let i = 0; i < n; i++) {
+        const p = poly[i], q = poly[(i + 1) % n]; let dx = q.x - p.x, dz = q.z - p.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+        let nx = -dz, nz = dx; const mx = (p.x + q.x) / 2, mz = (p.z + q.z) / 2;
+        if (!pgInPoly(poly, mx + nx * 0.3, mz + nz * 0.3)) { nx = -nx; nz = -nz; }
+        nrm.push([nx, nz, l]);
+      }
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        const a = nrm[(i - 1 + n) % n], c = nrm[i]; let mx = a[0] + c[0], mz = a[1] + c[1]; const dot = a[0] * c[0] + a[1] * c[1];
+
+        const off = Math.min(d * 2.2, d / Math.max(0.45, Math.sqrt((1 + dot) / 2)));
+        const x = poly[i].x + mx * off, z = poly[i].z + mz * off;
+        if (!pgInPoly(poly, x, z)) continue;
+        const last = pts[pts.length - 1]; if (last && Math.hypot(last.x - x, last.z - z) < 1.5) continue;
+        pts.push({ x, z });
+      }
+      while (pts.length > 3 && Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].z - pts[pts.length - 1].z) < 1.5) pts.pop();
+      if (pts.length >= 3) out = pts;
+    }
+  } catch (e) { out = null; }
+  PEDGEO.loops.set(b.id, out); return out;
+}
+// from a corner, walking on in direction (dx, dz): the block across the road, where the far curb is, and the road width
+function pgCross(cfg, b, x, z, dx, dz) {
+  for (let s = 2; s <= 42; s += 1) {
+    const px = x + dx * s, pz = z + dz * s, o = cfg.blockAt(px, pz);
+    if (!o) continue;
+    if (o === b) { if (s > 4) return null; continue; }
+    if (s < 5) return null; // an alley or a split block, not a street
+    const lp = pgLoop(o, PEDC.INSET); if (!lp) return null;
+    const tx = px + dx * PEDC.INSET, tz = pz + dz * PEDC.INSET;
+    let bi = 0, bd = Infinity; for (let i = 0; i < lp.length; i++) { const dd = Math.hypot(lp[i].x - tx, lp[i].z - tz); if (dd < bd) { bd = dd; bi = i; } }
+    if (bd > 9) return null;
+    return { b: o, loop: lp, i: bi, far: { x: tx, z: tz }, width: s, isAvenue: Math.abs(dx) > Math.abs(dz) };
+  }
+  return null;
+}
+// may a pedestrian start crossing now? Only while that road's own traffic has red, with time left to reach the far side
+function pgMayCross(cfg, t, isAvenue, secs) {
+  const T = cfg.SIGNAL_TIMING || { cycle: 60, avenueAmber: 26, avenueRed: 30, streetAmber: 56 };
+  const m = ((t % T.cycle) + T.cycle) % T.cycle;
+  // crossing an avenue: avenue traffic is red from avenueRed to the cycle end (cross traffic runs, but parallel to us)
+  // crossing a street: street traffic is red from 0 to avenueRed (avenue traffic runs parallel to us), stop starting before avenue amber
+  const a = isAvenue ? T.avenueRed + 0.5 : 0.5, e0 = isAvenue ? T.streetAmber : T.avenueAmber;
+  const e = Math.max(a + 3, e0 - secs);
+  return m >= a && m <= e;
+}
 N.say('[city] slop layer loaded');

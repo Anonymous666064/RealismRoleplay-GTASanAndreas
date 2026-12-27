@@ -40,7 +40,7 @@
   var UVS = { plain: 1.6, tile: 0.6, check: 0.6, wood: 1.4, carpet: 2, brick: 1.2, glow: 1 };
 
   // ---------------- kit: builds one interior in a local frame (x across, y up, z = into the building) ----------------
-  function Kit(ax, ay, az, fx, fz) { this.ax = ax; this.ay = ay; this.az = az; this.fx = fx; this.fz = fz; this.rx = fz; this.rz = -fx; this.g = {}; this.cv = []; this.ci = []; this.signs = []; this.portals = []; this.light = 1; this.spawn = null; }
+  function Kit(ax, ay, az, fx, fz) { this.ax = ax; this.ay = ay; this.az = az; this.fx = fx; this.fz = fz; this.rx = fz; this.rz = -fx; this.g = {}; this.cv = []; this.ci = []; this.signs = []; this.portals = []; this.people = []; this.light = 1; this.spawn = null; }
   Kit.prototype.W = function (x, y, z) { return [this.ax + this.rx * x + this.fx * z, this.ay + y, this.az + this.rz * x + this.fz * z]; };
   Kit.prototype.buf = function (m) { return this.g[m] || (this.g[m] = { p: [], c: [], u: [], i: [] }); };
   // quad p0..p3 (local); flips so it faces wantN; m = material key
@@ -166,7 +166,13 @@
         else { if (face === 'e') this.box(x1, yb, z0 + p, x1 + 0.25, yb + hh, z0 + p + w, c); else this.box(x0 - 0.25, yb, z0 + p, x0, yb + hh, z0 + p + w, c); }
         p += w + 0.03; } }
   };
-  Kit.prototype.person = function (x, z, col, face) { // simple mannequin / clerk figure (not solid)
+  // v9.1: shop staff are real San Andreas peds (spawned by the game's ped engine after the room is built);
+  // the box figure is only drawn when the ped engine isn't there, and for clothing-store mannequins.
+  Kit.prototype.person = function (x, z, col, face) {
+    if (IC.REAL_STAFF !== false && window.__RR2 && window.__RR2.peds && window.__RR2.peds.spawnScripted) { this.people.push({ x: x, z: z, face: face == null ? Math.PI : face }); return; }
+    this.mannequin(x, z, col);
+  };
+  Kit.prototype.mannequin = function (x, z, col) { // simple mannequin figure (not solid)
     var sk = [0.78, 0.6, 0.45]; this.box(x - 0.16, 0, z - 0.1, x - 0.02, 0.85, z + 0.1, [0.2, 0.22, 0.3]); this.box(x + 0.02, 0, z - 0.1, x + 0.16, 0.85, z + 0.1, [0.2, 0.22, 0.3]);
     this.box(x - 0.22, 0.85, z - 0.13, x + 0.22, 1.45, z + 0.13, col); this.box(x - 0.1, 1.45, z - 0.1, x + 0.1, 1.72, z + 0.1, sk); this.box(x - 0.11, 1.66, z - 0.11, x + 0.11, 1.75, z + 0.11, [0.15, 0.1, 0.08]);
     this.box(x - 0.3, 0.9, z - 0.07, x - 0.22, 1.42, z + 0.07, col); this.box(x + 0.22, 0.9, z - 0.07, x + 0.3, 1.42, z + 0.07, col);
@@ -350,18 +356,18 @@
       counter(k, x1 - 2.6, D - 2.4, x1 - 0.6, D - 1.8, [0.95, 0.95, 0.95], [0.3, 0.3, 0.32]); register(k, x1 - 1.6, D - 2.1);
       for (var rr = 0; rr < 4; rr++) { var rz = 2.2 + rr * 2.0; if (rz > D - 3) break; [-1, 1].forEach(function (sg) { var rx = sg * W / 4; k.box(rx - 0.9, 1.45, rz - 0.02, rx + 0.9, 1.5, rz + 0.02, [0.7, 0.7, 0.72]); k.box(rx - 0.9, 0, rz - 0.02, rx - 0.86, 1.5, rz + 0.02, [0.7, 0.7, 0.72]); k.box(rx + 0.86, 0, rz - 0.02, rx + 0.9, 1.5, rz + 0.02, [0.7, 0.7, 0.72]); for (var c = -0.8; c < 0.8; c += 0.12) k.box(rx + c, 0.7, rz - 0.22, rx + c + 0.05, 1.42, rz + 0.22, pick(R, BRIGHT)); k.cbox(rx - 0.9, 0, rz - 0.25, rx + 0.9, 1.5, rz + 0.25); }); }
       k.wallShelf(x0 + 0.05, 1.5, x0 + 0.5, D - 1.5, 2.2, [0.9, 0.9, 0.9], R, null, 5, 'e');
-      k.person(x0 + 1.2, 1.0, pick(R, BRIGHT)); k.person(x1 - 1.2, 1.0, pick(R, BRIGHT));
+      k.mannequin(x0 + 1.2, 1.0, pick(R, BRIGHT)); k.mannequin(x1 - 1.2, 1.0, pick(R, BRIGHT)); k.person(x1 - 1.6, D - 1.4, [0.2, 0.3, 0.6]);
       for (var fr2 = 0; fr2 < 2; fr2++) { var fx2 = x0 + 0.4 + fr2 * 1.3; k.part(fx2, D - 1.6, fx2, D, 2.3, [0.85, 0.85, 0.85]); k.box(fx2 + 0.05, 0.2, D - 1.62, fx2 + 1.25, 2.2, D - 1.58, [0.6, 0.1, 0.15]); }
       nameSign('#111111', '#ffffff');
     } else if (sub === 'laundry') {
       for (var wsh = x0 + 0.4; wsh < x1 - 0.8; wsh += 0.8) { k.box(wsh, 0, z1 - 0.75, wsh + 0.7, 0.95, z1 - 0.05, [0.95, 0.95, 0.95], { solid: true }); k.cyl(wsh + 0.35, z1 - 0.76, 0.2, 0.35, 0.75, [0.2, 0.25, 0.3], { n: 10 }); k.box(wsh, 0.95, z1 - 0.75, wsh + 0.7, 1.9, z1 - 0.05, [0.9, 0.9, 0.92], { solid: true }); }
       for (var w2 = 2.0; w2 < D - 2; w2 += 0.8) { k.box(x0 + 0.05, 0, w2, x0 + 0.75, 0.95, w2 + 0.7, [0.96, 0.96, 0.96], { solid: true }); k.box(x0 + 0.05, 0.95, w2, x0 + 0.75, 1.05, w2 + 0.7, [0.6, 0.6, 0.65]); k.box(x1 - 0.75, 0, w2, x1 - 0.05, 0.95, w2 + 0.7, [0.96, 0.96, 0.96], { solid: true }); }
       k.table(0, D / 2, 1.0, 3.0, 0.9, [0.85, 0.85, 0.85]); for (var ch = 1.5; ch < D / 2 - 1; ch += 0.6) k.chair(-0.9, ch, 'e', [0.9, 0.6, 0.1]);
-      nameSign('#0d47a1', '#ffffff');
+      k.person(0.9, D / 2 + 1.0, [0.3, 0.5, 0.8], -Math.PI / 2); nameSign('#0d47a1', '#ffffff');
     } else if (sub === 'barber') {
       for (var bc = 0; bc < 3; bc++) { var bz = 2.5 + bc * 2.0; if (bz > D - 2) break; k.box(x1 - 0.06, 1.0, bz - 0.6, x1 - 0.03, 2.1, bz + 0.6, [0.8, 0.85, 0.9], { glow: true }); k.box(x1 - 0.5, 0, bz - 0.3, x1 - 0.06, 0.9, bz + 0.3, [0.9, 0.9, 0.9], { solid: true }); k.cyl(x1 - 1.4, bz, 0.18, 0, 0.5, [0.6, 0.6, 0.62]); k.box(x1 - 1.7, 0.5, bz - 0.3, x1 - 1.1, 0.65, bz + 0.3, [0.6, 0.05, 0.05]); k.box(x1 - 1.7, 0.65, bz - 0.3, x1 - 1.6, 1.3, bz + 0.3, [0.6, 0.05, 0.05]); }
       for (var wc2 = 1.5; wc2 < D - 1.5; wc2 += 0.7) k.chair(x0 + 0.4, wc2, 'w', [0.15, 0.15, 0.15]);
-      k.box(x0 + 0.05, 1.6, 2.0, x0 + 0.08, 2.2, 3.2, [0.9, 0.9, 0.9], { glow: true }); nameSign('#111111', '#e53935');
+      k.box(x0 + 0.05, 1.6, 2.0, x0 + 0.08, 2.2, 3.2, [0.9, 0.9, 0.9], { glow: true }); k.person(x1 - 1.1, 3.2, [0.9, 0.9, 0.9], Math.PI / 2); nameSign('#111111', '#e53935');
     } else if (sub === 'phone') {
       for (var tb = 0; tb < 3; tb++) { var tz2 = 2.5 + tb * 2.3; if (tz2 > D - 2) break; k.box(-1.6, 0, tz2 - 0.5, 1.6, 0.85, tz2 + 0.5, [0.75, 0.6, 0.45], { solid: true, m: 'wood' }); for (var dv = -1.3; dv < 1.4; dv += 0.65) { k.box(dv, 0.85, tz2 - 0.1, dv + 0.08, 0.86, tz2 + 0.06, [0.05, 0.05, 0.05]); k.box(dv + 0.01, 0.861, tz2 - 0.09, dv + 0.07, 0.862, tz2 + 0.05, [0.3, 0.5, 0.9], { glow: true }); } }
       k.box(x0 + 0.5, 0.8, z1 - 0.06, x1 - 0.5, 2.8, z1 - 0.03, [0.85, 0.9, 0.98], { glow: true }); k.sign(d.name, 0, 1.8, z1 - 0.1, 3, 0.6, [0, 0, -1], { bg: '#ffffff', fg: '#222222' });
@@ -373,12 +379,12 @@
       for (var sz = 2.2; sz < D - 1.6; sz += 0.8) k.stool(bx + 1.1, sz, [0.5, 0.1, 0.08]);
       k.box(1.0, 0, D / 2 - 1.2, 2.2, 0.8, D / 2 + 1.2, [0.35, 0.2, 0.1], { solid: true, m: 'wood' }); k.box(1.05, 0.8, D / 2 - 1.15, 2.15, 0.82, D / 2 + 1.15, [0.1, 0.45, 0.2]);
       for (var bt = 0; bt < 2; bt++) { var bbz = 2.0 + bt * 2.4; k.sofa(x1 - 0.7, bbz - 0.8, x1 - 0.1, bbz + 0.8, [0.5, 0.08, 0.08], 'e'); k.table(x1 - 1.2, bbz, 0.7, 1.2, 0.75, [0.3, 0.18, 0.1]); }
-      k.sign('BEER', x1 - 0.06, 2.4, D - 1.5, 1.0, 0.35, [-1, 0, 0], { bg: '#000000', fg: '#ff4081', font: 'italic bold ' }); nameSign('#1b0f08', '#ffb74d');
+      k.sign('BEER', x1 - 0.06, 2.4, D - 1.5, 1.0, 0.35, [-1, 0, 0], { bg: '#000000', fg: '#ff4081', font: 'italic bold ' }); k.person(x0 + 0.68, D / 2, [0.1, 0.1, 0.1], Math.PI / 2); nameSign('#1b0f08', '#ffb74d');
     } else if (sub === 'diner') {
       var dz = D - 2.6; k.box(x0 + 1.5, 0, dz, x1 - 1.5, 1.05, dz + 0.6, [0.75, 0.78, 0.8], { solid: true }); k.box(x0 + 1.45, 1.05, dz - 0.05, x1 - 1.45, 1.1, dz + 0.65, [0.9, 0.2, 0.2]);
       for (var ds = x0 + 1.8; ds < x1 - 1.6; ds += 0.75) k.stool(ds, dz - 0.5, [0.85, 0.1, 0.1]);
       for (var db = 0; db < 3; db++) { var dbz = 1.6 + db * 1.9; if (dbz > dz - 1.6) break; k.sofa(x0 + 0.05, dbz - 0.95, x0 + 1.5, dbz - 0.45, [0.85, 0.12, 0.12], 's'); k.sofa(x0 + 0.05, dbz + 0.45, x0 + 1.5, dbz + 0.95, [0.85, 0.12, 0.12], 'n'); k.table(x0 + 0.8, dbz, 1.2, 0.7, 0.75, [0.9, 0.9, 0.9], [0.7, 0.7, 0.72]); }
-      k.box(x1 - 1.4, 1.1, dz, x1 - 0.8, 1.7, dz + 0.6, [0.85, 0.92, 0.95], { glow: true }); nameSign('#00838f', '#ffffff');
+      k.box(x1 - 1.4, 1.1, dz, x1 - 0.8, 1.7, dz + 0.6, [0.85, 0.92, 0.95], { glow: true }); k.person(0, dz + 1.1, [0.95, 0.95, 0.95]); nameSign('#00838f', '#ffffff');
     } else if (sub === 'cafe') {
       counter(k, x0 + 0.8, D - 2.2, x1 - 0.8, D - 1.6, [0.35, 0.22, 0.14]); register(k, x1 - 1.3, D - 1.9); k.box(x0 + 1.2, 1.06, D - 2.1, x0 + 1.8, 1.5, D - 1.7, [0.7, 0.7, 0.72]);
       menuBoard(k, 0, D - 0.04, Math.min(W - 1, 4.5), d.name.toUpperCase(), ['LATTE $4', 'ESPRESSO $3', 'MUFFIN $3'], { bg: '#2e1b0e', fg: '#f5e6c8' });
@@ -389,7 +395,7 @@
       for (var tm = 0; tm < 3; tm++) { var tmz = 2.0 + tm * 1.5; if (tmz > D - 2) break; k.box(x1 - 2.0, 0, tmz - 0.35, x1 - 0.4, 0.2, tmz + 0.35, [0.15, 0.15, 0.15], { solid: true }); k.box(x1 - 0.6, 0.2, tmz - 0.35, x1 - 0.5, 1.3, tmz + 0.35, [0.3, 0.3, 0.32]); k.box(x1 - 0.7, 1.15, tmz - 0.3, x1 - 0.45, 1.35, tmz + 0.3, [0.2, 0.6, 0.9], { glow: true }); }
       for (var bn = 0; bn < 3; bn++) { var bnz = 2.0 + bn * 2.0; if (bnz > D - 2) break; k.box(-0.3, 0, bnz - 0.7, 0.3, 0.45, bnz + 0.7, [0.1, 0.1, 0.12], { solid: true }); k.box(-0.9, 1.15, bnz - 0.6, 0.9, 1.2, bnz - 0.55, [0.6, 0.6, 0.62]); k.cyl(-0.9, bnz - 0.575, 0.22, 1.05, 1.3, [0.12, 0.12, 0.12]); k.cyl(0.9, bnz - 0.575, 0.22, 1.05, 1.3, [0.12, 0.12, 0.12]); }
       k.box(x0 + 0.5, 0, D - 1.0, x0 + 3.5, 1.0, D - 0.6, [0.3, 0.3, 0.32], { solid: true }); for (var dbl = 0; dbl < 8; dbl++) k.box(x0 + 0.6 + dbl * 0.35, 1.0, D - 0.95, x0 + 0.85 + dbl * 0.35, 1.12, D - 0.65, [0.1, 0.1, 0.1]);
-      nameSign('#212121', '#ff5722');
+      k.person(x0 + 2.0, D - 1.6, [0.9, 0.3, 0.1]); nameSign('#212121', '#ff5722');
     }
     k.spawn = [0, 1.4];
   };
@@ -1267,6 +1273,7 @@
     var A = I.active; if (!A) return;
     try { if (A.group && A.group.parent) A.group.parent.remove(A.group); A.group.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material && !isShared(o.material)) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); } catch (e) {}
     if (A.col) N.removeStatic(A.col);
+    dropStaff(A);
     A.group = null; A.col = null;
   }
   function isShared(m) { for (var k in MATS) if (MATS[k] === m) return true; return false; }
@@ -1281,6 +1288,7 @@
       var grp = k.finish(T); sc.add(grp); A.group = grp; A.spec = spec;
       A.col = k.ci.length ? N.addStatic(new Float32Array(k.cv), new Uint32Array(k.ci), 'interior') : null;
       A.portals = k.portals.map(function (p) { var w = k.W(p.x, 0, p.z); return { x: w[0], z: w[2], y: w[1], label: p.label, go: p.go, id: p.id, ox: k.rx * p.nx + k.fx * p.nz, oz: k.rz * p.nx + k.fz * p.nz }; });
+      spawnStaff(k, A, spec);
       var sp = null; if (arrive) A.portals.forEach(function (p) { if (p.id === arrive) sp = [p.x + p.ox * 0.9, p.z + p.oz * 0.9]; });
       if (!sp) { var s0 = k.spawn || [0, 1.4], w = k.W(s0[0], 0, s0[1]); sp = [w[0], w[2]]; }
       place(sp[0], baseY() + 0.15, sp[1]); A.y = baseY();
@@ -1295,6 +1303,39 @@
     window.RRNYC_INTERIOR = true;
     try { var st = N.store(); st.interior = { x: I.active.back.x, y: I.active.back.y, z: I.active.back.z }; N.saveStore && N.saveStore(); } catch (e) {}
     go(desc, null);
+  }
+  // ---------------- v9.1: real SA peds as shop staff ----------------
+  var STAFF_STREET = ['bmyst', 'wmyst', 'hmyst', 'bfyst', 'wfyst', 'hfyst', 'bmori', 'wmori', 'hmori', 'bfori', 'hfori', 'omyst', 'ofyst', 'bmost', 'wmost', 'hmost', 'bmycr', 'wmybu', 'bfybu', 'wfybu'];
+  var STAFF_BY = { burger: ['wfyburg', 'wmyburg'], pizza: ['wmypizz'], chicken: ['wmybell', 'wfybell'] };
+  var STAFF_BAD = {};
+  I.staff = { spawned: 0, failed: 0, bad: STAFF_BAD };
+  function staffModel(spec, R) {
+    var sub = (spec && (spec.sub || spec.shop || spec.type)) || '';
+    var l = STAFF_BY[sub]; if (l && Math.random() < 0.8) { var m = pick(Math.random, l); if (!STAFF_BAD[m]) return m; }
+    if (Math.random() < 0.06 && !STAFF_BAD.ryder) return 'ryder';
+    for (var i = 0; i < 6; i++) { var n = pick(Math.random, STAFF_STREET); if (!STAFF_BAD[n]) return n; }
+    return 'MALE01';
+  }
+  function saHeading(dx, dz) { return Math.atan2(-dx, -dz) * 180 / Math.PI; } // engine dir (x, z) -> SA heading degrees (0 = north = -z)
+  function spawnStaff(k, A, spec) {
+    A.peds = []; var tok = A.staffTok = (A.staffTok || 0) + 1, grp = A.group; var P = window.__RR2 && window.__RR2.peds; if (!P || !P.spawnScripted || !k.people.length) return;
+    k.people.slice(0, 4).forEach(function (pp) {
+      var w = k.W(pp.x, 0, pp.z), lf = pp.face; // local facing angle: PI = towards the door (-z)
+      var lx = Math.sin(lf), lz = Math.cos(lf), dx = k.rx * lx + k.fx * lz, dz = k.rz * lx + k.fz * lz;
+      var model = staffModel(spec), hd = saHeading(dx, dz);
+      var go1 = function (m, retry) {
+        Promise.resolve().then(function () { return P.spawnScripted(m, { x: w[0], y: w[1] + 1.1, z: w[2] }, Math.atan2(dx, dz), true); }).then(function (ped) {
+          if (!ped) throw new Error('no ped');
+          if (I.active !== A || !A.group || A.group !== grp || A.staffTok !== tok) { try { P.removeScripted(ped); } catch (e) {} return; }
+          A.peds.push(ped); I.staff.spawned++;
+          try { ped.flee = 0; P.giveSequence ? P.giveSequence(ped, [{ kind: 'achieveHeading', degrees: hd }, { kind: 'standStill', seconds: 100000 }], false) : P.giveOrder(ped, { kind: 'standStill', seconds: 100000 }); } catch (e) {}
+        }).catch(function () { STAFF_BAD[m] = 1; I.staff.failed++; if (retry) go1('MALE01', false); });
+      };
+      go1(model, model !== 'MALE01');
+    });
+  }
+  function dropStaff(A) {
+    var P = window.__RR2 && window.__RR2.peds; (A.peds || []).forEach(function (ped) { try { P && P.removeScripted(ped); } catch (e) {} }); A.peds = [];
   }
   function leave() {
     var A = I.active; if (!A) return;
