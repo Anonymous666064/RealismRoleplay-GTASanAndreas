@@ -90,9 +90,11 @@ function limits() {
   const Q = PRESETS[L.quality] || PRESETS.low; let far = Q.far, flat = Q.flat;
   try { const P = N.S && N.S.preset && N.S.preset(); if (P) { far = Math.max(far, P.far * 1.1); flat = Math.max(flat, P.far * 1.15); } } catch (e) {}
   // v9.3: never past the cull distance (fog end, 400 m max); ordinary pieces stop at the object render distance
-  const d = DST(), cull = Math.max(100, Math.min(400, +d.cull || 400)), obj = Math.max(50, Math.min(cull, +d.objects || cull));
-  far = Math.min(far, cull); flat = Math.min(flat, cull + 60);
-  return { near: Math.min(Q.near, obj), far, flat, view: Math.min(CFG.VIEW_DISTANCE || 16000, Math.max(far, flat) + 40) };
+  // v9.8: one circle for everything (tall towers and flat pieces too), and the camera sees no further than it, so a big
+  // merged piece that reaches into the circle is cut at its edge instead of showing its far end through the fog
+  const d = DST(), cull = Math.max(100, Math.min(400, +d.cull || 185)), obj = Math.max(50, Math.min(cull, +d.objects || cull));
+  far = Math.min(far, cull); flat = Math.min(flat, cull);
+  return { near: Math.min(Q.near, obj), far, flat, cull, view: Math.min(CFG.VIEW_DISTANCE || 16000, cull + 2) };
 }
 // v9.3: distance and density settings (dev menu sliders, /nyc dist)
 // v9.5: streetlight colour by neighbourhood: crisp white LED in the well-kept parts of Manhattan, warm sodium yellow
@@ -136,7 +138,7 @@ function lodShadow(v, on) { // shadows only for things close to you
   if (!on) PERF.shadowOff++;
 }
 L.perf = PERF;
-function DST() { return window.__RR_DIST || { cull: 400, objects: 400, peds: 1, cars: 1, fog: true }; }
+function DST() { return window.__RR_DIST || { cull: 185, objects: 400, peds: 1, cars: 1, fog: true }; }
 
 // ---------------------------------------------------------------- WebGPU side
 let THREE = null, TSL = null, R = null, scene = null, cam = null, pipe = null, grade = null, light = null;
@@ -152,6 +154,64 @@ async function hasWebGPU() {
 const yieldNow = () => new Promise((r) => setTimeout(r, 0));
 // let the game draw a few frames between the heavy steps so it never looks frozen
 const breathe = () => new Promise((r) => { let n = 0; const f = () => (++n >= 2 ? setTimeout(r, 0) : requestAnimationFrame(f)); requestAnimationFrame(f); });
+
+// v9.8: gas stations on the corner lots buildings.js cleared for them: canopy with lights, pump islands, a price sign
+// and a deli/convenience store at the back. Each is registered with the fuel system so you can fill up there (J).
+const GAS_BRANDS = [['MOBIL', 0x1f4fa8, 0xd8262e], ['SHELL', 0xf3c613, 0xd8262e], ['BP', 0x1a8a3a, 0xf2e600], ['SUNOCO', 0x1b3a8a, 0xf3c613], ['GETTY', 0x14283f, 0xd8262e], ['GULF', 0xf07a1a, 0x1b3a8a], ['CITGO', 0xffffff, 0xd8262e], ['EXXON', 0xffffff, 0xd8262e]];
+function buildGas(sites) {
+  const T = THREE, cols = [], extra = []; L.gas = [];
+  const mats = new Map(), mat = (c, em) => { const k = c + ':' + (em || 0); if (!mats.has(k)) mats.set(k, new T.MeshStandardMaterial({ color: c, roughness: 0.7, metalness: 0.1, emissive: em ? c : 0x000000, emissiveIntensity: em || 0 })); return mats.get(k); };
+  const signs = new Map(), signMat = (text, bg, fg, w, h) => {
+    const k = text + bg; if (signs.has(k)) return signs.get(k);
+    let m = null;
+    try {
+      const cv = document.createElement('canvas'); cv.width = w || 512; cv.height = h || 96; const x = cv.getContext('2d');
+      x.fillStyle = '#' + bg.toString(16).padStart(6, '0'); x.fillRect(0, 0, cv.width, cv.height);
+      x.fillStyle = fg; x.font = 'bold ' + Math.round(cv.height * 0.62) + 'px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText(text, cv.width / 2, cv.height / 2 + 2, cv.width - 16);
+      const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace;
+      m = new T.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.6 });
+    } catch (e) { m = mat(bg, 0.35); }
+    signs.set(k, m); return m;
+  };
+  sites.forEach((g, n) => {
+    const br = GAS_BRANDS[n % GAS_BRANDS.length], grp = new T.Group(); grp.name = 'RR_GAS_' + n;
+    const add = (x0, y0, z0, x1, y1, z1, c, em, solid) => {
+      const m = new T.Mesh(new T.BoxGeometry(Math.max(0.05, x1 - x0), Math.max(0.05, y1 - y0), Math.max(0.05, z1 - z0)), c && c.isMaterial ? c : mat(c, em));
+      m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = y1 - y0 > 1; m.receiveShadow = true; grp.add(m);
+      if (solid) cols.push({ minX: x0, maxX: x1, minZ: z0, maxZ: z1, minY: 0, maxY: y1 });
+    };
+    // local frame: u from the street corner into the block along x, v along z
+    const ux = g.sx, vz = g.sz, ox = g.sx > 0 ? g.x0 : g.x1, oz = g.sz > 0 ? g.z0 : g.z1;
+    const P = (u, v) => [ox + ux * u, oz + vz * v];
+    const boxUV = (u0, y0, v0, u1, y1, v1, c, em, solid) => { const a = P(u0, v0), b = P(u1, v1); add(Math.min(a[0], b[0]), y0, Math.min(a[1], b[1]), Math.max(a[0], b[0]), y1, Math.max(a[1], b[1]), c, em, solid); };
+    boxUV(0, 0.2, 0, 36, 0.25, 30, 0x3a3b3d); // fresh asphalt
+    // store (deli / convenience) in the inner corner
+    boxUV(20, 0.25, 18, 36, 4.8, 30, 0xd9d2c3, 0, true);
+    boxUV(20, 4.8, 18, 36, 5.4, 30, br[1]);                                  // roof band in the brand colour
+    boxUV(21, 0.6, 17.9, 35, 3.0, 18.0, 0x2a3a48, 0.15);                     // shop window
+    boxUV(26.5, 0.25, 17.85, 28.5, 2.6, 17.95, 0x1a1a1c);                     // door
+    boxUV(21, 3.3, 17.8, 35, 4.4, 17.9, signMat('DELI GROCERY  24 HRS', 0xc81e1e, '#ffffff', 768, 64)); // sign board
+    boxUV(33, 0.25, 30, 35, 1.4, 31, 0x2b5a2e, 0, true);                      // dumpster behind
+    // canopy over two pump islands
+    boxUV(3, 5.4, 3, 19, 6.1, 15, br[1]); boxUV(3.1, 5.3, 3.1, 18.9, 5.4, 14.9, 0xf4f1e6, 0.6);
+    for (const [u, v] of [[5, 5], [17, 5], [5, 13], [17, 13]]) boxUV(u - 0.25, 0.25, v - 0.25, u + 0.25, 5.4, v + 0.25, 0xe8e8e8, 0, true);
+    for (const v of [6.5, 11.5]) {
+      boxUV(6, 0.25, v - 0.6, 16, 0.45, v + 0.6, 0xbfbfbf, 0, true);        // island curb
+      for (const u of [8, 14]) { boxUV(u - 0.4, 0.45, v - 0.3, u + 0.4, 2.1, v + 0.3, 0xeeeeee, 0, true); boxUV(u - 0.42, 1.6, v - 0.32, u + 0.42, 2.1, v + 0.32, br[2], 0.2); }
+      boxUV(10.6, 0.45, v - 0.25, 11.4, 1.3, v + 0.25, 0x3a6ea5);           // trash can / washer bucket
+    }
+    // price sign on the corner
+    boxUV(1.2, 0.25, 1.2, 1.6, 6.5, 1.6, 0x707070, 0, true); boxUV(0.4, 6.5, 0.9, 2.4, 9.3, 1.9, br[1], 0.25); boxUV(0.45, 8.2, 0.85, 2.35, 9.2, 1.95, signMat(br[0], br[1], br[2] === 0xf2e600 ? '#f2e600' : '#' + br[2].toString(16).padStart(6, '0'), 256, 128)); boxUV(0.5, 6.7, 0.85, 2.3, 7.9, 1.95, signMat('REG 3.49', 0x111111, '#ffb000', 256, 128));
+    boxUV(3, 5.5, 2.95, 19, 6.05, 3.0, signMat(br[0], br[1], '#' + br[2].toString(16).padStart(6, '0'), 512, 64)); // brand on the canopy
+    scene.add(grp);
+    const c = P(11, 9), e = N.s2e(c[0], c[1]), name = br[0].charAt(0) + br[0].slice(1).toLowerCase() + ' gas & deli';
+    L.gas.push({ x: c[0], z: c[1], name });
+    extra.push({ name: name + ' (New York)', x: e.x, y: -e.z, z: (N.X.ground || 0) + 0.5, nyc: true });
+  });
+  window.__RR_GAS_EXTRA = (window.__RR_GAS_EXTRA || []).filter((s) => !s.nyc).concat(extra);
+  return { colliders: cols };
+}
 
 async function build() {
   if (building) return building;
@@ -200,6 +260,7 @@ async function build() {
     const { colliders: lc } = buildLandmarks(scene); step('landmarks', 31); await breathe();
     const blocks = buildCityBlocks(scene, lc); step('buildings', 55); await breathe();
     let all = [...lc, ...blocks.colliders, ...boroughs.colliders, ...(cityGrid.colliders || [])];
+    try { const gs = buildGas(blocks.gasSites || []); all.push(...gs.colliders); step('gas stations ' + L.gas.length, 56); } catch (e) { N.say('[city] gas stations: ' + e.message); }
     const details = buildStreetDetails(scene, all); step('street details', 75); await breathe();
     try { if (details.setLampTone) details.setLampTone(lampTone); } catch (e) { N.say('[city] streetlight tones: ' + e.message); }
     colSrc = { colliders: [...all], footprints: details.footprints || [], trees: details.treeField && details.treeField.sites ? [...details.treeField.sites] : [] };
@@ -414,7 +475,7 @@ function renderCity(ec, w, h) {
   if (canvas.width !== sw || canvas.height !== sh) R.setSize(sw, sh, false);
   // camera: same lens (field of view), same pose, in the city's frame; it sees no further than the load radius
   cam.fov = ec.fov; cam.aspect = ec.aspect || sw / sh; cam.zoom = ec.zoom || 1;
-  cam.near = Math.max(0.1, ec.near || 0.3); cam.far = Math.max(ec.far || 0, lim.view);
+  cam.near = Math.max(0.1, ec.near || 0.3); cam.far = Math.max(cam.near + 10, lim.view);
   if (ec.filmOffset) cam.filmOffset = ec.filmOffset;
   cam.updateProjectionMatrix();
   M.multiplyMatrices(Ginv, ec.matrixWorld); cam.matrix.copy(M); cam.matrix.decompose(cam.position, cam.quaternion, cam.scale); cam.updateMatrixWorld(true);
@@ -921,6 +982,16 @@ L.buildingsNearE = function (ex, ez, r) {
     }
   }
   return out;
+};
+// v9.8: how built-up it is around an engine point (buildings taller than 8 m within r): the cull circle widens where few
+L.densityE = function (ex, ez, r) {
+  const idx = colIndex(); if (!idx || !G || !Ginv) return null;
+  const sp = toS({ x: ex, y: 0, z: ez }); let n = 0;
+  for (let ix = Math.floor((sp.x - r) / CELL); ix <= Math.floor((sp.x + r) / CELL); ix++) for (let iz = Math.floor((sp.z - r) / CELL); iz <= Math.floor((sp.z + r) / CELL); iz++) {
+    const l = idx.get(ix + ',' + iz); if (!l) continue;
+    for (const it of l) { if (it.t !== 'c') continue; const c = it.c; if (!(c.maxY > 8)) continue; if (Math.hypot((c.minX + c.maxX) / 2 - sp.x, (c.minZ + c.maxZ) / 2 - sp.z) < r) n++; }
+  }
+  return n;
 };
 L.collision = COL; L.props = PROPS; L._scene = () => scene; L.Ginv = () => Ginv; L.three = () => THREE;
 
@@ -1539,6 +1610,40 @@ function trTick() {
   else if (TR.parkedOn && TR.parked.length < wantP) trSpawn(me, true);
 }
 setInterval(() => { try { trTick(); } catch (e) { if (!TR._e) { TR._e = 1; N.say('[city] traffic: ' + e.message); } } }, 400);
+// v9.8: the low-rise neighbourhoods on the sides (nyc-districts.js) no longer draw fake box cars: their kerb, driveway and
+// lot slots get real game cars, parked and empty, in the slots near you (you can steal them like any parked car)
+const DPK = L.districtParked = { list: [], made: 0, max: (CFG.DISTRICTS && CFG.DISTRICTS.PARKED) || 14, radius: 95 };
+function dpkTick() {
+  const F = trFleet(), D = N.D;
+  const clear = () => { if (DPK.list.length) { DPK.list.forEach((c) => { if (!c.released) trDrop(c); if (c.slot) c.slot._c = null; }); DPK.list = []; } };
+  if (!F || !D || !D.parkSlots || !D.ready || !G || !TR.on || !TR.parkedOn || window.RRNYC_INTERIOR) { clear(); return; }
+  const pos = N.pos(); if (!pos) return; const me = N.e2s(pos.x, pos.z);
+  for (const c of DPK.list) {
+    if (c.dead) continue; const v = c.veh; if (!v || v.disposed) { c.dead = true; continue; }
+    if (v.occupied || F.occupied === v || v.wrecked) { trRelease(c, 'player'); if (c.slot) c.slot._gone = true; continue; }
+    const pd = Math.hypot(c.x - me.x, c.z - me.z); if (pd > DPK.radius + 30) { trDrop(c); if (c.slot) c.slot._c = null; continue; }
+    lodShadow(v, pd < 45); const nw = performance.now(); if (!c.pt || nw - c.pt > 4000) { c.pt = nw; c.gx0 = null; trPlace(c, c.x, c.z, c.fdx, c.fdz); }
+  }
+  DPK.list = DPK.list.filter((c) => !c.dead);
+  const slots = D.parkSlots(me.x, me.z, DPK.radius); if (!slots.length || DPK.spawning) return;
+  const dens = Math.max(0, Math.min(2, DST().cars == null ? 1 : +DST().cars)), want = Math.round(DPK.max * dens * perfScale());
+  if (DPK.list.length > want) { let f = null, fd = -1; for (const c of DPK.list) { const d = Math.hypot(c.x - me.x, c.z - me.z); if (d > fd) { fd = d; f = c; } } if (f) { trDrop(f); f.dead = true; if (f.slot) f.slot._c = null; DPK.list = DPK.list.filter((c) => !c.dead); } return; }
+  if (DPK.list.length >= want) return;
+  let best = null, bd = 1e9;
+  for (const q of slots) { if (q._c || q._gone) continue; const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < 10 || d >= bd) continue;
+    if (DPK.list.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < 4.5)) continue; best = q; bd = d; }
+  if (!best) return;
+  const q = best, model = trModel(true, false), g = toE(q.x, 0, q.z), f = toE(q.x + q.dx, 0, q.z + q.dz);
+  const c = { x: q.x, z: q.z, fdx: q.dx, fdz: q.dz, v: 0, model, parked: true, off: 0.9, slot: q, district: true };
+  q._c = c; DPK.spawning = true;
+  Promise.resolve().then(() => F.spawnScriptCar(model, { x: g.x, y: g.y + 1.2, z: g.z }, Math.atan2(-(f.x - g.x), -(f.z - g.z)))).then((veh) => {
+    DPK.spawning = false; if (!veh) throw new Error('no car');
+    c.veh = veh; DPK.made++; try { veh.missionCar = true; } catch (e2) {}
+    if (q._c !== c) { trDrop(c); return; }
+    trKinematic(c); trPlace(c, q.x, q.z, q.dx, q.dz); DPK.list.push(c);
+  }).catch(() => { DPK.spawning = false; q._c = null; TR.bad.add(model); });
+}
+setInterval(() => { try { dpkTick(); } catch (e) { if (!DPK._e) { DPK._e = 1; N.say('[city] district parked cars: ' + e.message); } } }, 450);
 L.trafficCmd = function (arg) {
   const st = N.store(); arg = String(arg || '').trim().toLowerCase();
   if (arg === 'off') { TR.on = false; st.trafficOff = true; N.saveStore(); return 'New York traffic off.'; }

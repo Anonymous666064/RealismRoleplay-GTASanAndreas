@@ -1570,7 +1570,7 @@
       var F = { stations: ST, filling: null };
       function capOf(v) { var m = v && v.modelId; if (BIG.indexOf(m) >= 0) return 160; if ([487,497,469,425,520,519,593,513,417,447,548,563,553,577,592,511,512,476,460].indexOf(m) >= 0) return 300; if (m >= 400 && [481,509,510].indexOf(m) >= 0) return 1e9; return 60; }
       F.rec = function (v) { var r = map.get(v); if (!r) { var c = capOf(v); r = { cap: c, l: c * (0.55 + Math.random() * 0.45), warned: false }; map.set(v, r); } return r; };
-      F.nearest = function () { var p = pos(); if (!p) return null; var best = null, bd = 1e9; ST.forEach(function (s) { var d = Math.hypot(s.x - p.x, s.y - p.y); if (d < bd) { bd = d; best = s; } }); return best ? { s: best, d: bd } : null; };
+      F.nearest = function () { var p = pos(); if (!p) return null; var best = null, bd = 1e9; ST.concat(window.__RR_GAS_EXTRA || []).forEach(function (s) { var d = Math.hypot(s.x - p.x, s.y - p.y); if (d < bd) { bd = d; best = s; } }); return best ? { s: best, d: bd } : null; };
       F.tick = function (dt) {
         var v = veh(); if (!v) { F.filling = null; return; }
         var r = F.rec(v); if (r.cap > 1e8) return;
@@ -6008,7 +6008,11 @@
               return '<div class="r"><div class="t"><b>' + h(label) + ' <span id="dsv-' + key + '">' + fmt + '</span></b><small>' + h(sub) + '</small></div><div class="bs" style="flex:1;min-width:180px"><input type="range" style="width:100%" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '" oninput="window.__RR_DIST.set(\'' + key + '\',this.value);var e=document.getElementById(\'dsv-' + key + '\');if(e)e.textContent=' + (unit === 'm' ? 'window.__RR_DIST.' + key + '+\' m\'' : '\'x\'+(+window.__RR_DIST.' + key + ').toFixed(2)') + ';"></div></div>';
             };
             o += sec('View');
-            o += sl('cull', 'Cull distance (fog end)', 100, 400, 10, 'm', 'Nothing is drawn past this. The fog thickens up to it and hides the unloaded world. 400 m max.');
+            o += '<div class="g">' + b((DS.cullAuto !== false ? '\u2713 ' : '') + 'Auto cull circle (city / open areas)', function () { DS.set('cull', 'auto'); render(); }, DS.cullAuto !== false ? 'acc' : '') + b((DS.cullAuto === false ? '\u2713 ' : '') + 'Fixed cull circle', function () { DS.set('cull', DS.cullMan || DS.cull); render(); }, DS.cullAuto === false ? 'acc' : '') + '</div>';
+            if (DS.cullAuto !== false) {
+              o += sl('cullCity', 'Cull circle in the city', 100, 400, 5, 'm', 'Dense streets. Everything past it is unloaded; the fog ends at it. Default 185 m.');
+              o += sl('cullOpen', 'Cull circle in big / open areas', 100, 400, 5, 'm', 'Parks, waterfront, the neighbourhoods on the sides, San Andreas, the highway. Default 200 m.');
+            } else o += sl('cull', 'Cull distance (fog end)', 100, 400, 5, 'm', 'Nothing is drawn or kept loaded past this. The fog ends at it.');
             o += sl('objects', 'Object render distance', 50, 400, 10, 'm', 'Buildings, props and trees nearer than this. Lower = more FPS.');
             o += '<div class="g">' + b((DS.fog ? '\u2713 ' : '') + 'Distance fog on', function () { DS.set('fog', true); render(); }, DS.fog ? 'acc' : '') + b((!DS.fog ? '\u2713 ' : '') + 'Fog off (hard cut)', function () { DS.set('fog', false); render(); }, !DS.fog ? 'acc' : '') + '</div>';
             o += sec('Density');

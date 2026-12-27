@@ -25,7 +25,9 @@ import {
   ISLAND_BOUNDS,
   LANDMARK_SITES,
   streetZ,
-  avenueX
+  avenueX,
+  BLOCKS,
+  blockAt
 } from './city-config.js';
 import {
   createPreWarBuildingMaterial,
@@ -242,15 +244,53 @@ function buildCityBlocks(scene, landmarkColliders = []) {
     if (!t) return null;
     return { height: Infinity, x: t.x, z: t.z, x0: t.x - t.w / 2 - 3, x1: t.x + t.w / 2 + 3, z0: t.z - t.d / 2 - 3, z1: t.z + t.d / 2 + 3, ...(o || {}) };
   }).filter(Boolean);
+  const hitR = (a, x0, x1, z0, z1) => a.x0 < x1 && a.x1 > x0 && a.z0 < z1 && a.z1 > z0;
+  // v9.8 (Realism Roleplay): small structures standing inside a park (Central Park, Riverside Park, the Broadway malls,
+  // playgrounds...) came out as shop buildings in the middle of the grass. Real big buildings that sit on park land
+  // (the Met, the Natural History Museum, the library, City Hall) stay.
+  const pipF = (r, x, z) => { let ins = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) { if ((r[i + 1] > z) !== (r[j + 1] > z) && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) ins = !ins; } return ins; };
+  const parkRings = [];
+  for (const pk of (GEO.parks || [])) for (const r of (pk.rings || [])) {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); z0 = Math.min(z0, r[i + 1]); z1 = Math.max(z1, r[i + 1]); }
+    parkRings.push({ r, x0, x1, z0, z1 });
+  }
+  const inParkLand = (x, z) => {
+    const cp = CENTRAL_PARK_BOUNDS; if (cp && x > cp.minX && x < cp.maxX && z > cp.minZ && z < cp.maxZ) return true;
+    const bl = blockAt(x, z); if (bl && bl.median) return true;
+    for (const q of parkRings) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && pipF(q.r, x, z)) return true;
+    return false;
+  };
+  const parkStray = (b) => (b.height <= 20 || (b.maxX - b.minX) * (b.maxZ - b.minZ) < 400) && inParkLand((b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2);
+  // v9.8: gas stations all over Manhattan: a corner lot on about one block in 25, at least 600 m apart, never where
+  // a tall building stands. The corner is cleared and slop-layer.js builds the station (canopy, pumps, a deli) on it.
+  const GAS_SITES = (() => {
+    const out = [], clear = (globalThis.RRNYC_SLOP_CLEAR || []);
+    const h = (n) => { n = Math.imul(n ^ 0x9e3779b9, 2654435761) >>> 0; n ^= n >>> 15; return Math.imul(n, 2246822519) >>> 0; };
+    const cand = BLOCKS.filter((b) => b.rect && !b.median && !(b.park > 0.05) && b.maxX - b.minX > 60 && b.maxZ - b.minZ > 50 && b.maxZ - b.minZ < 260 && b.minZ > -7100)
+      .map((b) => ({ b, k: h(b.id + 7) })).sort((a, c) => a.k - c.k);
+    for (const { b, k } of cand) {
+      if (out.length >= 46) break;
+      const cx = k & 1 ? b.maxX : b.minX, cz = k & 2 ? b.maxZ : b.minZ, sx = k & 1 ? -1 : 1, sz = k & 2 ? -1 : 1;
+      const x0 = Math.min(cx + sx * 4, cx + sx * 40), x1 = Math.max(cx + sx * 4, cx + sx * 40), z0 = Math.min(cz + sz * 4, cz + sz * 34), z1 = Math.max(cz + sz * 4, cz + sz * 34);
+      if (clear.some((c) => x1 > c.x0 && x0 < c.x1 && z1 > c.z0 && z0 < c.z1)) continue;
+      if (out.some((o) => Math.hypot(o.cx - (x0 + x1) / 2, o.cz - (z0 + z1) / 2) < 600)) continue;
+      if (LANDMARK_RESERVE.some((r) => hitR(r, x0 - 10, x1 + 10, z0 - 10, z1 + 10))) continue;
+      const hits = REAL_BUILDINGS.filter((q) => q.maxX > x0 && q.minX < x1 && q.maxZ > z0 && q.minZ < z1);
+      if (hits.some((q) => q.height > 30 || (q.maxX - q.minX) * (q.maxZ - q.minZ) > 2500)) continue;
+      out.push({ x0, x1, z0, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, sx, sz, block: b.id });
+    }
+    return out;
+  })();
+  const onGasSite = (b) => GAS_SITES.some((g) => b.maxX > g.x0 && b.minX < g.x1 && b.maxZ > g.z0 && b.minZ < g.z1);
   // Keep the authored landmark models; the survey supplies the surrounding buildings.
-  const surveyedBuildings = REAL_BUILDINGS.filter((b) => !LANDMARK_RESERVE.some((h) =>
+  const surveyedBuildings = REAL_BUILDINGS.filter((b) => !parkStray(b) && !onGasSite(b) && !LANDMARK_RESERVE.some((h) =>
     b.polygons.some((p) => polygonContains({ outer: p.outer, holes: [] }, h.x, h.z)))
     && !landmarkColliders.some((c) => b.minX < c.maxX && b.maxX > c.minX && b.minZ < c.maxZ && b.maxZ > c.minZ
       && b.polygons.some((p) => polygonBoxOverlaps(p, (c.minX + c.maxX) / 2, (c.minZ + c.maxZ) / 2,
         (c.maxX - c.minX) / 2, (c.maxZ - c.minZ) / 2))));
   const landmarkReserves = [...LANDMARK_RESERVE, ...landmarkColliders.map((c) =>
     ({ x0: c.minX, x1: c.maxX, z0: c.minZ, z1: c.maxZ, height: c.maxY ?? Infinity }))];
-  const hitR = (a, x0, x1, z0, z1) => a.x0 < x1 && a.x1 > x0 && a.z0 < z1 && a.z1 > z0;
   const buildingReserves = [];
   const reserveCells = new Map();
   function addReserve(r) {
@@ -283,6 +323,7 @@ function buildCityBlocks(scene, landmarkColliders = []) {
   function overlapsParkOrLandmark(minX, maxX, minZ, maxZ) {
     const cp = CENTRAL_PARK_BOUNDS;
     if (maxX > cp.minX && minX < cp.maxX && maxZ > cp.minZ && minZ < cp.maxZ) return true;
+    if (GAS_SITES.some((g) => hitR(g, minX, maxX, minZ, maxZ))) return true;
     return LANDMARK_RESERVE.some((h) => hitR(h, minX, maxX, minZ, maxZ));
   }
 
@@ -733,6 +774,7 @@ function buildCityBlocks(scene, landmarkColliders = []) {
   return {
     group,
     colliders,
+    gasSites: GAS_SITES,
     allBlocks,
     update,
     updateLights: storefrontDetails.updateLights

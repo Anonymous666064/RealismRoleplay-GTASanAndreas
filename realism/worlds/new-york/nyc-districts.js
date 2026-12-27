@@ -286,7 +286,7 @@
     if (gfKind) { // ground floor band
       for (var t = 0; t < nb; t += 4) {
         var k = Math.min(4, nb - t), sx = ax + ux * t, sz = az + uz * t, ex = ax + ux * (t + k), ez = az + uz * (t + k);
-        var cell = gfKind === 'store' ? [Math.floor(R() * 8), 4] : gfKind === 'ware' ? [4 + Math.floor(R() * 4), 5] : gfKind === 'pg' ? [6 + Math.floor(R() * 2), 7] : gfKind === 'burnt' ? [Math.floor(R() * 4), 6] : [Math.floor(R() * 4), 5];
+        var cell = gfKind === 'store' ? [D._deli || R() < 0.3 ? 0 : Math.floor(R() * 8), 4] : gfKind === 'ware' ? [4 + Math.floor(R() * 4), 5] : gfKind === 'pg' ? [6 + Math.floor(R() * 2), 7] : gfKind === 'burnt' ? [Math.floor(R() * 4), 6] : [Math.floor(R() * 4), 5];
         var hh = gfKind === 'pg' ? FLOOR : GFH;
         var uv = gfKind === 'pg' ? atlasUV(cell[0], cell[1], 0, k / 4, 0, 0.25) : atlasUV(cell[0], cell[1], 0, k / 4, 0, 1);
         wallQ(gb, sx, sz, ex, ez, y, y + hh, tint, uv);
@@ -327,6 +327,26 @@
       var sides2 = [[x0, z0, x1, z0, b.front === 'n'], [x1, z0, x1, z1, b.front === 'e'], [x1, z1, x0, z1, b.front === 's'], [x0, z1, x0, z0, b.front === 'w']];
       sides2.forEach(function (s) { ytop = facade(B, s[0], s[1], s[2], s[3], y0, fl, st, gf === 'none' ? null : s[4] ? gf : (gf === 'pg' ? 'pg' : gf === 'burnt' ? 'burnt' : 'plain'), tint, R) || ytop; });
     }
+    // v9.8: apartments look built, not boxed: a cornice, fire escapes, window AC units, an entrance with a canopy
+    if (b.style !== 'ware' && b.style !== 'burnt' && b.style !== 'pg' && fl >= 2 && b.front) {
+      var fr = b.front, fA = fr === 'n' || fr === 's', fn = fr === 'n' || fr === 'w' ? -1 : 1, fline = fr === 'n' ? z0 : fr === 's' ? z1 : fr === 'w' ? x0 : x1;
+      var lo = fA ? x0 : z0, hi = fA ? x1 : z1, flen = hi - lo;
+      var fb = function (a0, a1, yA, yB, o0, o1, c) { var p0 = fline + fn * o0, p1 = fline + fn * o1; if (fA) box(B.solid, a0, yA, Math.min(p0, p1), a1, yB, Math.max(p0, p1), c); else box(B.solid, Math.min(p0, p1), yA, a0, Math.max(p0, p1), yB, a1, c); };
+      var cc2 = shade(b.parapet || [0.62, 0.56, 0.48], 1.05);
+      fb(lo - 0.1, hi + 0.1, ytop - 0.55, ytop - 0.1, 0, 0.45, cc2); fb(lo - 0.15, hi + 0.15, ytop - 0.1, ytop + 0.05, 0, 0.55, shade(cc2, 0.9));
+      var y1st = y0 + (gf && gf !== 'none' ? GFH : 0);
+      if ((b.style === 'red' || b.style === 'redBad' || b.style === 'brown' || b.style === 'grey' || b.style === 'siding') && fl >= 4 && flen > 7 && R() < 0.65) {
+        var ea = lo + flen * (0.3 + R() * 0.4) - 2.2, eb = ea + 4.4, iron2 = [0.09, 0.09, 0.1];
+        for (var fy = y1st + FLOOR - 0.1; fy < ytop - 1.5; fy += FLOOR) {
+          fb(ea, eb, fy, fy + 0.08, 0, 1.2, iron2); fb(ea, eb, fy + 0.95, fy + 1.0, 1.15, 1.22, iron2);
+          fb(ea, ea + 0.06, fy, fy + 1.0, 0, 1.22, iron2); fb(eb - 0.06, eb, fy, fy + 1.0, 0, 1.22, iron2);
+          for (var bb = ea + 0.4; bb < eb; bb += 0.4) fb(bb, bb + 0.03, fy, fy + 0.95, 1.17, 1.22, iron2);
+          fb(ea + 0.6, ea + 0.66, fy - FLOOR + 1.0, fy, 0.5, 0.56, iron2); fb(ea + 1.2, ea + 1.26, fy - FLOOR + 1.0, fy, 0.5, 0.56, iron2); // ladder
+        }
+      }
+      for (var ay = y1st + 0.9; ay < ytop - 1.5; ay += FLOOR) for (var aa = lo + 1.7; aa < hi - 1.5; aa += BAY) if (R() < 0.09) fb(aa - 0.35, aa + 0.35, ay, ay + 0.45, 0, 0.42, [0.72, 0.72, 0.7]);
+      if (gf !== 'store' && gf !== 'none' && flen > 6) { var da = lo + flen / 2; fb(da - 0.7, da + 0.7, y0, y0 + 2.4, 0, 0.06, [0.2, 0.14, 0.1]); fb(da - 1.2, da + 1.2, y0 + 2.6, y0 + 2.75, 0, 1.4, [0.12, 0.14, 0.18]); fb(da - 1.0, da + 1.0, y0, y0 + 0.15, 0, 1.0, [0.6, 0.58, 0.55]); }
+    }
     // roof + parapet
     top(B.solid, x0, z0, x1, z1, ytop, R() < 0.5 ? COL.roof : COL.roofGravel, 4);
     var p = 0.35, ph = b.style === 'ware' ? 0.6 : 0.9, pc = shade(b.parapet || [0.42, 0.36, 0.32], 1);
@@ -361,34 +381,76 @@
       triPts(gb, [[x0, ye, z0], [xm, yr, z0], [x1, ye, z0]], shade(wallC, 0.86)); triPts(gb, [[x1, ye, z1], [xm, yr, z1], [x0, ye, z1]], shade(wallC, 0.9));
     }
   }
+  // v9.8: houses redesigned: stone foundation, corner boards and frieze, shutters and sills on every window, a chimney,
+  // a porch with railings, an attached garage with a driveway on about half of them (a real car can park there),
+  // a mailbox at the gate and trash cans by the side
+  var SHUTTER_COLS = [[0.1, 0.18, 0.12], [0.08, 0.08, 0.09], [0.38, 0.1, 0.1], [0.14, 0.2, 0.32], [0.35, 0.33, 0.3]];
   function house(B, lx0, lz0, lx1, lz1, side, R) {
     var y = g0() + Y_WALK, alongX = side === 'n' || side === 's', set = 4.5 + R() * 1.5, dep = 9 + R() * 2.5;
     var wl = (alongX ? lx1 - lx0 : lz1 - lz0) - 4.2, x0, x1, z0, z1;
-    if (alongX) { x0 = lx0 + 1.2; x1 = x0 + wl; if (side === 'n') { z0 = lz0 + set; z1 = z0 + dep; } else { z1 = lz1 - set; z0 = z1 - dep; } }
+    var gar = alongX && wl > 10.5 && R() < 0.5, gw = 3.8; if (gar) wl -= gw + 0.3;
+    var garLeft = R() < 0.5;
+    if (alongX) { x0 = lx0 + 1.2 + (gar && garLeft ? gw + 0.3 : 0); x1 = x0 + wl; if (side === 'n') { z0 = lz0 + set; z1 = z0 + dep; } else { z1 = lz1 - set; z0 = z1 - dep; } }
     else { z0 = lz0 + 1.2; z1 = z0 + wl; if (side === 'w') { x0 = lx0 + set; x1 = x0 + dep; } else { x1 = lx1 - set; x0 = x1 - dep; } }
     var fl = R() < 0.3 ? 1 : 2, H = fl * 3.0 + 0.5, wc = HOUSE_COLS[Math.floor(R() * HOUSE_COLS.length)], rc = ROOF_COLS[Math.floor(R() * ROOF_COLS.length)], trim = [0.93, 0.93, 0.9];
-    box(B.solid, x0, y, z0, x1, y + 0.5, z1, [0.55, 0.53, 0.5]); box(B.solid, x0, y + 0.5, z0, x1, y + H, z1, wc);
-    gable(B.solid, x0, z0, x1, z1, y + H, y + H + 2.4 + R() * 0.8, alongX, rc, wc);
-    // front face: door, windows, porch
-    var fx, fz, ux, uz, nx, nz; // front centre line, along-front unit, outward normal
-    if (side === 'n') { fz = z0; ux = 1; uz = 0; nx = 0; nz = -1; } else if (side === 's') { fz = z1; ux = 1; uz = 0; nx = 0; nz = 1; } else if (side === 'w') { fx = x0; ux = 0; uz = 1; nx = -1; nz = 0; } else { fx = x1; ux = 0; uz = 1; nx = 1; nz = 0; }
+    var shc = SHUTTER_COLS[Math.floor(R() * SHUTTER_COLS.length)], stone = R() < 0.5 ? [0.55, 0.53, 0.5] : [0.5, 0.38, 0.32];
+    box(B.solid, x0 - 0.05, y, z0 - 0.05, x1 + 0.05, y + 0.6, z1 + 0.05, stone); box(B.solid, x0, y + 0.6, z0, x1, y + H, z1, wc);
+    // corner boards and a frieze band under the eaves
+    [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].forEach(function (c) { box(B.solid, c[0] - 0.08, y + 0.6, c[1] - 0.08, c[0] + 0.08, y + H, c[1] + 0.08, trim); });
+    box(B.solid, x0 - 0.06, y + H - 0.32, z0 - 0.06, x1 + 0.06, y + H, z1 + 0.06, trim);
+    if (fl === 2) box(B.solid, x0 - 0.04, y + 3.35, z0 - 0.04, x1 + 0.04, y + 3.47, z1 + 0.04, shade(wc, 0.85));
+    var ridge = y + H + 2.4 + R() * 0.8;
+    gable(B.solid, x0, z0, x1, z1, y + H, ridge, alongX, rc, wc);
+    // chimney through the roof near one gable end
+    var chx = alongX ? (R() < 0.5 ? x0 + 1.2 : x1 - 1.9) : (x0 + x1) / 2 + 0.6, chz = alongX ? (z0 + z1) / 2 + 0.6 : (R() < 0.5 ? z0 + 1.2 : z1 - 1.9);
+    box(B.solid, chx, y + H - 0.5, chz, chx + 0.75, ridge + 1.0, chz + 0.75, [0.48, 0.26, 0.2]); box(B.solid, chx - 0.06, ridge + 1.0, chz - 0.06, chx + 0.81, ridge + 1.12, chz + 0.81, [0.35, 0.33, 0.32]);
+    // front face: door, windows with shutters and sills, porch
+    var fx, fz, nx, nz;
+    if (side === 'n') { fz = z0; nx = 0; nz = -1; } else if (side === 's') { fz = z1; nx = 0; nz = 1; } else if (side === 'w') { fx = x0; nx = -1; nz = 0; } else { fx = x1; nx = 1; nz = 0; }
     var a0 = alongX ? x0 : z0, a1 = alongX ? x1 : z1, L = a1 - a0, dpos = a0 + L * (R() < 0.5 ? 0.3 : 0.7);
     function at(a, off) { return alongX ? [a, fz + nz * off] : [fx + nx * off, a]; }
     function pane(a, yb, w, h, c, off) { var p = at(a, off || 0.06), hw = w / 2; if (alongX) box(B.solid, p[0] - hw, yb, Math.min(p[1], fz), p[0] + hw, yb + h, Math.max(p[1], fz), c); else box(B.solid, Math.min(p[0], fx), yb, p[1] - hw, Math.max(p[0], fx), yb + h, p[1] + hw, c); }
-    pane(dpos, y + 0.5, 1.3, 2.3, trim, 0.05); pane(dpos, y + 0.55, 1.0, 2.1, [0.35 + R() * 0.3, 0.18, 0.12], 0.09);
-    for (var f = 0; f < fl; f++) for (var wi = 0; wi < 3; wi++) { var a = a0 + L * (wi + 0.5) / 3; if (f === 0 && Math.abs(a - dpos) < 1.6) continue; var yb = y + 1.4 + f * 3.0; pane(a, yb - 0.08, 1.4, 1.66, trim, 0.05); pane(a, yb, 1.2, 1.5, [0.16, 0.2, 0.26], 0.08); }
-    // porch slab, steps, posts and roof
-    var pw = 3.6, pd = 2.2, pc = at(dpos, pd / 2), q0 = alongX ? pc[0] - pw / 2 : pc[0] - pd / 2, q1 = alongX ? pc[0] + pw / 2 : pc[0] + pd / 2, r0 = alongX ? pc[1] - pd / 2 : pc[1] - pw / 2, r1 = alongX ? pc[1] + pd / 2 : pc[1] + pw / 2;
-    box(B.solid, q0, y, r0, q1, y + 0.45, r1, [0.6, 0.58, 0.55]);
-    var st = at(dpos, pd + 0.45); box(B.solid, st[0] - (alongX ? 0.9 : 0.4), y, st[1] - (alongX ? 0.4 : 0.9), st[0] + (alongX ? 0.9 : 0.4), y + 0.22, st[1] + (alongX ? 0.4 : 0.9), [0.6, 0.58, 0.55]);
-    [-1, 1].forEach(function (sg) { var pp = at(dpos + sg * (pw / 2 - 0.2), pd - 0.2); box(B.solid, pp[0] - 0.1, y + 0.45, pp[1] - 0.1, pp[0] + 0.1, y + 3.1, pp[1] + 0.1, trim); });
-    box(B.solid, q0 - 0.1, y + 3.1, r0 - 0.1, q1 + 0.1, y + 3.3, r1 + 0.1, rc);
-    // walk to the sidewalk, picket fence along the front with a gate gap
+    pane(dpos, y + 0.6, 1.3, 2.3, trim, 0.05); pane(dpos, y + 0.65, 1.0, 2.1, [0.35 + R() * 0.3, 0.18, 0.12], 0.09); pane(dpos + 0.32, y + 1.6, 0.1, 0.1, [0.8, 0.7, 0.3], 0.12);
+    var nw = Math.max(2, Math.min(4, Math.round(L / 2.6)));
+    for (var f = 0; f < fl; f++) for (var wi = 0; wi < nw; wi++) {
+      var a = a0 + L * (wi + 0.5) / nw; if (f === 0 && Math.abs(a - dpos) < 1.6) continue; var yb = y + 1.5 + f * 3.0;
+      pane(a, yb - 0.08, 1.3, 1.62, trim, 0.05); pane(a, yb, 1.1, 1.46, [0.16, 0.2, 0.26], 0.08); pane(a, yb + 0.7, 1.1, 0.06, trim, 0.1); pane(a, yb, 0.05, 1.46, trim, 0.1);
+      pane(a, yb - 0.2, 1.5, 0.12, trim, 0.16); // sill
+      pane(a - 0.95, yb - 0.05, 0.45, 1.56, shc, 0.1); pane(a + 0.95, yb - 0.05, 0.45, 1.56, shc, 0.1);
+      if (f === 1 && R() < 0.15) pane(a, yb, 0.7, 0.45, [0.7, 0.7, 0.68], 0.4); // window AC unit
+    }
+    // porch slab, steps, posts, railings and roof
+    var pw = 3.8, pd = 2.3, pc = at(dpos, pd / 2), q0 = alongX ? pc[0] - pw / 2 : pc[0] - pd / 2, q1 = alongX ? pc[0] + pw / 2 : pc[0] + pd / 2, r0 = alongX ? pc[1] - pd / 2 : pc[1] - pw / 2, r1 = alongX ? pc[1] + pd / 2 : pc[1] + pw / 2;
+    box(B.solid, q0, y, r0, q1, y + 0.55, r1, stone);
+    var st = at(dpos, pd + 0.45); box(B.solid, st[0] - (alongX ? 0.9 : 0.4), y, st[1] - (alongX ? 0.4 : 0.9), st[0] + (alongX ? 0.9 : 0.4), y + 0.28, st[1] + (alongX ? 0.4 : 0.9), stone);
+    [-1, 1].forEach(function (sg) {
+      var pp = at(dpos + sg * (pw / 2 - 0.15), pd - 0.15); box(B.solid, pp[0] - 0.11, y + 0.55, pp[1] - 0.11, pp[0] + 0.11, y + 3.1, pp[1] + 0.11, trim);
+      var ra = at(dpos + sg * (pw / 2 - 0.15) - sg * 0.6, pd - 0.15), rb = at(dpos + sg * 0.75, pd - 0.15); // railing from the post toward the steps
+      box(B.solid, Math.min(ra[0], rb[0]) - 0.04, y + 1.35, Math.min(ra[1], rb[1]) - 0.04, Math.max(ra[0], rb[0]) + 0.04, y + 1.45, Math.max(ra[1], rb[1]) + 0.04, trim);
+      box(B.solid, Math.min(ra[0], rb[0]) - 0.03, y + 0.55, Math.min(ra[1], rb[1]) - 0.03, Math.max(ra[0], rb[0]) + 0.03, y + 0.62, Math.max(ra[1], rb[1]) + 0.03, trim);
+    });
+    box(B.solid, q0 - 0.15, y + 3.1, r0 - 0.15, q1 + 0.15, y + 3.32, r1 + 0.15, rc);
+    // walk to the sidewalk, picket fence with a gate gap, mailbox post by the gate
     var e0 = at(dpos, pd + 0.9), e1 = at(dpos, set - 0.2);
     top(B.ground, Math.min(e0[0], e1[0]) - (alongX ? 0.7 : 0), Math.min(e0[1], e1[1]) - (alongX ? 0 : 0.7), Math.max(e0[0], e1[0]) + (alongX ? 0.7 : 0), Math.max(e0[1], e1[1]) + (alongX ? 0 : 0.7), g0() + Y_LOT + 0.02, COL.path);
     var fcol = R() < 0.6 ? trim : [0.45, 0.33, 0.22], la0 = alongX ? lx0 : lz0, la1 = alongX ? lx1 : lz1;
-    for (var pa = la0 + 0.3; pa < la1 - 0.2; pa += 0.32) { if (Math.abs(pa - dpos) < 0.9) continue; var fp = at(pa, set - 0.4); box(B.solid, fp[0] - 0.05, y, fp[1] - 0.05, fp[0] + 0.05, y + 0.95, fp[1] + 0.05, fcol); }
+    // garage + driveway on one end
+    var dr0 = 1e9, dr1 = -1e9;
+    if (gar) {
+      var gx0 = garLeft ? lx0 + 1.2 : x1 + 0.3, gx1 = gx0 + gw, gz0 = side === 'n' ? z0 + 0.4 : z1 - 6.6, gz1 = gz0 + 6.2;
+      box(B.solid, gx0, y, gz0, gx1, y + 3.0, gz1, wc); box(B.solid, gx0 - 0.15, y + 3.0, gz0 - 0.15, gx1 + 0.15, y + 3.25, gz1 + 0.15, rc);
+      var gfz = side === 'n' ? gz0 : gz1; box(B.solid, gx0 + 0.3, y + 0.05, Math.min(gfz, gfz + nz * 0.06), gx1 - 0.3, y + 2.4, Math.max(gfz, gfz + nz * 0.06), [0.86, 0.85, 0.82]);
+      for (var gl = 0; gl < 4; gl++) box(B.solid, gx0 + 0.3, y + 0.5 + gl * 0.55, Math.min(gfz, gfz + nz * 0.08), gx1 - 0.3, y + 0.54 + gl * 0.55, Math.max(gfz, gfz + nz * 0.08), [0.7, 0.7, 0.68]);
+      var dzA = side === 'n' ? lz0 : gz1, dzB = side === 'n' ? gz0 : lz1; top(B.ground, gx0 + 0.1, Math.min(dzA, dzB), gx1 - 0.1, Math.max(dzA, dzB), g0() + Y_LOT + 0.025, [0.42, 0.42, 0.42]);
+      colBox(B, gx0, g0(), gz0, gx1, y + 3.25, gz1);
+      dr0 = gx0; dr1 = gx1;
+      if (R() < 0.55) parkedCar(B, (gx0 + gx1) / 2, side === 'n' ? lz0 + set * 0.5 : lz1 - set * 0.5, false, R); // car in the driveway
+      can(B, gx1 + (garLeft ? 0.5 : -gw - 0.5), side === 'n' ? lz0 + 1.0 : lz1 - 1.0, R, 'bin'); can(B, gx1 + (garLeft ? 1.3 : -gw - 1.3), side === 'n' ? lz0 + 1.0 : lz1 - 1.0, R, 'bin');
+    } else if (R() < 0.6) { var tc = at(a1 + 0.9, 1.5); can(B, tc[0], tc[1], R, 'can'); }
+    for (var pa = la0 + 0.3; pa < la1 - 0.2; pa += 0.32) { if (Math.abs(pa - dpos) < 0.9 || (pa > dr0 - 0.2 && pa < dr1 + 0.2)) continue; var fp = at(pa, set - 0.4); box(B.solid, fp[0] - 0.05, y, fp[1] - 0.05, fp[0] + 0.05, y + 0.95, fp[1] + 0.05, fcol); }
+    var mb = at(dpos + 1.3, set - 0.7); box(B.solid, mb[0] - 0.05, y, mb[1] - 0.05, mb[0] + 0.05, y + 1.1, mb[1] + 0.05, [0.3, 0.25, 0.2]); box(B.solid, mb[0] - 0.14, y + 1.1, mb[1] - 0.24, mb[0] + 0.14, y + 1.36, mb[1] + 0.24, [0.15, 0.15, 0.16]);
     if (R() < 0.6) { var tp = at(a0 + (dpos < a0 + L / 2 ? L * 0.85 : L * 0.15), set * 0.5); tree(B, tp[0], tp[1], 0.8 + R() * 0.4, false, R); }
+    if (R() < 0.5) { var hb = at(a0 + 0.8, 0.6); box(B.solid, hb[0] - 0.5, y, hb[1] - 0.5, hb[0] + 0.5, y + 0.8, hb[1] + 0.5, [0.2, 0.38, 0.18]); } // shrub by the corner
     colBox(B, x0, g0(), z0, x1, y + H + 1.2, z1);
     D.stats.buildings++; D.stats.houses = (D.stats.houses || 0) + 1;
     reg(x0, z0, x1, z1, y, H, 'house', 'house', side);
@@ -406,14 +468,11 @@
   // sidewalks with autumn colours and cars parked along both curbs
   var BS_TINTS = { brown: [[1.18, 0.86, 0.72], [1.10, 0.80, 0.66], [1.24, 0.92, 0.76]], grey: [[1.20, 1.12, 0.96], [1.14, 1.08, 0.94]], red: [[1.08, 0.92, 0.86], [1.0, 0.86, 0.8]] };
   var CAR_COLS = [[0.15, 0.22, 0.45], [0.85, 0.85, 0.84], [0.10, 0.10, 0.11], [0.55, 0.56, 0.58], [0.45, 0.10, 0.10], [0.30, 0.36, 0.30], [0.72, 0.70, 0.62], [0.20, 0.20, 0.24]];
-  function parkedCar(B, x, z, alongX, R) {
-    var y = g0() + Y_ROAD, c = CAR_COLS[Math.floor(R() * CAR_COLS.length)], L = 2.2 + R() * 0.3, W = 0.9, gl = [0.12, 0.14, 0.16];
-    var hx = alongX ? L : W, hz = alongX ? W : L, cx = alongX ? 1.15 : 0.82, cz = alongX ? 0.82 : 1.15, sh = (R() - 0.5) * 0.6;
-    box(B.solid, x - hx, y + 0.3, z - hz, x + hx, y + 1.0, z + hz, c);
-    box(B.solid, x - cx + (alongX ? sh : 0), y + 1.0, z - cz + (alongX ? 0 : sh), x + cx + (alongX ? sh : 0), y + 1.5, z + cz + (alongX ? 0 : sh), gl);
-    box(B.solid, x - cx * 0.95 + (alongX ? sh : 0), y + 1.5, z - cz * 0.95 + (alongX ? 0 : sh), x + cx * 0.95 + (alongX ? sh : 0), y + 1.58, z + cz * 0.95 + (alongX ? 0 : sh), c);
-    for (var i = 0; i < 4; i++) { var wx = x + (alongX ? (i < 2 ? -1 : 1) * (L - 0.6) : (i % 2 ? -1 : 1) * W), wz = z + (alongX ? (i % 2 ? -1 : 1) * W : (i < 2 ? -1 : 1) * (L - 0.6)); box(B.solid, wx - 0.33, y, wz - 0.33, wx + 0.33, y + 0.62, wz + 0.33, [0.05, 0.05, 0.05]); }
-    colBox(B, x - hx, g0(), z - hz, x + hx, y + 1.5, z + hz);
+  // v9.8: no more box-model cars. Each spot is a kerb slot; slop-layer.js parks a real game car (one you can get in) in the
+  // slots near you and takes it away again when you leave.
+  function parkedCar(B, x, z, alongX, R, dx, dz) {
+    var hx = dx != null ? dx : alongX ? 1 : 0, hz = dz != null ? dz : alongX ? 0 : 1; if (R() < 0.5) { hx = -hx; hz = -hz; }
+    (B.slots || (B.slots = [])).push({ x: x, z: z, dx: hx, dz: hz, y: g0() + Y_ROAD }); D.stats.carSlots = (D.stats.carSlots || 0) + 1;
   }
   function brownRow(B, A, cr, side, R) {
     var lo = cr.x0 + SW, hi = cr.x1 - SW, SET = 3, DEP = 14, p = lo, iron = [0.07, 0.07, 0.08];
@@ -519,12 +578,54 @@
       });
     });
   }
-  function carHulk(B, x, z, ux, uz, R) {
-    var y = g0() + Y_ROAD, c = R() < 0.6 ? COL.burnt : mix(COL.rust, [0.3, 0.3, 0.35], R());
-    obox(B.solid, x, z, y + 0.25, y + 1.0, 2.2, 0.9, ux, uz, c); obox(B.solid, x - ux * 0.2, z - uz * 0.2, y + 1.0, y + 1.45, 1.2, 0.8, ux, uz, shade(c, 0.8));
-    var th = Math.atan2(uz, ux); colBox(B, x - 2.2, g0(), z - 0.9, x + 2.2, y + 1.45, z + 0.9, th);
+  function carHulk(B, x, z, ux, uz, R) { parkedCar(B, x, z, ux !== 0, R, ux, uz); } // v9.8: a real parked car instead of a fake wreck
+  // v9.8: real street props instead of grey cubes: metal and plastic trash cans with lids, black bags, cardboard boxes,
+  // wooden crates and pallets
+  function can(B, x, z, R, kind) {
+    var y = g0() + Y_WALK, r = kind === 'bin' ? 0.36 : 0.3, h = kind === 'bin' ? 1.05 : 0.9;
+    var c = kind === 'bin' ? [[0.12, 0.25, 0.16], [0.08, 0.09, 0.1], [0.15, 0.2, 0.38]][Math.floor(R() * 3)] : [[0.42, 0.44, 0.45], [0.16, 0.3, 0.18], [0.2, 0.2, 0.22]][Math.floor(R() * 3)];
+    box(B.solid, x - r, y, z - r * 0.42, x + r, y + h, z + r * 0.42, c); box(B.solid, x - r * 0.42, y, z - r, x + r * 0.42, y + h, z + r, c);
+    obox(B.solid, x, z, y, y + h, r * 0.86, r * 0.86, 0.7071, 0.7071, shade(c, 0.92));
+    box(B.solid, x - r * 1.06, y + h, z - r * 1.06, x + r * 1.06, y + h + 0.08, z + r * 1.06, shade(c, kind === 'bin' ? 0.8 : 1.15));
+    if (kind !== 'bin') { box(B.solid, x - 0.1, y + h + 0.08, z - 0.03, x + 0.1, y + h + 0.16, z + 0.03, shade(c, 1.2)); [-1, 1].forEach(function (sg) { box(B.solid, x + sg * r - 0.03, y + h * 0.7, z - 0.08, x + sg * r + 0.05, y + h * 0.78, z + 0.08, shade(c, 1.2)); }); }
+    colBox(B, x - r, g0(), z - r, x + r, y + h + 0.1, z + r);
   }
-  function trash(B, x, z, n, R) { var y = g0() + Y_WALK; for (var i = 0; i < n; i++) { var px = x + (R() - 0.5) * 2.4, pz = z + (R() - 0.5) * 1.6, s = 0.3 + R() * 0.3; box(B.solid, px - s, y, pz - s, px + s, y + s * 1.4, pz + s, R() < 0.7 ? COL.trash : [0.55, 0.52, 0.45]); } }
+  function bag(B, x, z, R) {
+    var y = g0() + Y_WALK, s = 0.28 + R() * 0.12, c = R() < 0.8 ? [0.05, 0.05, 0.06] : [0.75, 0.75, 0.72];
+    obox(B.solid, x, z, y, y + s * 1.3, s, s * 0.85, Math.cos(R() * 3), Math.sin(R() * 3), c);
+    box(B.solid, x - s * 0.55, y + s * 1.3, z - s * 0.5, x + s * 0.55, y + s * 1.6, z + s * 0.5, shade(c, 1.3)); box(B.solid, x - 0.05, y + s * 1.6, z - 0.05, x + 0.05, y + s * 1.8, z + 0.05, shade(c, 1.4));
+  }
+  function carton(B, x, z, R, y0) {
+    var y = y0 != null ? y0 : g0() + Y_WALK, w = 0.35 + R() * 0.3, d = 0.3 + R() * 0.25, h = 0.3 + R() * 0.35, c = mix([0.6, 0.45, 0.28], [0.72, 0.58, 0.4], R());
+    obox(B.solid, x, z, y, y + h, w, d, Math.cos(R() * 0.6), Math.sin(R() * 0.6), c);
+    obox(B.solid, x, z, y + h - 0.02, y + h + 0.005, w * 0.98, 0.04, Math.cos(0), Math.sin(0), [0.78, 0.7, 0.5]); // tape
+    return y + h;
+  }
+  function crate(B, x, z, R, alongX) {
+    var y = g0() + Y_LOT, s = 0.55 + R() * 0.2, c = mix([0.55, 0.42, 0.26], [0.45, 0.34, 0.2], R());
+    box(B.solid, x - s, y, z - s, x + s, y + s * 1.6, z + s, c);
+    for (var k = 0; k < 3; k++) { var yy = y + 0.1 + k * s * 0.7; box(B.solid, x - s - 0.03, yy, z - s - 0.03, x + s + 0.03, yy + 0.12, z + s + 0.03, shade(c, 0.78)); }
+    colBox(B, x - s, g0(), z - s, x + s, y + s * 1.6, z + s);
+    if (R() < 0.4) { var p = 0.6; box(B.solid, x + s + 0.2, y, z - p, x + s + 0.2 + 2 * p, y + 0.15, z + p, [0.62, 0.5, 0.33]); } // pallet beside it
+  }
+  function hydrant(B, x, z) {
+    var y = g0() + Y_WALK, c = [0.78, 0.12, 0.1];
+    box(B.solid, x - 0.17, y, z - 0.17, x + 0.17, y + 0.62, z + 0.17, c); box(B.solid, x - 0.22, y + 0.62, z - 0.22, x + 0.22, y + 0.7, z + 0.22, c);
+    box(B.solid, x - 0.12, y + 0.7, z - 0.12, x + 0.12, y + 0.85, z + 0.12, c); box(B.solid, x - 0.3, y + 0.38, z - 0.07, x + 0.3, y + 0.5, z + 0.07, shade(c, 0.85));
+    colBox(B, x - 0.2, g0(), z - 0.2, x + 0.2, y + 0.85, z + 0.2);
+  }
+  function mailbox(B, x, z) {
+    var y = g0() + Y_WALK, c = [0.12, 0.2, 0.45];
+    box(B.solid, x - 0.33, y + 0.15, z - 0.3, x + 0.33, y + 1.15, z + 0.3, c); box(B.solid, x - 0.35, y + 1.15, z - 0.32, x + 0.35, y + 1.25, z + 0.32, shade(c, 1.2));
+    [-1, 1].forEach(function (a) { [-1, 1].forEach(function (b) { box(B.solid, x + a * 0.26 - 0.04, y, z + b * 0.23 - 0.04, x + a * 0.26 + 0.04, y + 0.15, z + b * 0.23 + 0.04, [0.08, 0.08, 0.1]); }); });
+    colBox(B, x - 0.33, g0(), z - 0.3, x + 0.33, y + 1.25, z + 0.3);
+  }
+  // a pile by the kerb or in a lot: a couple of cans, bags around them, some boxes
+  function trash(B, x, z, n, R) {
+    var cans = Math.min(3, 1 + Math.floor(R() * 2)), kind = R() < 0.5 ? 'bin' : 'can';
+    for (var i = 0; i < cans; i++) can(B, x - 0.8 + i * 0.85, z + (R() - 0.5) * 0.3, R, kind);
+    for (var j = 0; j < n; j++) { var px = x + (R() - 0.5) * 2.8, pz = z + (R() - 0.5) * 1.8, r = R(); if (r < 0.55) bag(B, px, pz, R); else if (r < 0.9) { var top2 = carton(B, px, pz, R); if (R() < 0.35) carton(B, px, pz, R, top2); } else crate(B, px, pz, R, true); }
+  }
   function dumpster(B, x, z, alongX) { var y = g0() + Y_LOT, hx = alongX ? 1.0 : 0.85, hz = alongX ? 0.85 : 1.0; box(B.solid, x - hx, y, z - hz, x + hx, y + 1.3, z + hz, COL.dumpster); colBox(B, x - hx, g0(), z - hz, x + hx, y + 1.3, z + hz); }
   function bench(B, x, z, alongX) { var y = g0() + Y_LOT; if (alongX) { box(B.solid, x - 1, y + 0.42, z - 0.22, x + 1, y + 0.5, z + 0.22, COL.bench); box(B.solid, x - 1, y + 0.5, z + 0.18, x + 1, y + 0.95, z + 0.24, COL.bench); } else { box(B.solid, x - 0.22, y + 0.42, z - 1, x + 0.22, y + 0.5, z + 1, COL.bench); box(B.solid, x + 0.18, y + 0.5, z - 1, x + 0.24, y + 0.95, z + 1, COL.bench); } }
   function court(B, x0, z0, x1, z1) {
@@ -570,6 +671,39 @@
       p += w;
     }
   }
+  // v9.8: a gas station with a deli on the corner: canopy with lights, pump islands, price pylon, the store at the back
+  var GAS_COLS = [[[0.12, 0.3, 0.66], [0.85, 0.15, 0.18]], [[0.95, 0.78, 0.07], [0.85, 0.15, 0.18]], [[0.1, 0.54, 0.23], [0.95, 0.9, 0.0]], [[0.1, 0.23, 0.54], [0.95, 0.78, 0.07]], [[0.94, 0.48, 0.1], [0.1, 0.23, 0.54]]];
+  function gasStation(B, A, x0, z0, x1, z1, R, key) {
+    var y = g0() + Y_LOT, br = GAS_COLS[Math.floor(R() * GAS_COLS.length)], white = [0.93, 0.93, 0.9];
+    top(B.ground, x0, z0, x1, z1, y + 0.01, [0.24, 0.24, 0.25]);
+    // store along the back (south) edge, its front facing the pumps; a DELI GROCERY sign over the door
+    var sx0 = x0 + 4, sx1 = Math.min(x1 - 4, sx0 + 20), sz1 = z1 - 1, sz0 = sz1 - 11;
+    D._deli = true; building(B, { x0: sx0, x1: sx1, z0: sz0, z1: sz1, floors: 1, style: 'grey', gf: 'store', front: 'n', tint: [1.1, 1.08, 1.02] }, R); D._deli = false;
+    box(B.solid, sx0 - 0.2, y + GFH - 0.1, sz0 - 0.4, sx1 + 0.2, y + GFH + 0.5, sz0, br[0]);
+    // canopy on six columns over two islands of pumps
+    var cx0 = x0 + 6, cx1 = Math.min(x1 - 6, cx0 + 24), cz0 = z0 + 5, cz1 = cz0 + 12, h = 5.4;
+    box(B.solid, cx0, y + h, cz0, cx1, y + h + 0.7, cz1, br[0]); box(B.solid, cx0, y + h + 0.7, cz0, cx1, y + h + 0.78, cz1, white);
+    box(B.lamp, cx0 + 0.3, y + h - 0.06, cz0 + 0.3, cx1 - 0.3, y + h, cz1 - 0.3, [1, 1, 1]);
+    [cx0 + 1, (cx0 + cx1) / 2, cx1 - 1].forEach(function (px) { [cz0 + 1.5, cz1 - 1.5].forEach(function (pz) { box(B.solid, px - 0.22, y, pz - 0.22, px + 0.22, y + h, pz + 0.22, white); colBox(B, px - 0.25, g0(), pz - 0.25, px + 0.25, y + h, pz + 0.25); }); });
+    [cz0 + 4, cz1 - 4].forEach(function (iz) {
+      box(B.solid, cx0 + 3, y, iz - 0.6, cx1 - 3, y + 0.2, iz + 0.6, [0.7, 0.7, 0.68]);
+      for (var px = cx0 + 6; px < cx1 - 4; px += 6) { box(B.solid, px - 0.4, y + 0.2, iz - 0.3, px + 0.4, y + 1.85, iz + 0.3, white); box(B.solid, px - 0.42, y + 1.4, iz - 0.32, px + 0.42, y + 1.85, iz + 0.32, br[1]); colBox(B, px - 0.45, g0(), iz - 0.35, px + 0.45, y + 1.85, iz + 0.35); }
+      can(B, cx0 + 4, iz, R, 'bin');
+    });
+    // price pylon on the corner, air pump, ice box and a few cartons by the store
+    box(B.solid, x0 + 1.4, y, z0 + 1.4, x0 + 1.8, y + 6.5, z0 + 1.8, [0.45, 0.45, 0.45]); box(B.solid, x0 + 0.6, y + 6.5, z0 + 1.2, x0 + 2.6, y + 9.2, z0 + 2.0, br[0]); box(B.lamp, x0 + 0.7, y + 6.7, z0 + 1.15, x0 + 2.5, y + 7.9, z0 + 2.05, [1, 0.75, 0.2]);
+    colBox(B, x0 + 1.3, g0(), z0 + 1.3, x0 + 1.9, y + 6.5, z0 + 1.9);
+    box(B.solid, sx1 - 2.6, y, sz0 - 1.1, sx1 - 0.6, y + 1.4, sz0 - 0.2, [0.85, 0.88, 0.92]);
+    box(B.solid, sx0 + 0.6, y, sz0 - 0.9, sx0 + 1.2, y + 1.3, sz0 - 0.3, [0.8, 0.15, 0.12]);
+    for (var k = 0; k < 3; k++) carton(B, sx0 + 2.5 + k * 0.9, sz0 - 0.7, R, y);
+    // where the pumps are: the fuel system (press J) knows this station
+    var gx = (cx0 + cx1) / 2, gz = (cz0 + cz1) / 2; (B.gas || (B.gas = [])).push({ x: gx, z: gz, key: key });
+    D.gasAll = D.gasAll || new Map();
+    if (!D.gasAll.has(key)) { var e = N.s2e(gx, gz); D.gasAll.set(key, { name: (A.id === 'west' ? 'Jersey' : 'Brooklyn') + ' gas & deli', x: e.x, y: -e.z, z: g0() + 0.5, nycD: true });
+      window.__RR_GAS_EXTRA = (window.__RR_GAS_EXTRA || []).filter(function (q) { return !q.nycD; }).concat(Array.from(D.gasAll.values())); }
+    D.stats.gas = D.gasAll.size;
+    if (R() < 0.6) parkedCar(B, cx0 + 9, cz0 + 4 + 1.8, true, R);
+  }
   function planBlock(B, A, i, j) {
     var cr = curbRect(A, i, j), R = rng(hash(A.seed, i, j)), y = g0();
     // sidewalk slab (curb) with its sides
@@ -586,6 +720,15 @@
     }
     // v9.2: brownstone blocks (tree-lined, stoops, parked cars)
     if ((type === 'rows' || type === 'mixed') && DC.BROWNSTONES !== false && hash(A.seed + 2203, i, j) % 100 < (typeof DC.BROWNSTONES === 'number' ? DC.BROWNSTONES : (A.id === 'east' ? 45 : 20)) && lot.z1 - lot.z0 > 36) type = 'brownstones';
+    // v9.8: gas stations (with a deli) on about one block in ten
+    if ((type === 'rows' || type === 'mixed' || type === 'tenements' || type === 'vacant' || type === 'industrial') && hash(A.seed + 4409, i, j) % 100 < 10 && lot.x1 - lot.x0 > 60 && lot.z1 - lot.z0 > 50 && !inKeepOut(A, lot.x0, lot.z0, lot.x0 + 44, lot.z0 + 32, 3)) {
+      top(B.ground, lot.x0, lot.z0, lot.x1, lot.z1, y + Y_LOT, mix(COL.dirt, COL.grassDead, 0.5));
+      gasStation(B, A, lot.x0, lot.z0, lot.x0 + 44, lot.z0 + 32, R, A.id + ':' + i + ',' + j);
+      var so = { minW: 7, maxW: 11, f0: 3, f1: 5, gap: 0.05, burnt: 0.03, store: 0.6, styles: ['red', 'grey', 'brown'] };
+      for (var gx2 = lot.x0 + 46; gx2 < lot.x1 - 7; ) { var gw = Math.min(lot.x1 - gx2, 7 + R() * 4); if (lot.x1 - (gx2 + gw) < 6) gw = lot.x1 - gx2; if (!inKeepOut(A, gx2, lot.z0, gx2 + gw, lot.z0 + 15, 3)) building(B, { x0: gx2, x1: gx2 + gw, z0: lot.z0, z1: lot.z0 + 15, floors: 3 + Math.floor(R() * 3), style: so.styles[Math.floor(R() * 3)], gf: 'store', front: 'n', tint: shade([1, 1, 1], 0.9 + R() * 0.2) }, R); gx2 += gw; }
+      rowOfLots(B, A, cr, 's', 15, so, R);
+      type = 'gas';
+    } else
     if (type === 'brownstones') {
       top(B.ground, lot.x0, lot.z0 + 17, lot.x1, lot.z1 - 17, y + Y_LOT, mix(COL.grass, COL.dirt, R() * 0.4));
       brownRow(B, A, cr, 'n', R); brownRow(B, A, cr, 's', R); leafyStreet(B, A, cr, R);
@@ -666,8 +809,16 @@
     if (prev && A.blockOn(i + 1, j)) { var nx = curbRect(A, i + 1, j).x0 + 6; if (!inKeepOut(A, nx - 1, cr.z1 - 2, nx + 1, cr.z1, 1)) { var y2 = prev[1][1]; wires(B, prev, [[nx - 1.1, y2, cr.z1 - 1.0], [nx, y2, cr.z1 - 1.0], [nx + 1.1, y2, cr.z1 - 1.0]]); } }
     // street trees on the west side, some dead
     for (var tz2 = cr.z0 + 12; tz2 < cr.z1 - 8; tz2 += 15) if (R2() < 0.45 && !inKeepOut(A, cr.x0, tz2 - 1, cr.x0 + 2, tz2 + 1, 1)) tree(B, cr.x0 + 1.2, tz2, 0.4 + R2() * 0.7, R2() < 0.25, R2);
-    // burned-out cars by the curb
-    if (R2() < 0.12) carHulk(B, cr.x0 + 20 + R2() * (cr.x1 - cr.x0 - 40), cr.z0 - 3.2, 1, 0, R2);
+    // v9.8: kerbside parking (real game cars get parked in these slots near you), hydrants, mailboxes, cans
+    if (type !== 'brownstones') {
+      [[cr.z0 - 1.35, 0.42], [cr.z1 + 1.35, 0.42]].forEach(function (c) { for (var x3 = cr.x0 + 9; x3 < cr.x1 - 9; x3 += 6.2 + R2() * 1.5) if (R2() < c[1] && !inKeepOut(A, x3 - 3, c[0] - 1.5, x3 + 3, c[0] + 1.5, 0)) parkedCar(B, x3, c[0], true, R2); });
+      [[cr.x0 - 1.35], [cr.x1 + 1.35]].forEach(function (c) { for (var z3 = cr.z0 + 9; z3 < cr.z1 - 9; z3 += 6.2 + R2() * 1.5) if (R2() < 0.3 && !inKeepOut(A, c[0] - 1.5, z3 - 3, c[0] + 1.5, z3 + 3, 0)) parkedCar(B, c[0], z3, false, R2); });
+    }
+    if (!inKeepOut(A, cr.x1 - 3, cr.z0, cr.x1 - 1, cr.z0 + 2, 0)) hydrant(B, cr.x1 - 2.2, cr.z0 + 0.7);
+    if (R2() < 0.5 && !inKeepOut(A, cr.x0 + 1, cr.z1 - 2, cr.x0 + 3, cr.z1, 0)) hydrant(B, cr.x0 + 2.2, cr.z1 - 0.7);
+    if (R2() < 0.35) { var mx2 = cr.x0 + 14 + R2() * 8; if (!inKeepOut(A, mx2 - 1, cr.z0, mx2 + 1, cr.z0 + 2, 0)) mailbox(B, mx2, cr.z0 + 0.9); }
+    for (var cz3 = 0; cz3 < 2; cz3++) if (R2() < 0.55) { var tx3 = cr.x0 + 20 + R2() * (cr.x1 - cr.x0 - 40), tz3 = cz3 ? cr.z1 - 0.9 : cr.z0 + 0.9; if (!inKeepOut(A, tx3 - 2, tz3 - 1, tx3 + 2, tz3 + 1, 0)) can(B, tx3, tz3, R2, R2() < 0.5 ? 'can' : 'bin'); }
+    if (R2() < 0.12) carHulk(B, cr.x0 + 20 + R2() * (cr.x1 - cr.x0 - 40), cr.z0 - 1.35, 1, 0, R2);
   }
 
   // ---------------- Parkway Gardens ----------------
@@ -1026,7 +1177,7 @@
       root.visible = !far; if (far) return;
       decksUp(); lights();
       var s = N.e2s(pos.x, pos.z), view = (DC.VIEW || 1500) * (D.quality() === 'low' ? 0.67 : 1), colR = DC.COLLIDE || 260, dset = window.__RR_DIST;
-      if (dset) view = Math.min(view, Math.max(100, Math.min(400, +dset.cull || 400)) + CH * 0.5); // v9.3: cull distance
+      if (dset) view = Math.min(view, Math.max(100, Math.min(400, +dset.cull || 185)) + 8); // v9.8: only the chunks inside the cull circle stay loaded
       var want = new Set(), near = [];
       D.areas.forEach(function (A) {
         if (s.x < A.x0 - view || s.x > A.x1 + view || s.z < A.z0 - view || s.z > A.z1 + view) return;
@@ -1050,6 +1201,13 @@
     } catch (e) { N.say('Districts: ' + e.message); }
   }
   D.tick = tick;
+  // v9.8: kerb slots of the loaded chunks near a source-frame point (slop-layer.js parks real cars in them)
+  D.parkSlots = function (sx, sz, r) {
+    var out = [], r2 = r * r;
+    D.chunks.forEach(function (c) { var L = c.B && c.B.slots; if (!L) return; for (var i = 0; i < L.length; i++) { var q = L[i], dx = q.x - sx, dz = q.z - sz; if (dx * dx + dz * dz < r2) out.push(q); } });
+    return out;
+  };
+  D.gasNear = function (sx, sz, r) { var out = []; D.chunks.forEach(function (c) { (c.B && c.B.gas || []).forEach(function (g) { if (Math.hypot(g.x - sx, g.z - sz) < r) out.push(g); }); }); return out; };
   // build everything near a point right now (for teleports and spawning)
   D.prime = function (sx, sz) {
     if (!D.ready) return 0; var root = ensureRoot(); if (!root) return 0; decksUp(); var n = 0;

@@ -72,6 +72,7 @@
     try { N.NAV.hud(pos); } catch (e) { N.say('hud: ' + e.message); }
     var t = performance.now(); if (t - lastLight > 2000) { lastLight = t; N.updateLight(); }
     if (t - lastHook > 1000) { lastHook = t; hookMaps(); }
+    if (!N._cullT || t - N._cullT > 2000) { N._cullT = t; try { if (window.__RR_CULLTREE) { window.__RR_CULLTREE(N.root); var us = N.scene() && N.scene().getObjectByName('RR_US'); if (us) window.__RR_CULLTREE(us); } } catch (e) {} } // v9.8
     // fell into the river or harbour (there is no San Andreas water out here): back to the nearest street
     var r = N.NAV.region(pos);
     // v8.7: fell through the ground itself (below the river bed): straight back up to the nearest street
@@ -287,44 +288,138 @@
 (function () {
   'use strict';
   if (window.__RR_DIST) return;
-  var KEY = 'rr.dist', D = { cull: 400, objects: 400, peds: 1, cars: 1, fog: true, drivers: true, auto: true };
-  try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) for (var k in D) if (s[k] !== undefined) D[k] = s[k]; } catch (e) {}
+  // v9.8: the cull circle follows you. Auto (default): 185 m in the dense city, 200 m in the bigger, open areas (parks,
+  // waterfront, the low-rise neighbourhoods on the sides, San Andreas, the highway). Nothing is drawn or kept loaded
+  // past it, and the fog ends just inside it so nothing ever pops in at the edge. /dist cull <m> fixes it by hand.
+  var KEY = 'rr.dist', D = { cull: 185, objects: 400, peds: 1, cars: 1, fog: true, drivers: true, auto: true, cullAuto: true, cullCity: 185, cullOpen: 200, cullMan: 185 };
+  try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { for (var k in D) if (s[k] !== undefined && k !== 'cull') D[k] = s[k]; if (s.v98 !== 1) { D.cullAuto = true; D.objects = 400; } } } catch (e) {}
   function clamp() {
-    D.cull = Math.max(100, Math.min(400, Math.round(+D.cull || 400)));
-    D.objects = Math.max(50, Math.min(D.cull, Math.round(+D.objects || D.cull)));
+    D.cullCity = Math.max(100, Math.min(400, Math.round(+D.cullCity || 185))); D.cullOpen = Math.max(100, Math.min(400, Math.round(+D.cullOpen || 200)));
+    D.cullMan = Math.max(100, Math.min(400, Math.round(+D.cullMan || 185))); D.cullAuto = D.cullAuto !== false;
+    D.cull = Math.max(100, Math.min(400, Math.round(+D.cull || D.cullCity)));
+    D.objects = Math.max(50, Math.min(400, Math.round(+D.objects || 400)));
     D.peds = Math.max(0, Math.min(2, +D.peds)); if (!isFinite(D.peds)) D.peds = 1;
     D.cars = Math.max(0, Math.min(2, +D.cars)); if (!isFinite(D.cars)) D.cars = 1;
     D.fog = D.fog !== false; D.drivers = D.drivers !== false; D.auto = D.auto !== false;
   }
   clamp();
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} }
+  function save() { try { var o = {}; for (var k in D) if (typeof D[k] !== 'function' && k !== 'cull' && k[0] !== '_') o[k] = D[k]; o.v98 = 1; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
   // the game's fog: ends at the cull distance (and the camera sees no further), GTA IV style thick from ~30 %
   window.__RR_FOGFN = function (start, end) {
-    var c = D.cull, ok = start >= 0 && end > Math.max(0.08, start);
+    // v9.8: the fog is solid a few metres inside the cull circle, so whatever is culled at the edge is already hidden
+    var c = Math.max(60, D.cull - 6), ok = start >= 0 && end > Math.max(0.08, start);
     var e2 = ok ? Math.min(end, c) : c, s2;
-    if (D.fog) s2 = Math.min(ok ? start : e2 * 0.3, e2 * 0.3); else s2 = e2 * 0.97;
+    if (D.fog) s2 = Math.min(ok ? start : e2 * 0.35, e2 * 0.35); else s2 = e2 * 0.97;
     return { start: Math.max(0, s2), end: Math.max(s2 + 1, e2) };
   };
   // object (LOD) draw distance: only ever lowered below the player's own Display setting
   function applyDraw() {
     try {
       var api = window.__WG_API, g = window.__RR_GFX && window.__RR_GFX.get && window.__RR_GFX.get(); if (!api || !api.setDrawScale) return;
-      var mine = g && isFinite(g.drawDistance) ? g.drawDistance : 70, want = 70 * D.objects / 400;
+      var mine = g && isFinite(g.drawDistance) ? g.drawDistance : 70, want = 70 * Math.min(D.objects, D.cull) / 400; D._drawAt = D.cull;
       if (want < mine) api.setDrawScale(want / 70); else if (D._lowered) api.setDrawScale(mine / 70);
       D._lowered = want < mine;
     } catch (e) {}
   }
   var api = window.__RR_DIST = D;
-  D.set = function (k, v) { if (!(k in D) || typeof D[k] === 'function') return false; D[k] = typeof D[k] === 'boolean' ? (v === true || v === 'on' || v === 'true' || v === 1) : +v; clamp(); save(); applyDraw(); return true; };
-  D.text = function () { return 'Cull/fog distance ' + D.cull + ' m, object distance ' + D.objects + ' m, people x' + D.peds.toFixed(2) + ', traffic x' + D.cars.toFixed(2) + ', fog ' + (D.fog ? 'on' : 'off') + ', auto performance ' + (D.auto ? 'on' : 'off') + ', drivers ' + (D.drivers ? 'on' : 'off'); };
+  D.set = function (k, v) {
+    if (k === 'cull') { if (v === 'auto' || v === true || v === 'on') { D.cullAuto = true; } else { if (!isFinite(+v)) return false; D.cullAuto = false; D.cullMan = +v; D.cull = +v; } clamp(); save(); applyDraw(); return true; }
+    if (!(k in D) || typeof D[k] === 'function') return false; D[k] = typeof D[k] === 'boolean' ? (v === true || v === 'on' || v === 'true' || v === 1) : +v; clamp(); save(); applyDraw(); return true;
+  };
+  // the bigger, open areas get the wider circle
+  function bigArea(p) {
+    var N = window.RRNYC; if (!N || !p) return true;
+    try {
+      if (!N.distToNyc || N.distToNyc(p) > 60) return true;              // San Andreas, the highway, the land between
+      var sp = N.e2s(p.x, p.z);
+      if (N.D && N.D.where && N.D.where(sp)) return true;                 // the low-rise neighbourhoods on the sides
+      var L = N.LAYER; if (L && L.densityE) { var n = L.densityE(p.x, p.z, 110); if (n != null) return n < 8; } // parks, piers, the waterfront
+    } catch (e) {}
+    return false;
+  }
+  D.big = false;
+  D.target = function () { return D.cullAuto ? (D.big ? D.cullOpen : D.cullCity) : D.cullMan; };
+  setInterval(function () {
+    try {
+      var N = window.RRNYC, p = N && N.pos && N.pos(); if (!D._bt || performance.now() - D._bt > 1000) { D._bt = performance.now(); D.big = bigArea(p); }
+      var t = D.target(); if (t !== D.cull) { D.cull = D.cull < t ? Math.min(t, D.cull + 4) : Math.max(t, D.cull - 4); }
+      if (D._drawAt == null || Math.abs(D._drawAt - D.cull) >= 10) applyDraw();
+    } catch (e) {}
+  }, 250);
+  D.cull = D.target();
+  // v9.8: things past the cull circle are not drawn. Our own buildings and props get a per-pixel cut (their meshes are
+  // big merged chunks, so a chunk that reaches into the circle would otherwise show its far end through the fog);
+  // flat ground and water keep drawing so the fogged horizon stays whole.
+  var CU = { value: 185 };
+  window.__RR_CULLU = CU;
+  window.__RR_CULLMAT = function (m) {
+    if (!m || m.__rrCull || m.isShaderMaterial || m.isRawShaderMaterial || m.isLineBasicMaterial || m.isPointsMaterial || m.isSpriteMaterial) return m;
+    m.__rrCull = true; var prev = m.onBeforeCompile;
+    m.onBeforeCompile = function (sh, r) {
+      try { if (prev) prev.call(this, sh, r); } catch (e) {}
+      if (sh.vertexShader.indexOf('#include <project_vertex>') < 0 || sh.fragmentShader.indexOf('void main() {') < 0) return;
+      sh.uniforms.rrCullD = CU;
+      sh.vertexShader = 'varying float rrCullZ;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\trrCullZ = length(mvPosition.xyz);');
+      sh.fragmentShader = 'uniform float rrCullD;\nvarying float rrCullZ;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n\tif (rrCullZ > rrCullD) discard;');
+    };
+    var pk = m.customProgramCacheKey; m.customProgramCacheKey = function () { return (pk ? pk.call(this) : '') + '|rrcull'; };
+    m.needsUpdate = true; return m;
+  };
+  // walk a group and cut the meshes that stand up (buildings, props, poles), never the flat ground
+  window.__RR_CULLTREE = function (root) {
+    if (!root || !root.traverse) return 0; var n = 0;
+    root.traverse(function (o) {
+      if (!o.isMesh || o.__rrCullSeen || !o.geometry) return; o.__rrCullSeen = true;
+      if (o.userData && o.userData.rrNoCull) return;
+      if (/land|water|ocean|sea|floor|ground|terrain|river|harbou?r|HIGHWAY$/i.test(o.name || '')) return;
+      try { var g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); var bb = g.boundingBox; if (bb && bb.max.y - bb.min.y < 1.2 && !o.isInstancedMesh) return; } catch (e) { return; }
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { if (m && !m.__rrCull) { window.__RR_CULLMAT(m); n++; } });
+    });
+    return n;
+  };
+  // San Andreas' own map: pieces past the circle move to a layer the camera doesn't draw
+  var SAC = { list: [], at: 0, off: 0, on: true };
+  D.saCull = SAC;
+  function saCullTick() {
+    var Rw = null; try { Rw = window.__RR_WORLD && window.__RR_WORLD(); } catch (e) {}
+    var root = Rw && Rw.root, N = window.RRNYC, p = N && N.pos && N.pos(); if (!root || !p) return;
+    var now = performance.now();
+    if (!SAC.on || !root.visible) { if (SAC.off) { SAC.list.forEach(function (it) { if (it.out) { it.o.layers.mask = it.mask; it.out = false; } }); SAC.off = 0; } return; }
+    if (now - SAC.at > 5000) { // (re)collect the pieces with bounds once in a while: the game streams its map
+      SAC.at = now; var seen = new Set(SAC.list.map(function (it) { return it.o; })), keep = [];
+      SAC.list.forEach(function (it) { if (it.o.parent) keep.push(it); else if (it.out) it.o.layers.mask = it.mask; });
+      root.traverse(function (o) {
+        if (seen.has(o) || !(o.isMesh || o.isInstancedMesh || o.isBatchedMesh) || !o.geometry || o.frustumCulled === false) return;
+        try {
+          var g = o.geometry; if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); } else if (!g.boundingSphere) g.computeBoundingSphere();
+          var bs = (o.isInstancedMesh ? o.boundingSphere : g.boundingSphere); if (!bs || !isFinite(bs.radius)) return;
+          var bb = g.boundingBox || (g.computeBoundingBox(), g.boundingBox); if (bb && bb.max.y - bb.min.y < 1.5 && bs.radius > 60) return; // flat ground tiles stay
+          o.updateWorldMatrix(true, false); var c = bs.center.clone().applyMatrix4(o.matrixWorld), sc = o.matrixWorld.getMaxScaleOnAxis ? o.matrixWorld.getMaxScaleOnAxis() : 1, r = bs.radius * sc;
+          if (r > 700) return; keep.push({ o: o, x: c.x, y: c.y, z: c.z, r: r, mask: o.layers.mask, out: false });
+        } catch (e) {}
+      });
+      SAC.list = keep;
+    }
+    var lim = D.cull + 4, off = 0;
+    for (var i = 0; i < SAC.list.length; i++) {
+      var it = SAC.list[i], d = Math.hypot(it.x - p.x, it.y - p.y, it.z - p.z) - it.r, out = it.out ? d > lim - 6 : d > lim;
+      if (out !== it.out) { it.out = out; if (out) { it.mask = it.o.layers.mask; it.o.layers.set(30); } else it.o.layers.mask = it.mask; }
+      if (out) off++;
+    }
+    SAC.off = off;
+  }
+  setInterval(function () { try { CU.value = D.cull; saCullTick(); } catch (e) { if (!SAC._e) { SAC._e = 1; try { window.RRNYC.say('sa cull: ' + e.message); } catch (e2) {} } } }, 400);
+  D.text = function () { return 'Cull/fog circle ' + D.cull + ' m (' + (D.cullAuto ? 'auto: ' + D.cullCity + ' m in the city, ' + D.cullOpen + ' m in open areas' + (D.big ? ', open area now' : '') : 'fixed') + '), object distance ' + D.objects + ' m, people x' + D.peds.toFixed(2) + ', traffic x' + D.cars.toFixed(2) + ', fog ' + (D.fog ? 'on' : 'off') + ', auto performance ' + (D.auto ? 'on' : 'off') + ', drivers ' + (D.drivers ? 'on' : 'off'); };
   var t = 0, iv = setInterval(function () { if (window.__WG_API && window.__RR_GFX) { applyDraw(); if (++t > 3) clearInterval(iv); } }, 3000);
   // /dist command
   function cmd(a) {
     a = (a || []).map(String); var chat = function (m) { try { if (window.__RR_CHATLINE) return window.__RR_CHATLINE('info', 'Distance', m); } catch (e) {} };
     var k = (a[0] || '').toLowerCase(), v = a[1];
     var map = { cull: 'cull', fog: 'fog', view: 'cull', objects: 'objects', object: 'objects', peds: 'peds', people: 'peds', npcs: 'peds', cars: 'cars', traffic: 'cars', vehicles: 'cars', drivers: 'drivers', auto: 'auto', perf: 'auto' };
+    if (k === 'city' && v != null) { D.set('cullCity', v); return chat(D.text()); }
+    if (k === 'open' && v != null) { D.set('cullOpen', v); return chat(D.text()); }
     if (map[k] && v != null) { D.set(map[k], (map[k] === 'fog' || map[k] === 'drivers' || map[k] === 'auto') ? (v === 'on') : v); return chat(D.text()); }
-    chat(D.text() + '. Change: /dist cull 100-400, /dist objects 50-400, /dist peds 0-2, /dist cars 0-2, /dist fog on|off, /dist drivers on|off, /dist auto on|off (or the dev menu, "Distance & density").');
+    chat(D.text() + '. Change: /dist cull auto|100-400, /dist city 100-400 and /dist open 100-400 (auto circle sizes), /dist objects 50-400, /dist peds 0-2, /dist cars 0-2, /dist fog on|off, /dist drivers on|off, /dist auto on|off (or the dev menu, "Distance & density").');
   }
   window.__RR_EXTCMDS = window.__RR_EXTCMDS || {};
   window.__RR_EXTCMDS.dist = { args: '[cull|objects|peds|cars <n>|fog on|off]', help: 'Cull distance fog, object render distance, NPC and traffic density', fn: cmd };
@@ -582,7 +677,10 @@
   function kick() {
     try {
       if (st().enabled === false) return;
-      if (N.ready && N.LAYER && N.LAYER.state === 'idle') { N.LAYER.request(); LS.kicked++; }
+      // v9.8: only what is in your load circle: New York's city picture starts here only when you start in (or next to)
+      // New York; from anywhere else it loads on the way, once you are within LOAD_WITHIN of it
+      var kp = started() ? N.pos() : null, near = kp && N.distToNyc && N.distToNyc(kp) < (CFG.LOAD_WITHIN || 4500);
+      if (N.ready && N.LAYER && N.LAYER.state === 'idle' && (near || N._startTrip)) { N.LAYER.request(); LS.kicked++; }
       if (N.ready && !N.loaded && !N._loading && N.load) N.load().catch(function () {});
     } catch (e) {}
   }
@@ -591,16 +689,17 @@
   }
   function steps(p) {
     var L = N.LAYER, lst = L ? L.state : 'none', nycOK = !L || lst === 'unsupported' || (lst === 'failed' && !L.wantBuild);
-    var inNyc = p && N.distToNyc && N.distToNyc(p) < 300, cityDone = nycOK || (L.ready() && N.loaded);
+    var inNyc = p && N.distToNyc && N.distToNyc(p) < 300, cityDone = nycOK || !p || (!inNyc && !N._startTrip) || (L.ready() && N.loaded); // v9.8: New York only when you start there
     var props = !L || nycOK || !L.props || !inNyc || L.props.state === 'ready';
     var peds = !inNyc || nycOK || !L.peds || !L.peds.on || L.peds.list.length > 0 || performance.now() - LS.t0 > 20000;
     var trf = !inNyc || nycOK || !L.traffic || L.traffic.list.length > 0 || performance.now() - LS.t0 > 20000;
     var us = !N.US || !N.US.enabled || N.US.built;
+    if (!us && p) { try { var U = N.US, nearHw = U.hwNear ? U.hwNear(p.x, p.z).d < 600 : false, outSA = U.outsideSA ? U.outsideSA(p.x, p.z) > 0 : false; if (!nearHw && !outSA && !inNyc) us = true; } catch (e) {} } // v9.8: only when it is near you
     return [
       ['San Andreas ground and buildings around you', !!(p && groundUnder(p) && LS.groundSince && performance.now() - LS.groundSince > 1200)],
-      ['New York buildings' + (nycOK && L ? ' (' + (lst === 'unsupported' ? 'this device can\'t draw New York' : 'skipped') + ')' : lst === 'loading' ? ' ' + (L.pct || 0) + '%' : ''), cityDone],
+      ['New York buildings' + (nycOK && L ? ' (' + (lst === 'unsupported' ? 'this device can\'t draw New York' : 'skipped') + ')' : (p && !inNyc && !N._startTrip) ? ' (not near you: loads on the way there)' : lst === 'loading' ? ' ' + (L.pct || 0) + '%' : ''), cityDone],
       ['Roads, props, street lights', cityDone && props],
-      ['Interiors', !!N.INT || nycOK],
+      ['Interiors', !!N.INT || nycOK || !inNyc],
       ['Highway and bridge', us],
       ['People and traffic', cityDone && peds && trf],
       ['Your start spot', !N._startTrip && (N._spawnChecked || performance.now() - LS.t0 > 6000)]

@@ -28,7 +28,7 @@
     var p = (CFG.PRESETS || {})[q] || { near: 450, far: 2000, trees: 250, colliders: 150, chunkBudgetMs: 5 };
     p.name = q;
     // v9.3: nothing streams past the cull distance (fog end, 400 m max)
-    var d = window.__RR_DIST; if (d) { var c = Math.max(100, Math.min(400, +d.cull || 400)), o = Math.max(50, Math.min(c, +d.objects || c)); p = Object.assign({}, p, { near: Math.min(p.near || 450, o), far: Math.min(p.far || 2000, c + 60), trees: Math.min(p.trees || 250, o), colliders: Math.min(p.colliders || 150, o) }); }
+    var d = window.__RR_DIST; if (d) { var c = Math.max(100, Math.min(400, +d.cull || 185)), o = Math.max(50, Math.min(c, +d.objects || c)); p = Object.assign({}, p, { near: Math.min(p.near || 450, o), far: Math.min(p.far || 2000, c), trees: Math.min(p.trees || 250, o), colliders: Math.min(p.colliders || 150, o) }); }
     return p;
   };
 

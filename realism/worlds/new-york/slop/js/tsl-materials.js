@@ -593,7 +593,7 @@ const STOREFRONTS = [
   ['CORNER MARKET', 'DELI'], ['COFFEE & BAKERY', 'CAFE'], ['BOOKS & RECORDS', 'BOOKS'], ['NEIGHBORHOOD DELI', 'DELI'],
   ['CLEANERS', 'CLEANERS'], ['FLOWERS', 'FLOWERS'], ['HARDWARE', 'HARDWARE'], ['PIZZA', 'PIZZA'],
   ['NAIL SALON', 'NAILS'], ['WINE & LIQUORS', 'WINE'], ['PHARMACY', 'PHARMACY'], ['BAGELS', 'BAGELS'],
-  ['LAUNDROMAT', 'LAUNDRY'], ['OPTICIAN', 'OPTICAL'], ['SHOE REPAIR', 'SHOES'], ['THAI KITCHEN', 'THAI']
+  ['LAUNDROMAT', 'LAUNDRY'], ['DELI & GROCERY', 'DELI'], ['SHOE REPAIR', 'SHOES'], ['THAI KITCHEN', 'THAI']
 ].map(([name, blade]) => ({ name, blade }));
 let _storefrontSignTexture;
 

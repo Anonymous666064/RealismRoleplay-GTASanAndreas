@@ -253,7 +253,7 @@
   // v8.9: what the sign outside says decides what the shop is inside
   var DIST_SIGN = [['bodega', 'Deli Grocery'], ['laundry', 'Laundromat'], ['barber', 'Barber'], ['chicken', 'Fried Chicken'], ['liquor', 'Liquors'], ['checkcash', 'Check Cashing'], ['dollar', '99c Store'], null];
   var SLOP_SIGN = [['bodega', 'Corner Market'], ['bakery', 'Coffee & Bakery'], ['books', 'Books & Records'], ['deli', 'Neighborhood Deli'], ['cleaners', 'Cleaners'], ['florist', 'Flowers'], ['hardware', 'Hardware'], ['pizza', 'Pizza'],
-    ['nails', 'Nail Salon'], ['liquor', 'Wine & Liquors'], ['pharmacy', 'Pharmacy'], ['bagels', 'Bagels'], ['laundry', 'Laundromat'], ['optician', 'Optician'], ['shoerepair', 'Shoe Repair'], ['thai', 'Thai Kitchen']];
+    ['nails', 'Nail Salon'], ['liquor', 'Wine & Liquors'], ['pharmacy', 'Pharmacy'], ['bagels', 'Bagels'], ['laundry', 'Laundromat'], ['deli', 'Deli & Grocery'], ['shoerepair', 'Shoe Repair'], ['thai', 'Thai Kitchen']];
   function signShop(m, seed) { return { kind: 'shop', sub: m[0], name: m[1], seed: seed, scene: 'shop' }; }
   function distSign(door, b, R, seed) { // the sign panel of the district storefront nearest the door
     if (!b.signs || !b.signs.length || !N.e2s) return null; var p = N.e2s(door.x, door.z), best = null, bd = 1e9;
