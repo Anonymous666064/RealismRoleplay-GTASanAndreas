@@ -9,7 +9,7 @@
     "Then save, and type 'config reload' in game (or refresh). Type 'playermodel' to see what loaded."
   ],
   "enabled": false,
-  "file": "custom/models/player/player.glb",
+  "file": "custom/lamar-davis.glb",
   "scale": 1.0,
   "offset": {
     "x": 0,
