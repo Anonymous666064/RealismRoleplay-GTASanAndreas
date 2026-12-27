@@ -142,6 +142,7 @@
     var nm = new T.Mesh(geo(G.landNY, true), U.mats.land); nm.name = 'RR_US_LAND_NYC'; nm.receiveShadow = true;
     var wm = new T.Mesh(geo(G.water, false), U.mats.water); wm.name = 'RR_US_OCEAN';
     [lm, nm, wm].forEach(function (m) { m.matrixAutoUpdate = false; m.updateMatrix(); grp.add(m); });
+    try { U.buildHighway(T, grp); } catch (e) { N.say('highway: ' + e.message); }
     sc.add(grp); grp.updateMatrixWorld(true);
     var landCol = N.addStatic(new Float32Array(G.land.p), G.land.i, 'US land'), nyCol = N.addStatic(new Float32Array(G.landNY.p), G.landNY.i, 'US land near New York'), floorCol = N.addStatic(new Float32Array(G.floor.p), G.floor.i, 'US sea floor');
     built = { grp: grp, landCol: landCol, nyCol: nyCol, floorCol: floorCol, world: N.world(), scene: sc, nyMesh: nm };
@@ -156,6 +157,62 @@
     if (built.grp.parent) built.grp.parent.remove(built.grp); built.grp.traverse(function (o) { if (o.geometry) o.geometry.dispose(); });
     N.removeStatic(built.landCol); N.removeStatic(built.nyCol); N.removeStatic(built.floorCol); built = null; U.built = false;
     try { if (N.B) N.B.remove(); } catch (e) {}
+  };
+
+  // ---------------- v9.7 the highway: San Andreas' bridge to New York across the blank land ----------------
+  // From the Las Venturas bridge's east end, across the country (kept on land, clear of New York's water), to the
+  // city's northern edge at 8th Ave, where it meets New York's streets. 4 lanes, lamps every 250 m.
+  U.highwayPts = function () {
+    if (U._hw) return U._hw;
+    var b = U.bridgeStart(), C = window.RRNYC_CONFIG, X = N.X, ll = function (la, lo) { var g = C.usProject(la, lo); return { x: g.x, z: -g.y }; };
+    var W = (UC.HIGHWAY && UC.HIGHWAY.VIA) || [[36.6, -112], [39.2, -100], [40.4, -88], [41.0, -78.5]];
+    var pts = [{ x: b.x, z: b.z }, { x: b.x + 400, z: b.z }];
+    W.forEach(function (w) { pts.push(ll(w[0], w[1])); });
+    pts.push(N.s2e(X.px - 7000, X.pz - 1500)); pts.push(N.s2e(X.px, X.pz - 1500)); pts.push(N.s2e(X.px, X.pz - 20));
+    var len = 0; for (var i = 1; i < pts.length; i++) len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+    U._hw = { pts: pts, len: len }; return U._hw;
+  };
+  function hwTex(T) {
+    var cv = document.createElement('canvas'); cv.width = 512; cv.height = 64; var g = cv.getContext('2d');
+    g.fillStyle = '#3b3c3e'; g.fillRect(0, 0, 512, 64);
+    for (var i = 0; i < 900; i++) { var c = 50 + Math.random() * 25 | 0; g.fillStyle = 'rgba(' + c + ',' + c + ',' + c + ',.5)'; g.fillRect(Math.random() * 512, Math.random() * 64, 2, 2); }
+    var W = 24, px = function (m) { return m / W * 512; };
+    g.fillStyle = '#e8e8e0'; g.fillRect(px(1.2), 0, px(0.18), 64); g.fillRect(px(W - 1.38), 0, px(0.18), 64);       // edge lines
+    g.fillStyle = '#e2b62b'; g.fillRect(px(11.6), 0, px(0.15), 64); g.fillRect(px(12.25), 0, px(0.15), 64);          // double yellow
+    g.fillStyle = '#e8e8e0'; [5.0, 8.6, 15.4, 19.0].forEach(function (m) { g.fillRect(px(m), 0, px(0.15), 16); });     // lane dashes
+    var t = new T.CanvasTexture(cv); t.wrapS = T.ClampToEdgeWrapping; t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
+  }
+  U.buildHighway = function (T, grp) {
+    var H = U.highwayPts(), pts = H.pts, y = U.plainY() + 0.035, W = 12, p = [], uv = [], idx = [], dense = [];
+    for (var i = 0; i + 1 < pts.length; i++) { var a = pts[i], c = pts[i + 1], d = Math.hypot(c.x - a.x, c.z - a.z), n = Math.max(1, Math.ceil(d / 200)); for (var k = 0; k < n; k++) dense.push({ x: a.x + (c.x - a.x) * k / n, z: a.z + (c.z - a.z) * k / n }); }
+    dense.push(pts[pts.length - 1]);
+    var v = 0;
+    for (var j = 0; j < dense.length; j++) {
+      var q = dense[j], pa = dense[Math.max(0, j - 1)], pb = dense[Math.min(dense.length - 1, j + 1)], tx = pb.x - pa.x, tz = pb.z - pa.z, tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+      if (j) v += Math.hypot(q.x - dense[j - 1].x, q.z - dense[j - 1].z) / 12;
+      var nx = -tz, nz = tx; p.push(q.x + nx * W, y, q.z + nz * W, q.x - nx * W, y, q.z - nz * W); uv.push(0, v, 1, v);
+      if (j) { var o = (j - 1) * 2; idx.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); }
+    }
+    var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    var nr = g.getAttribute('normal'); for (var e = 0; e < nr.count; e++) nr.setXYZ(e, 0, 1, 0);
+    var mat = new T.MeshLambertMaterial({ map: hwTex(T), color: 0xffffff, fog: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    var road = new T.Mesh(g, mat); road.name = 'RR_US_HIGHWAY'; road.receiveShadow = true; road.matrixAutoUpdate = false; road.updateMatrix(); grp.add(road);
+    // lamps every 250 m, alternating sides
+    var lamps = []; var acc = 0;
+    for (var m2 = 1; m2 < dense.length; m2++) { var A = dense[m2 - 1], B = dense[m2], dl = Math.hypot(B.x - A.x, B.z - A.z); acc += dl; if (acc < 250) continue; acc = 0; var ux = (B.x - A.x) / dl, uz = (B.z - A.z) / dl, sd = lamps.length % 2 ? 1 : -1; lamps.push({ x: B.x - uz * (W + 1.2) * sd, z: B.z + ux * (W + 1.2) * sd, a: Math.atan2(-uz * sd, ux * sd) }); }
+    var pole = new T.InstancedMesh(new T.CylinderGeometry(0.12, 0.18, 9, 6), new T.MeshLambertMaterial({ color: 0x8a8d90, fog: true }), lamps.length);
+    var head = new T.InstancedMesh(new T.BoxGeometry(1.4, 0.25, 0.5), new T.MeshBasicMaterial({ color: 0xffe2b0, fog: true }), lamps.length);
+    var mm = new T.Matrix4(), qq = new T.Quaternion(), e3 = new T.Euler();
+    lamps.forEach(function (l, i3) { mm.makeTranslation(l.x, y + 4.5, l.z); pole.setMatrixAt(i3, mm); e3.set(0, l.a, 0); qq.setFromEuler(e3); mm.compose(new T.Vector3(l.x + Math.cos(l.a) * -0.6, y + 9, l.z - Math.sin(l.a) * -0.6), qq, new T.Vector3(1, 1, 1)); head.setMatrixAt(i3, mm); });
+    pole.name = 'RR_US_HIGHWAY_POLES'; head.name = 'RR_US_HIGHWAY_LAMPS'; grp.add(pole); grp.add(head);
+    U.highway = { pts: pts, len: H.len, lamps: lamps.length, verts: p.length / 3 };
+    N.say('highway: ' + (H.len / 1000).toFixed(1) + ' km, ' + lamps.length + ' lamps');
+  };
+  // nearest point on the highway (engine frame): { d, i (segment), t, x, z, along (m from San Andreas) }
+  U.hwNear = function (x, z) {
+    var pts = U.highwayPts().pts, best = { d: 1e12 }, acc = 0;
+    for (var i = 0; i + 1 < pts.length; i++) { var a = pts[i], b = pts[i + 1], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (L2 || 1))), px = a.x + dx * t, pz = a.z + dz * t, d = Math.hypot(x - px, z - pz), sl = Math.sqrt(L2); if (d < best.d) best = { d: d, i: i, t: t, x: px, z: pz, along: acc + sl * t }; acc += sl; }
+    return best;
   };
 
   // ---------------- the bridge out of San Andreas ----------------

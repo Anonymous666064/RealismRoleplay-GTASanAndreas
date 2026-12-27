@@ -182,7 +182,7 @@
     if (gm && ('title' in gm.dataset || 'mobileTitle' in gm.dataset) && gm.getClientRects().length) { spawnT0 = 0; return; }
     if (!spawnT0) { spawnT0 = performance.now(); return; }
     if (performance.now() - spawnT0 < 1500) return;      // let the game finish placing the player first
-    spawnDone = true; N.chat('New York v8.3 is installed (United States map). /nyc for status, dev menu: Worlds & locations to go there.'); if (online()) return;
+    spawnDone = true; N._spawnChecked = true; N.chat('New York v8.3 is installed (United States map). /nyc for status, dev menu: Worlds & locations to go there.'); if (online()) return;
     var sp = N.spawnPref();
     if (window.__RR_GLOBE_MENU) {                         // the title-screen globe decides, and only for a new game
       var pend = null; try { pend = JSON.parse(localStorage.getItem('rrSpawnPending') || 'null'); localStorage.removeItem('rrSpawnPending'); } catch (e) {}
@@ -193,12 +193,12 @@
     if (N.distToNyc(pos) < 30) return;                     // a saved game already in New York stays where it is
     if (!N.LAYER || N.LAYER.state === 'unsupported') { N.chat('You start in San Andreas: ' + (N.LAYER ? N.LAYER.status() : 'the real New York is not installed') + '.'); return; }
     // wait in San Andreas until the city is ready, then go (no teleport into an unloaded city)
-    N.LAYER.request(); N.chat('Loading New York before taking you to ' + sp.place.name + '...');
+    N.LAYER.request(); N.chat('Loading New York before taking you to ' + sp.place.name + '...'); N._startTrip = true;
     var t0 = Date.now(), iv = setInterval(function () {
       var LS = N.LAYER.state;
-      if (N.cityReady() && N.loaded) { clearInterval(iv); N.goto(sp.place, true).then(function (ok) { if (ok) N.chat('You start in ' + sp.place.name + '. Pick your start on the title screen globe: Select Spawn Location.'); }); return; }
+      if (N.cityReady() && N.loaded) { clearInterval(iv); N.goto(sp.place, true).then(function (ok) { N._startTrip = false; if (N.LOADSCREEN) N.LOADSCREEN.rehold(); if (ok) N.chat('You start in ' + sp.place.name + '. Pick your start on the title screen globe: Select Spawn Location.'); }); return; }
       if (!N.loaded && !N._loading) N.load().catch(loadFail);
-      if (LS === 'unsupported' || LS === 'failed' || Date.now() - t0 > 240000) { clearInterval(iv); N.chat('Staying in San Andreas: ' + N.LAYER.status() + '.'); }
+      if (LS === 'unsupported' || LS === 'failed' || Date.now() - t0 > 240000) { clearInterval(iv); N._startTrip = false; N.chat('Staying in San Andreas: ' + N.LAYER.status() + '.'); }
     }, 1000);
   }
   // New York can be entered only once the real city has loaded (WebGPU). Returns why not, or ''.
@@ -229,6 +229,7 @@
   function cmd(a) {
     var c = (a[0] || '').toLowerCase(), rest = a.slice(1).join(' ');
     if (!c || c === 'status') return N.chat(N.statusText());
+    if (c === 'loading') return N.chat(N.LOADSCREEN ? N.LOADSCREEN.cmd((a[1] || '').toLowerCase()) : 'No loading screen in this build.');
     if (c === 'load') { if (!N.LAYER) return N.chat(N.notReady()); N.LAYER.request(); if (!N.loaded && !N._loading) N.load().catch(loadFail); return N.chat(N.LAYER.status() + '.'); }
     if (c === 'on' || c === 'off') { ST.enabled = c === 'on'; N.saveStore(); if (!ST.enabled) teardown(); return N.chat('New York turned ' + c + '.' + (c === 'off' ? ' San Andreas runs exactly as before.' : '')); }
     if (c === 'quality') { var q = (a[1] || '').toLowerCase(); if (['low', 'medium', 'high', 'auto'].indexOf(q) < 0) return N.chat('Use /nyc quality low, medium, high or auto. Now: ' + N.S.preset().name + '.'); ST.quality = q; N.saveStore(); N.S.unloadAll(); return N.chat('New York quality set to ' + q + '.'); }
@@ -562,4 +563,97 @@
     clearInterval(iv);
     try { var s = JSON.parse(localStorage.getItem('rr.skin') || 'null'); if (s) { if (s.h) S.height = s.h; if (s.mode) S.mode = s.mode; if (s.glb) S.use(s.glb).catch(function () {}); } } catch (e) {}
   }, 1000);
+})();
+
+/* v9.7 loading screen: both worlds load together (San Andreas and New York at the same time, New York starting
+ * as soon as the game is up, not when you get close). When you press play, a loading screen covers everything
+ * and you are held in place until the ground under you, New York's buildings, props, roads, lights and
+ * interiors, the highway and the people and traffic around you are in. Then the screen goes and you can move.
+ * A "Play now" button appears after 25 s, and it never waits longer than 90 s. /nyc loading on|off */
+(function () {
+  'use strict';
+  var N = window.RRNYC; if (!N || N.LOADSCREEN) return;
+  var CFG = N.cfg || {}, MAX = (CFG.LOADSCREEN_MAX || 90) * 1000;
+  var LS = N.LOADSCREEN = { shown: false, done: false, t0: 0, held: null, steps: [], kicked: 0 };
+  function st() { return N.store ? N.store() : {}; }
+  function menuUp() { var gm = document.getElementById('game-menu'); if (gm && ('title' in gm.dataset || 'mobileTitle' in gm.dataset) && gm.getClientRects().length) return true; var g = document.querySelector('#game-menu .menu'); return !!(g && g.hasAttribute('data-title') && g.getClientRects().length); }
+  function started() { try { var s = N.sim && N.sim(); return !!(s && s.player && N.world && N.world() && N.pos() && !menuUp()); } catch (e) { return false; } }
+  // start New York right away, in parallel with San Andreas
+  function kick() {
+    try {
+      if (st().enabled === false) return;
+      if (N.ready && N.LAYER && N.LAYER.state === 'idle') { N.LAYER.request(); LS.kicked++; }
+      if (N.ready && !N.loaded && !N._loading && N.load) N.load().catch(function () {});
+    } catch (e) {}
+  }
+  function groundUnder(p) {
+    try { var R = N.rapier(), w = N.world(); if (!R || !w || !w.castRay) return true; return !!w.castRay(new R.Ray({ x: p.x, y: p.y + 2, z: p.z }, { x: 0, y: -1, z: 0 }), 80, true, R.QueryFilterFlags ? R.QueryFilterFlags.ONLY_FIXED : undefined); } catch (e) { return true; }
+  }
+  function steps(p) {
+    var L = N.LAYER, lst = L ? L.state : 'none', nycOK = !L || lst === 'unsupported' || (lst === 'failed' && !L.wantBuild);
+    var inNyc = p && N.distToNyc && N.distToNyc(p) < 300, cityDone = nycOK || (L.ready() && N.loaded);
+    var props = !L || nycOK || !L.props || !inNyc || L.props.state === 'ready';
+    var peds = !inNyc || nycOK || !L.peds || !L.peds.on || L.peds.list.length > 0 || performance.now() - LS.t0 > 20000;
+    var trf = !inNyc || nycOK || !L.traffic || L.traffic.list.length > 0 || performance.now() - LS.t0 > 20000;
+    var us = !N.US || !N.US.enabled || N.US.built;
+    return [
+      ['San Andreas ground and buildings around you', !!(p && groundUnder(p) && LS.groundSince && performance.now() - LS.groundSince > 1200)],
+      ['New York buildings' + (nycOK && L ? ' (' + (lst === 'unsupported' ? 'this device can\'t draw New York' : 'skipped') + ')' : lst === 'loading' ? ' ' + (L.pct || 0) + '%' : ''), cityDone],
+      ['Roads, props, street lights', cityDone && props],
+      ['Interiors', !!N.INT || nycOK],
+      ['Highway and bridge', us],
+      ['People and traffic', cityDone && peds && trf],
+      ['Your start spot', !N._startTrip && (N._spawnChecked || performance.now() - LS.t0 > 6000)]
+    ];
+  }
+  var el = null;
+  function ui() {
+    if (el) return el;
+    el = document.createElement('div'); el.id = 'rr-loading';
+    el.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:radial-gradient(ellipse at 50% 40%,#1b2530 0%,#07090c 75%);color:#fff;font:15px/1.4 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;pointer-events:all';
+    el.innerHTML = '<div style="width:min(520px,86vw)"><div style="font-size:26px;font-weight:800;letter-spacing:.5px">Realism Roleplay</div><div style="opacity:.7;margin:2px 0 18px">Loading San Andreas and New York</div>'
+      + '<div style="height:8px;background:#ffffff1f;border-radius:6px;overflow:hidden"><div data-bar style="height:100%;width:0;background:linear-gradient(90deg,#4fa3ff,#7dffb0);transition:width .4s"></div></div>'
+      + '<div data-list style="margin-top:14px;font-size:13px"></div><div data-tip style="margin-top:14px;font-size:12px;opacity:.6"></div>'
+      + '<button data-go style="display:none;margin-top:16px;background:#ffffff1a;color:#fff;border:1px solid #ffffff55;border-radius:8px;padding:7px 16px;cursor:pointer">Play now</button></div>';
+    el.querySelector('[data-go]').onclick = function () { finish('skipped'); };
+    document.body.appendChild(el); return el;
+  }
+  function block(e) { if (!LS.shown) return; if (/^F\d+$/.test(e.key || '')) return; e.stopImmediatePropagation(); e.preventDefault(); }
+  ['keydown', 'keyup', 'keypress'].forEach(function (k) { window.addEventListener(k, block, true); });
+  function placeAt(h) {
+    try { var b = N.vbody && N.vbody(); if (b) { b.setTranslation({ x: h.x, y: h.y, z: h.z }, true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); return; } var s0 = N.sim(); if (s0 && s0.placePlayerFeet) s0.placePlayerFeet(h.x, h.y, h.z); else if (window.__game && window.__game.placePlayer) window.__game.placePlayer(h.x, h.y + 1.0, h.z); } catch (e) {}
+  }
+  LS.rehold = function () { var p = N.pos(); LS.held = p ? { x: p.x, y: p.y, z: p.z } : null; LS.groundSince = 0; };
+  function finish(how) {
+    LS.shown = false; LS.done = true; LS.how = how; LS.ms = Math.round(performance.now() - LS.t0); LS.held = null;
+    if (el) { el.style.transition = 'opacity .5s'; el.style.opacity = '0'; el.style.pointerEvents = 'none'; setTimeout(function () { if (el) { el.remove(); el = null; } }, 600); }
+    try { N.say('loading screen closed (' + how + ') after ' + LS.ms + ' ms'); } catch (e) {}
+  }
+  function tick() {
+    kick();
+    if (LS.done || st().loadingScreen === false) return;
+    if (!started()) { if (!LS.shown && !LS.t0) return; }
+    var now = performance.now();
+    if (!LS.shown) { LS.shown = true; LS.t0 = now; ui(); LS.rehold(); }
+    var p = N.pos();
+    if (p && !LS.held && !N._startTrip) LS.rehold();
+    if (p && groundUnder(p)) { if (!LS.groundSince) LS.groundSince = now; } else LS.groundSince = 0;
+    // hold you where you'll start: no falling through ground that isn't there yet
+    if (p && LS.held && !N._startTrip && (p.y < LS.held.y - 1.2 || Math.hypot(p.x - LS.held.x, p.z - LS.held.z) > 2.5)) {
+      if (Math.hypot(p.x - LS.held.x, p.z - LS.held.z) > 40) LS.rehold(); else placeAt(LS.held); // moved far: the game placed you somewhere else
+    }
+    var S = steps(p), ok = S.filter(function (s) { return s[1]; }).length, x = ui();
+    x.querySelector('[data-bar]').style.width = Math.round(ok / S.length * 100) + '%';
+    x.querySelector('[data-list]').innerHTML = S.map(function (s) { return '<div style="opacity:' + (s[1] ? '.55' : '1') + '">' + (s[1] ? '\u2713 ' : '\u2026 ') + s[0] + '</div>'; }).join('');
+    var waited = now - LS.t0; x.querySelector('[data-tip]').textContent = waited > 4000 ? 'Loading for ' + Math.round(waited / 1000) + ' s' : '';
+    if (waited > 25000) x.querySelector('[data-go]').style.display = '';
+    if (ok === S.length) finish('loaded'); else if (waited > MAX) finish('timed out');
+  }
+  setInterval(function () { try { tick(); } catch (e) { if (!LS._e) { LS._e = 1; N.say('loading screen: ' + e.message); } } }, 250);
+  LS.cmd = function (a) {
+    var s = st();
+    if (a === 'off') { s.loadingScreen = false; N.saveStore && N.saveStore(); if (LS.shown) finish('turned off'); return 'Loading screen off: you appear as soon as the game starts.'; }
+    if (a === 'on') { s.loadingScreen = true; N.saveStore && N.saveStore(); return 'Loading screen on (from the next start).'; }
+    return 'Loading screen ' + (s.loadingScreen === false ? 'off' : 'on') + (LS.ms != null ? ', last start took ' + (LS.ms / 1000).toFixed(1) + ' s (' + LS.how + ')' : '') + '. New York started loading ' + (LS.kicked ? 'with the game' : 'on its own') + '. /nyc loading on|off';
+  };
 })();

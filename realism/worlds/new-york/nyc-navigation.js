@@ -102,8 +102,32 @@
     var line = [], u2 = b; while (u2 !== a) { var x = prev[u2], p = x.e.pts.slice(); if (!x.fwd) { var r = []; for (var k = p.length - 2; k >= 0; k -= 2) r.push(p[k], p[k + 1]); p = r; } line = p.concat(line.slice(2)); u2 = x.fwd ? x.e.a : x.e.b; }
     return { pts: line, len: dist[b] };
   }
+  // v9.7: a route from anywhere: San Andreas -> the Las Venturas bridge -> the highway -> New York's streets (or back)
+  function hwSrc(fromEnd) { var h = N.US && N.US.highway; if (!h || !h.pts) return null; var o = []; h.pts.forEach(function (p) { var q = N.e2s(p.x, p.z); o.push(q.x, q.z); }); if (fromEnd) { var r = []; for (var i = o.length - 2; i >= 0; i -= 2) r.push(o[i], o[i + 1]); return r; } return o; }
+  function bridgeSrc() { if (!N.B || !N.B.pts) return []; var o = []; for (var i = N.B.pts.length - 1; i >= 0; i--) { var q = N.e2s(N.B.pts[i].x, N.B.pts[i].z); o.push(q.x, q.z); } return o; } // San Andreas end first
+  function plen(a) { var l = 0; for (var i = 2; i < a.length; i += 2) l += Math.hypot(a[i] - a[i - 2], a[i + 1] - a[i - 1]); return l; }
+  function inCity(pos) { var r = V.region(pos); return !!(r && r.area === 'nyc'); }
   V.routeTo = function (s, name) {
     var pos = N.pos(); if (!pos) return 'No player position yet.';
+    var U = N.US;
+    if (s && s.sa) { // to San Andreas
+      var hw = hwSrc(true); if (!hw) return 'The highway is not built yet.';
+      var head = [], from = N.e2s(pos.x, pos.z);
+      if (inCity(pos)) { var na0 = nearestNode(from), nb0 = nearestNode({ x: hw[0], z: hw[1] }); var r0 = na0 >= 0 && nb0 >= 0 ? (dijkstra(na0, nb0, buildGraph().adj) || dijkstra(na0, nb0, buildGraph().adjU)) : null; head = r0 ? r0.pts : [from.x, from.z]; }
+      else { var nh = U.hwNear(pos.x, pos.z); var q0 = N.e2s(nh.x, nh.z); head = [from.x, from.z, q0.x, q0.z]; var cut = nh.i * 2, hp = hwSrc(false); hw = []; for (var k = cut; k >= 0; k -= 2) hw.push(hp[k], hp[k + 1]); }
+      var b = bridgeSrc().slice().reverse(), br = []; for (var j = 0; j < b.length; j += 2) br.push(b[j + 1], b[j]);
+      var pts = head.concat(hw, br); V.route = { pts: pts, len: plen(pts), oneWay: true, cross: true }; V.dest = { s: { x: pts[pts.length - 2], z: pts[pts.length - 1] }, name: name };
+      return 'Route to ' + name + ': ' + (plen(pts) / 1000).toFixed(1) + ' km, over the highway and the Las Venturas bridge.';
+    }
+    if (U && U.highway && !inCity(pos) && N.distToNyc(pos) > 400) { // to New York from outside it
+      var hwp = hwSrc(false), endS = { x: hwp[hwp.length - 2], z: hwp[hwp.length - 1] }, nA = nearestNode(endS), nB = nearestNode(s);
+      var rc = nA >= 0 && nB >= 0 ? (dijkstra(nA, nB, buildGraph().adj) || dijkstra(nA, nB, buildGraph().adjU)) : null; if (!rc) return 'No road route to ' + name + '.';
+      var me = N.e2s(pos.x, pos.z), pre;
+      if (U.outsideSA(pos.x, pos.z) <= 2) pre = [me.x, me.z].concat(bridgeSrc(), hwp);
+      else { var nh2 = U.hwNear(pos.x, pos.z), q2 = N.e2s(nh2.x, nh2.z); pre = [me.x, me.z, q2.x, q2.z].concat(hwp.slice((nh2.i + 1) * 2)); }
+      var all = pre.concat(rc.pts); V.route = { pts: all, len: plen(all), oneWay: true, cross: true }; V.dest = { s: s, name: name };
+      return 'Route to ' + name + ': ' + (plen(all) / 1000).toFixed(1) + ' km' + (U.outsideSA(pos.x, pos.z) <= 2 ? ': head for the bridge on Las Venturas\' east shore, then the highway east' : ' along the highway') + '.';
+    }
     var from = N.e2s(pos.x, pos.z), na = nearestNode(from), nb = nearestNode(s); if (na < 0 || nb < 0) return 'No roads found there.';
     var r = dijkstra(na, nb, buildGraph().adj), oneWay = true; if (!r) { r = dijkstra(na, nb, buildGraph().adjU); oneWay = false; }
     if (!r) return 'No road route to ' + name + ' (it may be on a separate road network, like a park drive).';
@@ -126,6 +150,7 @@
     (G.parks || []).forEach(function (p) { if (p[1] >= 5 && p[2] && p[2][0]) { var r = p[2][0], x = 0, z = 0, n = r.length / 2; for (var i = 0; i < r.length; i += 2) { x += r[i]; z += r[i + 1]; } out.push({ name: p[0], x: x / n, z: z / n }); } });
     var pt = G.points || {}; if (pt.pier17) out.push({ name: 'Pier 17 (East River waterfront)', x: pt.pier17[0], z: pt.pier17[1] });
     if (pt.castleClinton) out.push({ name: 'Battery Park / Castle Clinton', x: pt.castleClinton[0], z: pt.castleClinton[1] });
+    if (N.B && N.B.pts && N.US && N.US.highway) { var sae = N.B.pts[N.B.pts.length - 1], sq = N.e2s(sae.x, sae.z); out.unshift({ name: 'San Andreas (Las Venturas bridge)', x: sq.x, z: sq.z, sa: true }); }
     return out;
   };
   V.find = function (q) { q = String(q || '').toLowerCase().trim(); var all = V.places(), f = function (t) { return all.filter(t)[0]; }; return f(function (p) { return p.name.toLowerCase() === q; }) || f(function (p) { return p.name.toLowerCase().indexOf(q) === 0; }) || f(function (p) { return p.name.toLowerCase().indexOf(q) >= 0; }) || null; };
@@ -141,7 +166,15 @@
   function polyPx(ctx, flat, toPx) { var ok = false; for (var i = 0; i < flat.length; i += 2) { var e = N.s2e(flat[i], flat[i + 1]), p = toPx({ x: e.x, z: e.z }); if (!p) continue; if (!ok) { ctx.moveTo(p.x, p.y); ok = true; } else ctx.lineTo(p.x, p.y); } if (ok) ctx.closePath(); }
   V.radar = function (ctx, toPx) {
     var pos = N.pos(); if (!pos || !N.loaded) return; var s = N.e2s(pos.x, pos.z);
-    if (N.distToNyc && N.distToNyc(pos) > 2500) return;
+    // v9.7: one map for both worlds: the highway, the bridge and the GPS route show on the radar everywhere
+    try {
+      var hw = N.US && N.US.highway; if (hw && hw.pts) { ctx.save(); ctx.strokeStyle = 'rgba(205,205,195,.95)'; ctx.lineWidth = 5; ctx.beginPath(); hw.pts.forEach(function (p, i) { var q = toPx({ x: p.x, z: p.z }); if (!q) return; if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }); ctx.stroke(); ctx.restore(); }
+      if (N.distToNyc && N.distToNyc(pos) > 2500) {
+        if (N.B && N.B.pts) { ctx.save(); ctx.strokeStyle = 'rgba(210,210,200,.95)'; ctx.lineWidth = 4; ctx.beginPath(); N.B.pts.forEach(function (p, i) { var q = toPx({ x: p.x, z: p.z }); if (!q) return; if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }); ctx.stroke(); ctx.restore(); }
+        if (V.route) { ctx.save(); ctx.strokeStyle = '#c63df0'; ctx.lineWidth = 3.5; ctx.beginPath(); var rp = V.route.pts, f0 = true; for (var ri = 0; ri < rp.length; ri += 2) { var re = N.s2e(rp[ri], rp[ri + 1]), rq = toPx({ x: re.x, z: re.z }); if (!rq) continue; if (f0) { ctx.moveTo(rq.x, rq.y); f0 = false; } else ctx.lineTo(rq.x, rq.y); } ctx.stroke(); ctx.restore(); }
+        return;
+      }
+    } catch (e) {}
     ctx.save();
     try {
       ctx.fillStyle = 'rgba(70,72,78,.9)'; ctx.beginPath(); (N.S.lands || []).forEach(function (r) { polyPx(ctx, r, toPx); }); ctx.fill();
@@ -173,7 +206,7 @@
     var el = document.createElement('div'); el.id = 'rr-nyc-map';
     el.style.cssText = 'position:fixed;inset:4vh 4vw;z-index:60;background:#1c2a33;border-radius:12px;box-shadow:0 10px 40px #000a;display:none;overflow:hidden;font:13px system-ui,sans-serif;color:#fff';
     el.innerHTML = '<canvas style="width:100%;height:100%;display:block;touch-action:none"></canvas>' +
-      '<div style="position:absolute;top:8px;left:12px;font-weight:700;font-size:16px;text-shadow:0 1px 3px #000">New York City <span style="font-weight:400;font-size:12px;opacity:.8">drag to move, wheel to zoom, click a street to set a route</span></div>' +
+      '<div style="position:absolute;top:8px;left:12px;font-weight:700;font-size:16px;text-shadow:0 1px 3px #000">Map: San Andreas, the highway and New York <span style="font-weight:400;font-size:12px;opacity:.8">drag to move, wheel to zoom, click a street to set a route</span></div>' +
       '<button data-x style="position:absolute;top:8px;right:10px;background:#000a;color:#fff;border:1px solid #fff5;border-radius:8px;padding:4px 10px;cursor:pointer">Close (N)</button>' +
       '<div data-list style="position:absolute;top:40px;right:10px;bottom:40px;width:210px;overflow:auto;background:#0009;border-radius:8px;padding:6px"></div>' +
       '<div style="position:absolute;left:12px;bottom:8px;font-size:11px;opacity:.75">Map data: NYC Open Data; \u00a9 OpenStreetMap contributors (ODbL). City data from slop-newyork (MIT).</div>';
@@ -184,7 +217,7 @@
     V.places().forEach(function (p) {
       var b = document.createElement('div'); b.textContent = p.name; b.style.cssText = 'padding:4px 6px;border-radius:6px;cursor:pointer';
       b.onmouseenter = function () { b.style.background = '#fff2'; }; b.onmouseleave = function () { b.style.background = ''; };
-      b.onclick = function () { M.cx = p.x; M.cz = p.z; var msg = V.routeTo({ x: p.x, z: p.z }, p.name); N.chat(msg); draw(); };
+      b.onclick = function () { M.cx = p.x; M.cz = p.z; var msg = V.routeTo({ x: p.x, z: p.z, sa: p.sa }, p.name); N.chat(msg); draw(); };
       list.appendChild(b);
     });
     var drag = null;
@@ -194,7 +227,7 @@
       if (drag && !drag.moved) { var r = M.cv.getBoundingClientRect(), x = M.cx + (e.clientX - r.left - r.width / 2) / M.zoom, z = M.cz + (e.clientY - r.top - r.height / 2) / M.zoom, st = V.streetName({ x: x, z: z }) || 'the marked spot'; N.chat(V.routeTo({ x: x, z: z }, st)); draw(); }
       drag = null;
     });
-    M.cv.addEventListener('wheel', function (e) { e.preventDefault(); M.zoom = Math.max(0.04, Math.min(2.5, M.zoom * (e.deltaY < 0 ? 1.2 : 1 / 1.2))); draw(); }, { passive: false });
+    M.cv.addEventListener('wheel', function (e) { e.preventDefault(); M.zoom = Math.max(0.004, Math.min(2.5, M.zoom * (e.deltaY < 0 ? 1.2 : 1 / 1.2))); draw(); }, { passive: false });
     return el;
   }
   // the map is drawn in the source frame: Manhattan grid up = uptown (towards the bridge and San Andreas)
@@ -204,6 +237,13 @@
     var W = r.width, H = r.height, z = M.zoom; function P(sx, sz) { return [W / 2 + (sx - M.cx) * z, H / 2 + (sz - M.cz) * z]; }
     function poly(f, fill) { x.beginPath(); for (var i = 0; i < f.length; i += 2) { var p = P(f[i], f[i + 1]); if (!i) x.moveTo(p[0], p[1]); else x.lineTo(p[0], p[1]); } x.closePath(); x.fillStyle = fill; x.fill(); }
     x.fillStyle = '#1c2a33'; x.fillRect(0, 0, W, H);
+    try { // v9.7: the whole map: the United States land, San Andreas, the highway
+      var U = N.US; function eFlat(r) { var o = []; for (var i = 0; i < r.length; i += 2) { var q = N.e2s(r[i], r[i + 1]); o.push(q.x, q.z); } return o; }
+      if (U && U.ring) { if (!M.ring) M.ring = eFlat(U.ring()); poly(M.ring, '#56524a'); }
+      var sb = (N.cfg.US || {}).SA_BOX || { x0: -3000, y0: -3000, x1: 3000, y1: 3000 }; var saP = eFlat([sb.x0, -sb.y0, sb.x1, -sb.y0, sb.x1, -sb.y1, sb.x0, -sb.y1]); poly(saP, '#4e6a46');
+      var sc0 = N.e2s(0, 0), sq = P(sc0.x, sc0.z); x.fillStyle = '#fff'; x.font = 'bold 14px system-ui'; x.textAlign = 'center'; x.fillText('SAN ANDREAS', sq[0], sq[1]);
+      if (U && U.highway) { x.strokeStyle = '#d9d6c8'; x.lineWidth = Math.max(2, 24 * z); x.beginPath(); U.highway.pts.forEach(function (p, i) { var q = N.e2s(p.x, p.z), w = P(q.x, q.z); if (i) x.lineTo(w[0], w[1]); else x.moveTo(w[0], w[1]); }); x.stroke(); var mid = U.highway.pts[3], mq = N.e2s(mid.x, mid.z), mw = P(mq.x, mq.z); x.fillStyle = '#ffd34d'; x.fillText('Highway to New York', mw[0], mw[1] - 8); }
+    } catch (e) {}
     (N.S.lands || []).forEach(function (f) { poly(f, '#3b3d42'); });
     var G = N.geo; G.blocks.forEach(function (f) { poly(f, '#8c8a84'); });
     if (N.D && N.D.mapDraw) N.D.mapDraw(x, P, z, { x0: M.cx - W / 2 / z, x1: M.cx + W / 2 / z, z0: M.cz - H / 2 / z, z1: M.cz + H / 2 / z }); // v8.4 sides
@@ -219,13 +259,13 @@
   }
   V.toggleMap = function (on) {
     mapEl(); M.open = on == null ? !M.open : !!on; M.el.style.display = M.open ? '' : 'none';
-    if (M.open) { var pos = N.pos(); if (pos) { var s = N.e2s(pos.x, pos.z); if (s.z > (N.geo.frame.cutZ || -7090) - 500) { M.cx = s.x; M.cz = s.z; } } try { document.exitPointerLock && document.exitPointerLock(); } catch (e) {} draw(); if (!M.timer) M.timer = setInterval(draw, 1000); }
+    if (M.open) { var pos = N.pos(); if (pos) { var s = N.e2s(pos.x, pos.z); M.cx = s.x; M.cz = s.z; if (N.distToNyc(pos) > 3000) M.zoom = Math.min(M.zoom, 0.02); } try { document.exitPointerLock && document.exitPointerLock(); } catch (e) {} draw(); if (!M.timer) M.timer = setInterval(draw, 1000); }
     else if (M.timer) { clearInterval(M.timer); M.timer = null; }
   };
   window.addEventListener('keydown', function (e) {
     if (e.code !== (CFG.MAP_KEY || 'KeyN') || e.repeat) return;
     var t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-    if (!N.loaded) return; var pos = N.pos(); if (!M.open && !(pos && (V.region(pos) || N.distToNyc(pos) < 3000))) return;
+    if (!N.loaded) return; var pos = N.pos(); if (!M.open && !pos) return;
     e.preventDefault(); e.stopPropagation(); V.toggleMap();
   }, true);
 })();

@@ -1139,6 +1139,7 @@ function panicFromSound(e, n, r) {
   }
   if (!ep) return;
   panicEvent(e === 'explosion' ? 'explosion' : 'shot', toS(ep), r === 'player' ? toS(pos) : null);
+  if (r === 'player') { CRIME.shotAt = performance.now(); try { crime(e === 'explosion' ? 'explosion' : 'shot'); } catch (x) {} }
 }
 function panicEvent(kind, s, shooter) { // s: where it happened (slop frame); shooter: who to run from, if known
   const now = performance.now();
@@ -1186,7 +1187,7 @@ function pedCalm(p, q) { // back to walking the nearest block's sidewalk after r
 function pedPanicTick(p, q, now) { // true: this ped is busy panicking
   const ped = p.ped;
   if (p.hp == null) p.hp = ped.health;
-  if (ped.health < p.hp - 0.5) { const hurt = p.hp - ped.health; p.hp = ped.health; if (hurt > 1) panicEvent('hit', q, (() => { const ps = N.pos(); return ps ? toS(ps) : null; })()); }
+  if (ped.health < p.hp - 0.5) { const hurt = p.hp - ped.health; p.hp = ped.health; if (hurt > 1) panicEvent('hit', q, (() => { const ps = N.pos(); return ps ? toS(ps) : null; })()); try { if (hurt > 1 && crimeByPlayer(q)) crime(ped.health <= 0 ? 'kill' : 'hurt'); } catch (x) {} }
   else p.hp = ped.health;
   if (!p.panic) return false;
   if (p.panic.kind === 'flee') { if (now > p.panic.until && !(ped.flee > 0)) pedCalm(p, q); return true; }
@@ -1406,6 +1407,7 @@ function trKinematic(c) {
   try { body.setLinvel && body.setLinvel({ x: 0, y: 0, z: 0 }, true); body.setAngvel && body.setAngvel({ x: 0, y: 0, z: 0 }, true); } catch (e) {}
 }
 function trRelease(c, why) { // hand the car back to the game (player got in, it was wrecked, ...)
+  if (why === 'player' && !c.cop) { try { crime('jack'); } catch (e) {} }
   const R = N.rapier(), body = c.veh && c.veh.car && c.veh.car.body; c.dead = true; c.released = true; TR.released++;
   if (c.rider) { const r = c.rider, v = c.veh; TR.handed = (TR.handed || []).concat([{ r, v, t: performance.now() }]); c.rider = null; }
   if (why === 'gone' || !body) return;
@@ -1726,6 +1728,7 @@ function copFrame(t) { // every frame: police cars on the streets, the helicopte
     c.x = trTmp.x; c.z = trTmp.z; c.fdx = trTmp.dx; c.fdz = trTmp.dz;
     trPlace(c, c.x, c.z, c.fdx, c.fdz);
   }
+  for (const c of COPS.cars) if (c.own && !c.dead && !c.deployed) copSteer(c, pos, dt);
   for (const c of COPS.cars) { if (c.dead || c.drive === 'road' || !c.veh || c.veh.disposed) continue; const q = copCarPos(c); if (q) { const s2 = toS(q); c.x = s2.x; c.z = s2.z; } }
   // the helicopter: circles where it last saw you, 35 m up, and lights you up
   const H = COPS.heli;
@@ -1789,6 +1792,7 @@ function copTick() {
   COPS.cars = COPS.cars.filter((c) => { if (c.dead) return false; if (!c.veh || c.veh.disposed) return false; if (c.veh.occupied) { if (c.drive === 'road') trRelease(c, 'player'); return false; } const d = Math.hypot(c.x - me.x, c.z - me.z); if (d > 180 || (c.drive === 'phys' && d > 120) || (c.deployed && d > 110)) { trDrop(c); return false; } return true; });
   const aliveFoot = COPS.foot.filter((p) => !p.deadAt).length, driving = COPS.cars.filter((c) => !c.deployed).length;
   if (!inside && aliveFoot < (COPC.FOOT[lv] || 0) && now - (COPS.footAt || 0) > 2500) { COPS.footAt = now; copSpawnFoot(P, lv); }
+  if (!inside) copRecruit(me, lv);
   if (driving < (COPC.CARS[lv] || 0) && now - (COPS.carAt || 0) > 3500 && F) { COPS.carAt = now; copSpawnCar(me, lv); }
   // inside a building: the officers search the street around the door
   if (inside && now - (COPS.searchAt || 0) > 4000 && COPS.last) { COPS.searchAt = now; const Pd = window.__RR2 && window.__RR2.peds; for (const p of COPS.foot) { if (p.dead || p.deadAt) continue; const a = Math.random() * 6.28, r = 4 + Math.random() * 10, g = pedE(COPS.last.x + Math.cos(a) * r, COPS.last.z + Math.sin(a) * r); try { Pd.giveOrder(p.ped, { kind: 'goToPoint', moveState: 6, radius: 1, moveStateRadius: 0, seconds: 8, x: g.x, y: -g.z, z: -1000 }); } catch (e) {} } }
@@ -1801,8 +1805,8 @@ function copTick() {
       else if (c.drive === 'phys') { const v = c.veh.car.body.linvel ? c.veh.car.body.linvel() : null, sp = v ? Math.hypot(v.x, v.z) : 0; if (d < 22 || sp < 1) copDeploy(c, P, lv); }
     } else {
       c.stopFor = false; c.halt = false; c.cruise = lv >= 4 ? 30 : 25;
-      if (c.drive === 'road' && d < 40) copPhysics(c, lv >= 4 ? 3 : 5);
-      else if (c.drive === 'phys' && c.mission !== (lv >= 4 ? 3 : 5)) { try { copAI().carMission(c.veh, { mission: lv >= 4 ? 3 : 5, cruise: 40, style: 2 }); c.mission = lv >= 4 ? 3 : 5; } catch (e) {} }
+      if (c.drive === 'road' && d < (COPC.CHASE_PHYS || 70)) { if (!copPhysics(c, lv >= 4 ? 3 : 5)) copPhysOwn(c); }
+      else if (c.drive === 'phys' && !c.own && c.mission !== (lv >= 4 ? 3 : 5)) { try { copAI().carMission(c.veh, { mission: lv >= 4 ? 3 : 5, cruise: 40, style: 2 }); c.mission = lv >= 4 ? 3 : 5; } catch (e) {} }
     }
   }
   // the helicopter (3+ stars), unless San Andreas already sent its own
@@ -1810,6 +1814,97 @@ function copTick() {
   COPS.nativeHeli = nat;
   if (lv >= COPC.HELI_AT && !nat) { if (COPS.heli && COPS.heli.leaving) COPS.heli.leaving = 0; if (!COPS.heli && now - (COPS.heliAt || 0) > 6000) { COPS.heliAt = now; copHeliSpawn(P); } }
   else if (COPS.heli && !COPS.heli.leaving) COPS.heli.leaving = now;
+}
+// ---- v9.7 New York crimes: what you do in New York raises the game's own wanted level ----
+// San Andreas only notices crimes near its own police and peds, so in New York the stars never came up and the
+// police (including the police cars in traffic) just drove around. Now: shooting, hurting or killing people,
+// attacking officers and stealing cars in New York raise the stars, and police cars in traffic join the chase.
+const CRIME = L.crime = { on: true, n: 0, last: '', lastAt: 0, shotAt: 0, aimT: 0, log: [] };
+function crimeInNY() { const pos = N.pos(); return !!(pos && L.state === 'ready' && G && (window.RRNYC_INTERIOR || (L.on && N.distToNyc(pos) < 250))); }
+function crimeByPlayer(q) { // q: slop frame. You did it: you were close and had just fired, or you were driving right there
+  const pos = N.pos(); if (!pos) return false; const me = toS(pos), d = Math.hypot(me.x - q.x, me.z - q.z), now = performance.now();
+  if (d < 60 && now - CRIME.shotAt < 2500) return true;
+  if (d < 9 && playerCar()) return true;
+  if (d < 2.6) return true; // fists and melee
+  return false;
+}
+function crimeWitness(me) { // who saw it: 'cop', 'ped' or ''
+  for (const p of COPS.foot) { if (p.dead || p.deadAt) continue; const q = copPedPos(p); if (q) { const s2 = toS(q); if (Math.hypot(s2.x - me.x, s2.z - me.z) < 70) return 'cop'; } }
+  for (const c of COPS.cars) if (!c.dead && Math.hypot(c.x - me.x, c.z - me.z) < 80) return 'cop';
+  for (const c of TR.list) if (!c.dead && c.model >= 596 && c.model <= 599 && Math.hypot(c.x - me.x, c.z - me.z) < 80) return 'cop';
+  for (const p of PEDS.list) { const q = p.ped && p.ped.actor && p.ped.actor.player && p.ped.actor.player.position; if (q) { const s2 = toS(q); if (Math.hypot(s2.x - me.x, s2.z - me.z) < 45) return 'ped'; } }
+  return '';
+}
+function crime(kind) {
+  if (!CRIME.on || !COPS.on || !crimeInNY()) return;
+  const Lw = law(); if (!Lw || typeof Lw.setLevel !== 'function') return;
+  const pos = N.pos(), me = toS(pos), now = performance.now(), w = crimeWitness(me), lv = Lw.level | 0;
+  let to = lv;
+  if (kind === 'shot') { if (!w) return; to = Math.max(lv, w === 'cop' ? 2 : 1); }
+  else if (kind === 'explosion') to = Math.max(lv, 2);
+  else if (kind === 'hurt') to = Math.max(lv, 2);
+  else if (kind === 'kill') to = Math.min(4, Math.max(lv + (lv >= 2 ? 1 : 0), 3));
+  else if (kind === 'copHurt') to = Math.max(lv, 3);
+  else if (kind === 'copKill') to = Math.min(6, Math.max(lv + 1, 4));
+  else if (kind === 'jack') { if (w !== 'cop') return; to = Math.max(lv, 1); }
+  else if (kind === 'aim') { to = Math.max(lv, 1); }
+  else if (kind === 'copCar') { to = Math.max(lv, 1); }
+  if (to <= lv) { if (lv > 0) { COPS.seenAt = now; COPS.raisedAt = now; } return; }
+  try { Lw.setLevel(Math.min(6, to)); } catch (e) { return; }
+  CRIME.n++; CRIME.last = kind; CRIME.lastAt = Date.now(); CRIME.log.push(kind + ' ' + lv + '>' + to); if (CRIME.log.length > 12) CRIME.log.shift();
+  COPS.raisedAt = now; COPS.seenAt = now; COPS.last = { x: me.x, z: me.z };
+}
+L.crimeNow = crime;
+function crimeTick() { // officers hurt or killed, a gun pointed at an officer, ramming a police car
+  if (!crimeInNY()) { CRIME.aimT = 0; return; }
+  const pos = N.pos(); if (!pos) return; const me = toS(pos), now = performance.now();
+  for (const p of COPS.foot) {
+    const ped = p.ped; if (!ped || p.dead) continue;
+    if (p.hp == null) { p.hp = ped.health; continue; }
+    if (ped.health < p.hp - 1) { const q = copPedPos(p); const s2 = q ? toS(q) : me; if (Math.hypot(s2.x - me.x, s2.z - me.z) < 70 && (now - CRIME.shotAt < 2500 || playerCar() || Math.hypot(s2.x - me.x, s2.z - me.z) < 3)) crime(ped.health <= 0 ? 'copKill' : 'copHurt'); }
+    p.hp = ped.health;
+  }
+  // pointing a gun at an officer (aiming, close, in front of you) for over a second
+  const A = window.__RR_AIM, aiming = !!(A && A.held) || !!window.__RR_ALTAIM;
+  let at = false;
+  if (aiming && !playerCar()) {
+    const cam = window.__RR && window.__RR.render && window.__RR.render.camera; let fx = 0, fz = 0;
+    try { if (cam) { const v = new THREE.Vector3(); cam.getWorldDirection(v); fx = v.x; fz = v.z; const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l; } } catch (e) {}
+    for (const p of COPS.foot) { if (p.dead || p.deadAt) continue; const q = copPedPos(p); if (!q) continue; const dx = q.x - pos.x, dz = q.z - pos.z, d = Math.hypot(dx, dz); if (d < 25 && d > 0.5 && (dx * fx + dz * fz) / d > 0.9) at = true; }
+  }
+  CRIME.aimT = at ? CRIME.aimT + 0.3 : 0; if (CRIME.aimT > 1.2) { CRIME.aimT = 0; crime('aim'); }
+  // your car hitting a police car hard
+  const pc = playerCar(); if (pc) { try { const b = pc.car.body, v = b.linvel(), sp = Math.hypot(v.x, v.z); const t = b.translation(); for (const c of COPS.cars) { if (c.dead) continue; const q = copCarPos(c); if (q && Math.hypot(q.x - t.x, q.z - t.z) < 4.2 && (sp > 9 || (CRIME.spPrev || 0) - sp > 6)) { crime('copCar'); break; } } CRIME.spPrev = sp; } catch (e) {} }
+}
+setInterval(() => { try { crimeTick(); } catch (e) { if (!CRIME._e) { CRIME._e = 1; N.say('[city] crimes: ' + e.message); } } }, 300);
+// police cars already driving in traffic join the chase once you have stars
+function copRecruit(me, lv) {
+  const want = (COPC.CARS[lv] || 0) + 2, now = performance.now(); let n = COPS.cars.filter((c) => !c.dead && !c.deployed).length;
+  for (const c of TR.list) {
+    if (n >= want) break;
+    if (c.dead || c.cop || !c.veh || c.veh.disposed || !(c.model >= 596 && c.model <= 599)) continue;
+    if (Math.hypot(c.x - me.x, c.z - me.z) > (COPC.RECRUIT_R || 260)) continue;
+    c.cop = true; c.drive = 'road'; c.cruise = lv >= 4 ? 26 : 20; c.born = now; c.recruited = true; c.halt = false; c.stopFor = false;
+    try { c.veh.siren = true; c.veh.missionCar = true; if (c.veh.car) { c.veh.car.siren = true; c.veh.car.lawEnforcer = true; } c.veh.lawEnforcer = true; } catch (e) {}
+    TR.list.splice(TR.list.indexOf(c), 1); COPS.cars.push(c); COPS.recruited = (COPS.recruited || 0) + 1; n++;
+  }
+}
+// when the game's car brain is missing: drive the police car at you with its own physics
+function copPhysOwn(c) {
+  const R = N.rapier(), body = c.veh && c.veh.car && c.veh.car.body; if (!body) return false;
+  try { if (R && R.RigidBodyType) body.setBodyType(R.RigidBodyType.Dynamic, true); } catch (e) {}
+  c.drive = 'phys'; c.own = true; c.yawOwn = c.yaw != null ? c.yaw : 0; return true;
+}
+function copSteer(c, pos, dt) {
+  const body = c.veh && c.veh.car && c.veh.car.body; if (!body || !pos) return;
+  try {
+    const t = body.translation(), v = body.linvel(), dx = pos.x - t.x, dz = pos.z - t.z, d = Math.hypot(dx, dz) || 1;
+    const want = Math.atan2(-dx, -dz); let dy = want - c.yawOwn; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI;
+    const sp0 = Math.hypot(v.x, v.z); c.yawOwn += Math.max(-1, Math.min(1, dy)) * Math.min(1, dt * (0.8 + sp0 * 0.06));
+    const sp = Math.min(sp0 + 9 * dt, d < 12 ? 14 : 26), fx = -Math.sin(c.yawOwn), fz = -Math.cos(c.yawOwn);
+    body.setLinvel({ x: fx * sp, y: v.y, z: fz * sp }, true);
+    body.setRotation({ x: 0, y: Math.sin(c.yawOwn / 2), z: 0, w: Math.cos(c.yawOwn / 2) }, true); body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+  } catch (e) {}
 }
 setInterval(() => { try { copTick(); } catch (e) { if (!COPS._e) { COPS._e = 1; N.say('[city] police: ' + e.message); } } }, 300);
 L.copsCmd = function (arg) {
@@ -1820,10 +1915,48 @@ L.copsCmd = function (arg) {
   if (m && Lw) { try { Lw.setLevel(+m[1]); } catch (e) {} return 'Wanted level set to ' + m[1] + ' (test).'; }
   return 'Police ' + (COPS.on ? 'on' : 'off') + (COPS.why ? ' (' + COPS.why + ')' : '') + ': ' + (Lw ? Lw.level : '?') + ' stars, ' + COPS.foot.filter((p) => !p.dead && !p.deadAt).length + ' officers on foot, '
     + COPS.cars.filter((c) => !c.deployed).length + ' cars chasing, ' + COPS.cars.filter((c) => c.deployed).length + ' stopped, helicopter ' + (COPS.heli ? (COPS.heli.leaving ? 'leaving' : 'overhead') : COPS.nativeHeli ? "(San Andreas' own)" : 'none')
-    + (COPS.lv ? ', ' + (COPS.seen ? 'they can see you (' + COPS.seenBy + ')' : 'out of sight') : '') + ', ' + COPS.starsLost + ' stars lost so far' + (copAI() ? '' : ' (car chase brain not linked: cars stay on the streets)') + (COPS.heliErr ? ', helicopter error: ' + COPS.heliErr : '') + '. /nyc cops on|off|stars 0-6';
+    + (COPS.lv ? ', ' + (COPS.seen ? 'they can see you (' + COPS.seenBy + ')' : 'out of sight') : '') + ', ' + COPS.starsLost + ' stars lost so far' + (copAI() ? '' : ' (game car brain not linked: police cars steer at you themselves)') + ', ' + (COPS.recruited || 0) + ' traffic police joined, crimes seen in New York: ' + CRIME.n + (CRIME.last ? ' (last: ' + CRIME.last + ')' : '') + (COPS.heliErr ? ', helicopter error: ' + COPS.heliErr : '') + '. /nyc cops on|off|stars 0-6';
 };
 L.perfText = function () {
   return 'Frame rate ~' + Math.round(PERF.fps) + ' fps, crowd and traffic x' + perfScale().toFixed(2) + (DST().auto === false ? ' (auto performance off)' : ' (auto)') + ', drivers within ' + PERF.driverR + ' m, '
     + PEDS.list.length + ' people, ' + TR.list.length + ' cars driving, ' + TR.parked.length + ' parked, ' + (TR.drivers || 0) + ' drivers, city frame ' + (L.ms ? L.ms.toFixed(1) : '?') + ' ms. Lowered ' + PERF.drops + ' times, raised ' + PERF.rises + ' times. /dist auto on|off';
 };
+// ---- v9.7 New York: real car lights. The lamps the game reports (window.__RR_VLIGHTS, from ultimate-systems.js)
+// become spot lights in the city picture, so headlights light and reflect off the streets, walls and glass;
+// brake lights light the road red behind the car. A fixed number of lights (no shader rebuilds): 3 spots, 1 red.
+const VLN = L.vlights = { spots: [], reds: [], made: false, n: 0, err: '' };
+function vlMake() {
+  if (VLN.made || !scene || !THREE || !THREE.SpotLight) return VLN.made;
+  try {
+    const n = Math.max(1, Math.min(4, (CFG.CAR_LIGHTS || 3)));
+    for (let i = 0; i < n; i++) {
+      const sl = new THREE.SpotLight(0xffe6bf, 0, 60, 0.46, 0.55, 2); sl.name = 'RR_CarLight' + i; sl.visible = true;
+      if (i === 0 && N.store().vlShadows !== false) { sl.castShadow = true; sl.shadow.mapSize.set(512, 512); sl.shadow.camera.near = 0.5; sl.shadow.camera.far = 60; sl.shadow.bias = -0.0008; }
+      scene.add(sl); scene.add(sl.target); VLN.spots.push(sl);
+    }
+    const rd = new THREE.PointLight(0xff2010, 0, 9, 2); rd.name = 'RR_BrakeLight'; scene.add(rd); VLN.reds.push(rd);
+    VLN.made = true;
+  } catch (e) { VLN.err = e.message; VLN.made = true; }
+  return VLN.made;
+}
+const vlA = { v: null, d: null };
+function vlFrame() {
+  requestAnimationFrame(vlFrame);
+  if (!L.on || !scene || !Ginv) { for (const s of VLN.spots) s.intensity = 0; for (const r of VLN.reds) r.intensity = 0; return; }
+  if (!vlMake() || !VLN.spots.length) return;
+  if (!vlA.v) { vlA.v = new THREE.Vector3(); vlA.d = new THREE.Vector3(); }
+  const list = window.__RR_VLIGHTS || [], nk = copNight(); let k = 0, red = 0;
+  for (const l of list) {
+    if (k < VLN.spots.length && l.I > 0) {
+      const sl = VLN.spots[k++], p = vlA.v.set(l.x, l.y, l.z).applyMatrix4(Ginv), d = vlA.d.set(l.dx, l.dy, l.dz).transformDirection(Ginv);
+      sl.position.copy(p); sl.target.position.set(p.x + d.x * 20, p.y + d.y * 20, p.z + d.z * 20); sl.target.updateMatrixWorld();
+      sl.color.setHex(l.color); sl.intensity = (CFG.CAR_LIGHT_CD || 160) * l.I * (0.25 + 0.75 * nk);
+    }
+    if (l.brake && red < VLN.reds.length) { const r = VLN.reds[red++], p = vlA.v.set(l.rx, l.y - 0.1, l.rz).applyMatrix4(Ginv); r.position.copy(p); r.intensity = 6 * (0.4 + 0.6 * nk); }
+  }
+  for (; k < VLN.spots.length; k++) VLN.spots[k].intensity = 0;
+  for (; red < VLN.reds.length; red++) VLN.reds[red].intensity = 0;
+  VLN.n = list.length;
+}
+requestAnimationFrame(vlFrame);
 N.say('[city] slop layer loaded');

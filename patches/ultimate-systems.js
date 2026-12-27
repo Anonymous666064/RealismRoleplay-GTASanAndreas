@@ -4255,6 +4255,7 @@
         if (c === 'gang' || c === 'gangs' || c === 'territory') { var g63 = Gangs.cmd(c === 'territory' ? ['gang', 'where'] : p); if (g63) print(g63); return true; }
         if (c === 'fp' || c === 'firstperson') { print(FPV.cmd(p)); return true; }
         if (c === 'combat' || c === 'gore' || c === 'aim') { print(V96.cmd(c === 'combat' ? p : ['combat', c === 'gore' ? 'gore' : 'shoulder'].concat(p.slice(1)))); return true; }
+        if (c === 'lights' || c === 'headlights') { print(VL.cmd(p)); return true; }
         if (c === 'sun') { print(Sun.status()); return true; }
         if (c === 'gunstore' || c === 'ammunation') { if (!Dev.on()) { print('Walk up to an Ammu-Nation door and press E .'); return true; } Term.close(); Arms.openStore(p[1] === 'street' ? 'street' : 'legal'); return true; }
         if (c === 'weapons' || c === 'weapon' || c === 'npcs' || c === 'npc') { print(Arms.cmd(p)); return true; }
@@ -4889,6 +4890,127 @@
           if (a === 'clean') { var sc = SC(); DEC.splice(0).forEach(function (d) { try { sc.remove(d.m); d.m.material.dispose(); } catch (e) {} }); SH.splice(0).forEach(function (s) { try { sc.remove(s.m); } catch (e) {} }); return 'Blood, cracks and glass cleaned up.'; }
           return 'Combat: shoulder camera ' + (opt('rrShoulder', true) !== false ? 'on' : 'off') + ', run while aiming ' + (window.__RR_AIMRUN ? 'on' : 'off') + ', muzzle flash ' + (opt('rrMuzzle', true) !== false ? 'on' : 'off') + ', gore ' + (opt('rrGore', true) === false ? 'off' : 'level ' + opt('rrGoreLevel', 2)) + ', glass ' + (opt('rrGlass', true) !== false ? 'on' : 'off') + ', ' + DEC.length + ' blood/crack marks, ' + SH.length + ' shards.' +
             '\n/combat shoulder|run|muzzle|glass|pain on|off | /combat gore 1|2|3|off | /combat clean. Hold Alt (or right click) with a gun out to aim, Shift while aiming to run.';
+        };
+        return Z;
+      })();
+      // ---------------- v9.7 vehicle lights: headlights that land on the road and walls, glow, tail and brake lights ----------------
+      // San Andreas' own surfaces don't take three.js lights, so each headlight casts a few rays and lays soft light
+      // where they land (ground, walls, other cars), stretched at grazing angles, fading with distance, plus a faint
+      // bounce around each spot, lens glow on the lamps and red tail and brake lights. In New York (and on the highway
+      // and bridge) the city also gets real spot lights from the same lamps (see slop-layer.js).
+      var VL = (function () {
+        var Z = { on: true, max: 4, pools: true, flares: true, n: 0, rays: 0, err: {}, list: [] };
+        function X() { return window.__RR; }
+        function T() { var x = X(); return x && x.THREE; }
+        function SC() { var x = X(); return x && x.render && x.render.scene; }
+        function CAM() { var x = X(); return x && x.render && x.render.camera; }
+        function E(n, e) { if (!Z.err[n]) { Z.err[n] = 1; log('v9.7 lights ' + n + ': ' + (e && e.message)); } }
+        function bodyOf(v) { if (!v || v.disposed || (v.car && v.car.disposed)) return null; var b = (v.car && v.car.body) || v.body || null; if (!b || b.removed || !b.translation) return null; return b; }
+        function curVeh() { var x = X(); try { return x && x.currentVehicle ? x.currentVehicle() : null; } catch (e) { return null; } }
+        function hour() { try { var s = X().sim; if (s && Number.isFinite(s.timeMinutes)) return (s.timeMinutes % 1440) / 60; } catch (e) {} return null; }
+        function night() { var h = hour(); if (h == null) return 0.7; if (h >= 20.5 || h < 5.5) return 1; if (h >= 18.5) return (h - 18.5) / 2; if (h < 7.5) return (7.5 - h) / 2; return 0; }
+        function inNyc() { try { var N = window.RRNYC, p = N && N.pos && N.pos(); return !!(N && N.LAYER && N.LAYER.on && p && N.distToNyc(p) < 300); } catch (e) { return false; } }
+        function cars() {
+          var out = [], seen = new Set(), x = X();
+          try { var f = x && x.fleet; ['cars', 'bikes'].forEach(function (k) { (f && f[k] || []).forEach(function (c) { if (c && !seen.has(c)) { seen.add(c); out.push(c); } }); }); } catch (e) {}
+          try { var tr = window.__RR2 && window.__RR2.traffic; (tr && tr.drivers || []).forEach(function (d) { var c = d && d.car; if (c && !seen.has(c)) { seen.add(c); out.push(c); } }); } catch (e) {}
+          var pv = curVeh(); if (pv && !seen.has(pv)) out.push(pv);
+          return out;
+        }
+        function texGlow(T3, warm) {
+          var cv = document.createElement('canvas'); cv.width = cv.height = 64; var g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+          gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.55)'); gr.addColorStop(0.6, 'rgba(255,255,255,.14)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = gr; g.fillRect(0, 0, 64, 64); var t = new T3.CanvasTexture(cv); return t;
+        }
+        var P = null; // pools
+        function pools() {
+          if (P && P.sc === SC()) return P; var T3 = T(), sc = SC(); if (!T3 || !sc) return null;
+          if (P) try { P.grp.parent && P.grp.parent.remove(P.grp); } catch (e) {}
+          var tex = texGlow(T3), grp = new T3.Group(); grp.name = 'RR_VehicleLights'; sc.add(grp);
+          var plane = new T3.PlaneGeometry(1, 1);
+          function mat(blendAdd) { return new T3.MeshBasicMaterial({ map: tex, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: T3.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: true, toneMapped: false }); }
+          var spots = [], flares = [];
+          for (var i = 0; i < 64; i++) { var m = new T3.Mesh(plane, mat()); m.visible = false; m.renderOrder = 5.2; m.frustumCulled = false; grp.add(m); spots.push(m); }
+          for (var j = 0; j < 40; j++) { var s = new T3.Sprite(new T3.SpriteMaterial({ map: tex, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: T3.AdditiveBlending, toneMapped: false })); s.visible = false; s.renderOrder = 6; grp.add(s); flares.push(s); }
+          P = { sc: sc, grp: grp, spots: spots, flares: flares, T3: T3, v: new T3.Vector3(), q: new T3.Quaternion(), m: new T3.Matrix4(), a: new T3.Vector3(), b: new T3.Vector3(), c: new T3.Vector3() };
+          return P;
+        }
+        function dims(v, b) {
+          if (v._rrDims) return v._rrDims; var d = { len: 2.25, wid: 0.78, h: 0.05 };
+          try { var c = b.collider && b.collider(0); var he = c && c.halfExtents && c.halfExtents(); if (he && he.x > 0.3) { d.len = Math.max(he.x, he.z) - 0.05; d.wid = Math.min(he.x, he.z) * 0.78; } } catch (e) {}
+          try { var mid = v.modelId || v.model; if (mid === 522 || mid === 461 || mid === 463 || mid === 468 || mid === 521 || mid === 581 || mid === 586 || mid === 523 || mid === 471) { d.bike = true; d.wid = 0; d.len = 1.0; } } catch (e) {}
+          v._rrDims = d; return d;
+        }
+        function led(v) { var m = v.modelId || v.model; return m === 596 || m === 597 || m === 598 || m === 599 || m === 411 || m === 541 || m === 451 || m === 560 || m === 415; }
+        Z.frame = function () {
+          var pl = pools(); if (!pl) return; var used = 0, fl = 0, T3 = pl.T3, nk = night(), cam = CAM();
+          Z.list = [];
+          if (!Z.on) { hideFrom(0, 0); return; }
+          var N = window.RRNYC, R = N && N.rapier && N.rapier(), w = N && N.world && N.world();
+          var cp = cam ? cam.position : null, pv = curVeh(), all = cars(), cand = [];
+          for (var i = 0; i < all.length; i++) {
+            var v = all[i], b = bodyOf(v); if (!b) continue; var on = !!(v.lightsOn || v.overrideLights === 2) || (v === pv && nk > 0.25);
+            var brake = false; try { brake = !!v.brakeLightsActive; } catch (e) {}
+            if (!on && !brake) continue; var t = b.translation(); var d = cp ? Math.hypot(t.x - cp.x, t.z - cp.z) : 0; if (d > 160) continue;
+            cand.push({ v: v, b: b, t: t, d: v === pv ? -1 : d, on: on, brake: brake });
+          }
+          cand.sort(function (a, c) { return a.d - c.d; });
+          var nyc = inNyc(), doPools = Z.pools && nk > 0.12 && !nyc && R && w && w.castRayAndGetNormal;
+          for (var k = 0; k < cand.length && k < 10; k++) {
+            var c = cand[k], b2 = c.b, rq = b2.rotation(), q = pl.q.set(rq.x, rq.y, rq.z, rq.w), dm = dims(c.v, b2);
+            var f = pl.a.set(0, 0, -1).applyQuaternion(q).clone(), r = pl.b.set(1, 0, 0).applyQuaternion(q).clone(), u = pl.c.set(0, 1, 0).applyQuaternion(q).clone();
+            var col = led(c.v) ? 0xdfe9ff : 0xffe6bf, I = c.on ? 0.35 + 0.65 * nk : 0;
+            var lamps = dm.bike ? [0] : [-1, 1];
+            if (c.on && k < Z.max) Z.list.push({ x: c.t.x + f.x * dm.len, y: c.t.y + dm.h + 0.1, z: c.t.z + f.z * dm.len, dx: f.x, dy: f.y - 0.06, dz: f.z, color: col, I: I, player: c.v === pv, brake: c.brake, rx: c.t.x - f.x * dm.len, rz: c.t.z - f.z * dm.len });
+            for (var li = 0; li < lamps.length; li++) {
+              var s = lamps[li], lx = c.t.x + f.x * dm.len + r.x * dm.wid * s, ly = c.t.y + f.y * dm.len + r.y * dm.wid * s + dm.h, lz = c.t.z + f.z * dm.len + r.z * dm.wid * s;
+              // lens glow on the lamp: brightest looking into it
+              if (c.on && Z.flares && fl < pl.flares.length && cp) { var to = pl.v.set(cp.x - lx, cp.y - ly, cp.z - lz), dd = to.length() || 1, face = Math.max(0, (to.x * f.x + to.y * f.y + to.z * f.z) / dd); var fs = pl.flares[fl++]; fs.position.set(lx + f.x * 0.05, ly, lz + f.z * 0.05); fs.material.color.setHex(col); fs.material.opacity = Math.min(1, (0.25 + 0.75 * nk) * (0.25 + face * face * 1.1)); var sz = 0.35 + face * (0.5 + nk * 1.4) + Math.min(2, dd / 60); fs.scale.set(sz, sz, 1); fs.visible = true; }
+              // tail / brake lights
+              if (fl < pl.flares.length && (c.brake || (c.on && nk > 0.2))) { var ts = pl.flares[fl++]; ts.position.set(c.t.x - f.x * (dm.len + 0.05) + r.x * dm.wid * s, c.t.y + dm.h + 0.12, c.t.z - f.z * (dm.len + 0.05) + r.z * dm.wid * s); ts.material.color.setHex(0xff2010); ts.material.opacity = c.brake ? 0.95 : 0.45 * nk; var tsz = c.brake ? 0.75 + nk * 0.6 : 0.4; ts.scale.set(tsz, tsz, 1); ts.visible = true; }
+              if (!doPools || !c.on || k >= Z.max) continue;
+              // where the beam lands: a few rays over the beam, each laying light on what it hits
+              var DIRS = [[0, -0.07], [-0.2, -0.05], [0.2, -0.05], [-0.1, -0.16], [0.1, -0.16], [0, -0.025]];
+              for (var di = 0; di < DIRS.length && used + 2 <= pl.spots.length; di++) {
+                var h = DIRS[di][0] + s * 0.04, vv = DIRS[di][1];
+                var dx = f.x + r.x * h + u.x * vv, dy = f.y + r.y * h + u.y * vv, dz = f.z + r.z * h + u.z * vv, dl = Math.hypot(dx, dy, dz); dx /= dl; dy /= dl; dz /= dl;
+                var hit = null; Z.rays++;
+                try { hit = w.castRayAndGetNormal(new R.Ray({ x: lx + dx * 0.4, y: ly + dy * 0.4, z: lz + dz * 0.4 }, { x: dx, y: dy, z: dz }), 45, true, undefined, undefined, undefined, b2); } catch (e) { E('ray', e); doPools = false; break; }
+                if (!hit) continue;
+                var toi = hit.timeOfImpact != null ? hit.timeOfImpact : hit.toi, n = hit.normal, dist = toi + 0.4; if (!n) continue;
+                var ndot = Math.abs(n.x * dx + n.y * dy + n.z * dz); if (ndot < 0.03) continue;
+                var px = lx + dx * dist, py = ly + dy * dist, pz = lz + dz * dist;
+                var fall = 1 / (1 + Math.pow(dist / (di === 5 ? 16 : 10), 2)), op = Math.min(0.85, I * Math.pow(ndot, 0.6) * fall * (di === 0 || di === 5 ? 1 : 0.75));
+                if (op < 0.02) continue;
+                var stretch = Math.min(3.2, 1 / Math.max(0.3, ndot)), size = 0.9 + dist * 0.3;
+                // orient: the quad lies on the surface, stretched along the beam
+                var nn = pl.v.set(n.x, n.y, n.z).normalize(), along = new T3.Vector3(dx, dy, dz); along.addScaledVector(nn, -along.dot(nn)); if (along.lengthSq() < 1e-4) along.set(r.x, r.y, r.z); along.normalize();
+                var side = new T3.Vector3().crossVectors(nn, along).normalize();
+                pl.m.makeBasis(side, along, nn);
+                for (var pass = 0; pass < 2; pass++) {
+                  var m = pl.spots[used++]; m.quaternion.setFromRotationMatrix(pl.m); m.position.set(px + n.x * (0.03 + pass * 0.01), py + n.y * (0.03 + pass * 0.01), pz + n.z * (0.03 + pass * 0.01));
+                  if (pass === 0) { m.scale.set(size, size * stretch, 1); m.material.opacity = op; m.material.color.setHex(col); }
+                  else { m.scale.set(size * 2.6, size * 2.6 * Math.min(2, stretch), 1); m.material.opacity = op * 0.16; m.material.color.setHex(col); } // the light bouncing around the spot
+                  m.visible = true;
+                }
+              }
+            }
+          }
+          Z.n = cand.length; hideFrom(used, fl);
+          window.__RR_VLIGHTS = Z.list;
+        };
+        function hideFrom(u, f) { if (!P) return; for (var i = u; i < P.spots.length; i++) if (P.spots[i].visible) P.spots[i].visible = false; for (var j = f; j < P.flares.length; j++) if (P.flares[j].visible) P.flares[j].visible = false; }
+        Z.start = function () {
+          Z.on = store.rrVLights !== false; Z.pools = store.rrVLPools !== false; Z.max = store.rrVLMax || 4;
+          var last = 0; (function loop(t) { requestAnimationFrame(loop); if (t - last < 30) return; last = t; try { Z.frame(); } catch (e) { E('frame', e); } })(0);
+        };
+        Z.cmd = function (p) {
+          var a = (p[1] || '').toLowerCase(), b = (p[2] || '').toLowerCase(), on = b !== 'off';
+          if (a === 'on' || a === 'off') { Z.on = a === 'on'; store.rrVLights = Z.on; save(); if (!Z.on) hideFrom(0, 0); return 'Realistic vehicle lights ' + a + '.'; }
+          if (a === 'pools') { Z.pools = on; store.rrVLPools = on; save(); return 'Headlight light on roads and walls ' + (on ? 'on' : 'off') + '.'; }
+          if (a === 'cars' && /^[1-8]$/.test(b)) { Z.max = +b; store.rrVLMax = Z.max; save(); return 'Up to ' + b + ' cars light up the street.'; }
+          if (a === 'shadows') { store.rrVLShadows = on; save(); return 'Your headlights cast shadows in New York: ' + (on ? 'on' : 'off') + '.'; }
+          return 'Vehicle lights ' + (Z.on ? 'on' : 'off') + ': ' + Z.n + ' cars with lights near you, ' + Z.list.length + ' lighting the street, night ' + Math.round(night() * 100) + '%, light on surfaces ' + (Z.pools ? 'on' : 'off') + (inNyc() ? ' (New York: real spot lights)' : '') + '.\n/lights on|off | /lights pools on|off | /lights cars 1-8 | /lights shadows on|off';
         };
         return Z;
       })();
@@ -5701,7 +5823,7 @@
 
       W6.help = '\nv6.3: gang (gang menu, also the Gang app on the phone) | gang where | gang status | gang notify on|off | gang hq here <factionId> | gang admin (dev) | territories from custom/gangs.json\nv6.2: L flashlight / weapon light | gunstore [street] (dev) | weapons (custom/weapons.json status) | weapons removemods | npcs near (custom/npcs.json) | Drug Dealer job: Menu > Jobs\nV: camera views incl. first person (fp on|off|pitch <deg>|car on|off|autoaim on|off) | first person aims by itself with a gun out; left click fires | Delete: drop the weapon you hold\ncoords on|off|copy (F9) | marker list|here (markers: custom/markers.json) | spawnpoint | here (spawn: custom/spawn.json) | playermodel (custom/player.json) | sun | gfx | traffic side | hud stock|custom | config reload | jail (book at the station desk, cells)\ncad (F6) | pullover (G in a patrol car) | E near a person: police menu or talk | cop | garages custom|stock | npctalk on|off\nwork | work join <police|sheriff|construction|burgershot|pizza|clothes|drugdealer> | work quit | work status\ndrift on|off | suspension on|off | lighting off|natural|vivid|cinematic\nshop (mechanic, opens when you drive into a mod shop or Pay n Spray) | dealer (LIBERTY dealership, E)';
       W6.start = function () {
-        styles(); css('rr7-css', Cop.css); css('rr8-css', Inv.css); css('rr9-css', Extra.css); css('rr10-css', FPV.css); css('rr62-css', Arms.css); try { Arms.start(); } catch (e62) { log('arms start: ' + e62.message); } css('rr63-css', Gangs.css); try { Gangs.start(); } catch (e63) { log('gangs start: ' + e63.message); } GameCfg.load(); Drive.start(); Grade.start(); Sun.start(); try { V96.start(); } catch (e96) { log('v9.6 start: ' + e96.message); }
+        styles(); css('rr7-css', Cop.css); css('rr8-css', Inv.css); css('rr9-css', Extra.css); css('rr10-css', FPV.css); css('rr62-css', Arms.css); try { Arms.start(); } catch (e62) { log('arms start: ' + e62.message); } css('rr63-css', Gangs.css); try { Gangs.start(); } catch (e63) { log('gangs start: ' + e63.message); } GameCfg.load(); Drive.start(); Grade.start(); Sun.start(); try { V96.start(); try { VL.start(); } catch (e97) { log('lights start: ' + e97.message); } } catch (e96) { log('v9.6 start: ' + e96.message); }
         setInterval(function () { try { if (ready()) Gangs.tick(); } catch (e63) { if (!W6.gerr) { W6.gerr = 1; log('gangs tick: ' + e63.message); } } try { if (ready()) Arms.tick(); } catch (e62) { if (!W6.aerr) { W6.aerr = 1; log('arms tick: ' + e62.message); } } try { FPV.tick(); } catch (e5) { if (!W6.ferr) { W6.ferr = 1; log('fp tick: ' + e5.message); } } try { Extra.tick(); } catch (e4) { if (!W6.xerr) { W6.xerr = 1; log('hud tick: ' + e4.message); } } try { if (ready() && top == null) Work.tick(); tickPrompt(); if (ready()) { autoShop(); Cop.tick(); try { Marks.tick(); } catch (e3) { if (!W6.merr) { W6.merr = 1; log('markers tick: ' + e3.message); } } try { Inv.tick(); } catch (e2) { if (!W6.ierr) { W6.ierr = 1; log('inventory tick: ' + e2.message); } } } } catch (e) { if (!W6.err) { W6.err = 1; log('v5.6 tick: ' + e.message); } } }, 250);
         var d = opt('rrDuty', null); if (d && Work.list[d]) setTimeout(function () { if (ready()) Work.clockIn(d); }, 9000);
         U.work = Work; U.shop = Shop; U.dealer = Dealer; U.cop = Cop; U.inv = Inv; U.marks = Marks; U.extra = Extra; U.fp = FPV; U.sun = Sun; U.pmodel = PModel; U.arms = Arms; U.gangs = Gangs; U.gameCfg = GameCfg; U.jail = Cop.jail; U.drive = Drive; U.grade = Grade;
