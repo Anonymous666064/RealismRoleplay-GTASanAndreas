@@ -21,7 +21,7 @@
 const N = await new Promise((ok) => { const w = () => (window.RRNYC ? ok(window.RRNYC) : setTimeout(w, 200)); w(); });
 const CFG = (N.cfg && N.cfg.SLOP) || {};
 const NYC_WATER = CFG.NYC_WATER === true; // v8.7: false = San Andreas' sea is the only water
-const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '9.1.0', drawn: 0, total: 0, freedMB: 0 };
+const L = N.LAYER = { state: 'idle', on: false, why: '', pct: 0, fps: 0, frames: 0, ms: 0, quality: null, version: '9.2.0', drawn: 0, total: 0, freedMB: 0 };
 const BASE = new URL('./slop/', import.meta.url).href;
 const say = (m) => { L.why = m; N.say('[city] ' + m); };
 
@@ -159,7 +159,7 @@ async function build() {
     // the road paint follows slop's drivable road network (built here without any traffic)
     let network = buildRoadNetwork(cityGrid.sidewalks, [...cityGrid.footprints, ...details.footprints, ...all.filter((c) => !c.obb && (c.minY ?? 0) < 3.5)], details.signalIntersections);
     step('road network', 84); await breathe();
-    buildRoadPaint(scene, network, cityGrid.roadPaint); network = null; all = null; step('road paint', 86); await breathe();
+    buildRoadPaint(scene, network, cityGrid.roadPaint); L.traffic.net = network; network = null; all = null; step('road paint', 86); await breathe();
     // everything north of New York's anchor would sit inside Los Santos: clip it away
     let clip = null; const cz = CFG.CLIP_Z == null ? -7150 : CFG.CLIP_Z;
     if (CFG.CLIP_NORTH !== false && THREE.ClippingGroup) {
@@ -1121,4 +1121,155 @@ function pgMayCross(cfg, t, isAvenue, secs) {
   const e = Math.max(a + 3, e0 - secs);
   return m >= a && m <= e;
 }
+// ---- v9.2 traffic: real San Andreas cars (taxis, buses, police, sedans, sports cars, vans) driving slop's lane network ----
+// Cars are moved by us along the lanes (kinematic), stop for red lights and for whatever is ahead (cars, the player),
+// and become normal game cars the moment the player gets in or wrecks one. Some cars also sit parked along the curbs.
+const TRC = Object.assign({ ENABLED: true, COUNT: 14, PARKED: 10, RADIUS: 150, MIN_SPAWN: 55, PARK_RADIUS: 85 }, CFG.TRAFFIC || {});
+const TRS = N.store();
+const TR = L.traffic = { on: TRC.ENABLED !== false && TRS.trafficOff !== true, count: TRS.trafCount != null ? TRS.trafCount : TRC.COUNT, parkedOn: TRS.parkedOff !== true,
+  list: [], parked: [], spawning: 0, made: 0, failed: 0, released: 0, bad: new Set(), why: '', stops: 0, net: null, idx: null };
+// [model id, weight, kind]: kind m = moving only, p = parked only, b = both
+const TR_MODELS = [[420, 22, 'm'], [438, 3, 'm'], [431, 4, 'bus'], [596, 4, 'm'], [597, 2, 'm'], [416, 1, 'm'], [407, 0.4, 'm'],
+  [426, 3, 'b'], [405, 3, 'b'], [445, 3, 'b'], [507, 3, 'b'], [580, 2, 'b'], [421, 3, 'b'], [551, 3, 'b'], [546, 3, 'b'], [547, 3, 'b'], [550, 3, 'b'], [467, 2, 'b'], [466, 2, 'b'],
+  [429, 1.5, 'b'], [411, 1, 'b'], [415, 1, 'b'], [480, 1.5, 'b'], [402, 1.5, 'b'], [560, 1.5, 'b'], [562, 1.5, 'b'],
+  [400, 2, 'b'], [579, 2, 'b'], [489, 2, 'b'], [482, 2, 'b'], [413, 2, 'b'], [498, 1.5, 'm'], [414, 1.5, 'm'], [418, 1.5, 'b']];
+function trModel(parked, bigRoad) {
+  const ok = (k) => parked ? (k === 'b' || k === 'p') : (k === 'm' || k === 'b' || (k === 'bus' && bigRoad));
+  let tot = 0; for (const [m, w, k] of TR_MODELS) if (ok(k) && !TR.bad.has(m)) tot += w;
+  let r = Math.random() * tot; for (const [m, w, k] of TR_MODELS) { if (!ok(k) || TR.bad.has(m)) continue; r -= w; if (r <= 0) return m; }
+  return 420;
+}
+const trFleet = () => { const a = window.__RR && window.__RR.fleet, b = window.__RR2 && window.__RR2.fleet, f = a || b; return f && f.spawnScriptCar ? f : null; };
+function trIndex() {
+  const net = TR.net; if (!net) return null; if (TR.idx) return TR.idx;
+  const m = new Map();
+  for (const e of net.edges) { if (!(e.len > 14) || !e.lanes || !e.lanes.length) continue; const x = e.sx + e.dx * e.len / 2, z = e.sz + e.dz * e.len / 2, k = Math.floor(x / 64) + ',' + Math.floor(z / 64); let l = m.get(k); if (!l) m.set(k, (l = [])); l.push(e); }
+  TR.idx = m; return m;
+}
+function trEdgesNear(x, z, r) { const m = trIndex(), out = []; if (!m) return out; for (let ix = Math.floor((x - r) / 64); ix <= Math.floor((x + r) / 64); ix++) for (let iz = Math.floor((z - r) / 64); iz <= Math.floor((z + r) / 64); iz++) { const l = m.get(ix + ',' + iz); if (l) out.push(...l); } return out; }
+function trLanePos(e, i, s, o) { o.x = e.sx + e.dx * s + e.rx * e.lanes[i]; o.z = e.sz + e.dz * s + e.rz * e.lanes[i]; o.dx = e.dx; o.dz = e.dz; return o; }
+const trTmp = { x: 0, z: 0, dx: 0, dz: 1 };
+function trPlace(c, x, z, dx, dz) {
+  const body = c.veh && c.veh.car && c.veh.car.body; if (!body) return;
+  const g = toE(x, 0, z), f = toE(x + dx, 0, z + dz); let fx = f.x - g.x, fz = f.z - g.z; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+  let a = Math.atan2(-fx, -fz); if (c.yaw != null) { let d = a - c.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; a = c.yaw + d * Math.min(1, 0.35); }
+  c.yaw = a; c.ex = g.x; c.ez = g.z;
+  const p = { x: g.x, y: g.y + c.off, z: g.z }, q = { x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) };
+  try { if (body.setNextKinematicTranslation) { body.setNextKinematicTranslation(p); body.setNextKinematicRotation(q); } else { body.setTranslation(p, true); body.setRotation(q, true); } } catch (e) {}
+}
+function trKinematic(c) {
+  const R = N.rapier(), body = c.veh && c.veh.car && c.veh.car.body; if (!body) return;
+  try { const t = body.translation && body.translation(); if (t && Number.isFinite(t.y)) { const g = toE(c.x, 0, c.z).y, o = t.y - g; c.off = o > 0.35 && o < 2.4 ? o : 0.9; } } catch (e) { c.off = 0.9; }
+  try { if (R && R.RigidBodyType) body.setBodyType(R.RigidBodyType.KinematicPositionBased, true); } catch (e) {}
+  try { body.setLinvel && body.setLinvel({ x: 0, y: 0, z: 0 }, true); body.setAngvel && body.setAngvel({ x: 0, y: 0, z: 0 }, true); } catch (e) {}
+}
+function trRelease(c, why) { // hand the car back to the game (player got in, it was wrecked, ...)
+  const R = N.rapier(), body = c.veh && c.veh.car && c.veh.car.body; c.dead = true; TR.released++;
+  if (why === 'gone' || !body) return;
+  try { if (R && R.RigidBodyType) body.setBodyType(R.RigidBodyType.Dynamic, true); } catch (e) {}
+  try { if (c.v && body.setLinvel) { const f = toE(c.x + c.fdx, 0, c.z + c.fdz), g = toE(c.x, 0, c.z); body.setLinvel({ x: (f.x - g.x) * c.v, y: 0, z: (f.z - g.z) * c.v }, true); } } catch (e) {}
+}
+function trDrop(c) { const F = trFleet(); c.dead = true; try { if (F && c.veh && F.removeVehicle) F.removeVehicle(c.veh); } catch (e) {} }
+function trSpawn(me, parked) {
+  const F = trFleet(); if (!F || !TR.net) return false;
+  const rMin = parked ? 25 : TRC.MIN_SPAWN, rMax = parked ? TRC.PARK_RADIUS : TRC.RADIUS - 15;
+  const cand = trEdgesNear(me.x, me.z, rMax); if (!cand.length) return false;
+  for (let tries = 0; tries < 12; tries++) {
+    const e = cand[(Math.random() * cand.length) | 0];
+    let i, s = 6 + Math.random() * Math.max(1, e.len - 16), off = 0;
+    if (parked) { const last = e.lanes[e.lanes.length - 1]; if (!(e.half - last > 2.6) || e.len < 20) continue; i = e.lanes.length - 1; off = e.half - 1.25 - last; }
+    else i = (Math.random() * e.lanes.length) | 0;
+    trLanePos(e, i, s, trTmp); const x = trTmp.x + e.rx * off, z = trTmp.z + e.rz * off, d = Math.hypot(x - me.x, z - me.z);
+    if (d < rMin || d > rMax) continue;
+    if (TR.list.concat(TR.parked).some((o) => !o.dead && Math.hypot(o.x - x, o.z - z) < 12)) continue;
+    const big = e.axis === 'ave' || e.lanes.length >= 3, model = trModel(parked, big), g = toE(x, 0, z), f = toE(x + e.dx, 0, z + e.dz);
+    const c = { e, i, s, x, z, fdx: e.dx, fdz: e.dz, mode: 'edge', v: 0, model, parked, off: 0.9, cruise: model === 431 ? 9 : e.axis === 'ave' ? 12 : e.axis === 'st' ? 8.5 : 10.5 };
+    c.cruise *= 0.85 + Math.random() * 0.3;
+    TR.spawning++;
+    Promise.resolve().then(() => F.spawnScriptCar(model, { x: g.x, y: g.y + 1.2, z: g.z }, Math.atan2(-(f.x - g.x), -(f.z - g.z)))).then((veh) => {
+      TR.spawning--; c.counted = true; if (!veh) throw new Error('no car');
+      c.veh = veh; TR.made++;
+      try { veh.missionCar = true; if (!parked && veh.setScriptDriverPresent) veh.setScriptDriverPresent(true); } catch (e2) {}
+      if (!TR.on) { trDrop(c); return; }
+      trKinematic(c); trPlace(c, x, z, c.fdx, c.fdz);
+      (parked ? TR.parked : TR.list).push(c);
+    }).catch(() => { if (!c.counted) TR.spawning = Math.max(0, TR.spawning - 1); if (!c.veh) { TR.bad.add(model); TR.failed++; } });
+    return true;
+  }
+  return false;
+}
+function trPhaseOk(c) { // may this car drive into the intersection ahead?
+  const e = c.e; if (!e.to || !e.to.signal || !cityCfg || !cityCfg.signalPhase) return true;
+  const ph = cityCfg.signalPhase(elapsed, e.axisIndex === 0);
+  if (ph === 'green') return true;
+  if (ph === 'amber') { const left = e.len - c.s; return left < c.v * c.v / 9 + 1; } // too close to stop: go on through
+  return false;
+}
+function trNextMove(c) {
+  const e = c.e, i = c.i; const ms = (e.moves || []).filter((m) => m.out && m.out[i] >= 0 && m.to && m.to.lanes && m.to.lanes.length);
+  if (!ms.length) return null;
+  const st = ms.filter((m) => m.turn === 'S'); const m = st.length && Math.random() < 0.7 ? st[0] : ms[(Math.random() * ms.length) | 0];
+  return m;
+}
+let trLast = 0;
+function trFrame(t) {
+  requestAnimationFrame(trFrame);
+  const dt = trLast ? Math.min(0.1, (t - trLast) / 1000) : 0; trLast = t; if (!dt || !TR.list.length) return;
+  const F = trFleet(); if (!F || !TR.net) return;
+  const pos = N.pos(); const me = pos && G ? toS(pos) : null;
+  const all = TR.list.concat(TR.parked);
+  for (const c of TR.list) {
+    if (c.dead) continue;
+    const veh = c.veh; if (!veh || veh.disposed) { c.dead = true; continue; }
+    if (veh.occupied || F.occupied === veh || veh.wrecked || veh.driverOut) { trRelease(c, 'player'); continue; }
+    // what is ahead: the light, other cars, the player
+    let gap = Infinity;
+    if (c.mode === 'edge' && !trPhaseOk(c)) { gap = Math.min(gap, c.e.len - c.s - 0.8); c.red = true; } else c.red = false;
+    for (const o of all) { if (o === c || o.dead) continue; const dx = o.x - c.x, dz = o.z - c.z, al = dx * c.fdx + dz * c.fdz; if (al <= 0 || al > 32) continue; const lat = Math.abs(dx * c.fdz - dz * c.fdx); if (lat < 2.0) gap = Math.min(gap, al - 7); }
+    if (me) { const dx = me.x - c.x, dz = me.z - c.z, al = dx * c.fdx + dz * c.fdz; if (al > 0 && al < 30 && Math.abs(dx * c.fdz - dz * c.fdx) < 2.4) gap = Math.min(gap, al - 6); }
+    const want = Math.min(c.cruise, Math.sqrt(2 * 5.5 * Math.max(0, gap)));
+    c.v = c.v < want ? Math.min(want, c.v + 2.6 * dt) : Math.max(want, c.v - 7 * dt); if (gap < 0.3) c.v = 0;
+    let ds = c.v * dt;
+    if (c.mode === 'edge') {
+      c.s += ds;
+      if (c.s >= c.e.len) {
+        const m = trNextMove(c); if (!m) { trDrop(c); continue; }
+        c.next = { f: m.to, j: m.out[c.i] }; c.curve = TR.net.connector(c.e, c.i, m.to, m.out[c.i]); c.cs = c.s - c.e.len; c.mode = 'curve';
+      }
+    } else c.cs += ds;
+    if (c.mode === 'curve' && c.cs >= c.curve.len) { c.e = c.next.f; c.i = c.next.j; c.s = c.cs - c.curve.len; c.mode = 'edge'; c.curve = null; }
+    if (c.mode === 'edge') trLanePos(c.e, c.i, Math.min(c.s, c.e.len), trTmp); else TR.net.curvePoint(c.curve, c.cs, trTmp);
+    c.x = trTmp.x; c.z = trTmp.z; c.fdx = trTmp.dx; c.fdz = trTmp.dz;
+    trPlace(c, c.x, c.z, c.fdx, c.fdz);
+  }
+}
+requestAnimationFrame(trFrame);
+function trTick() {
+  const F = trFleet();
+  const clear = () => { if (TR.list.length || TR.parked.length) { TR.list.forEach(trDrop); TR.parked.forEach(trDrop); TR.list = []; TR.parked = []; } };
+  if (!TR.on || !F || L.state !== 'ready' || !TR.net || !G) { clear(); TR.why = !F ? 'no car engine' : !TR.on ? 'off' : 'city not ready'; return; }
+  const pos = N.pos(); if (!pos) return;
+  if (!(L.on && N.distToNyc(pos) < 250)) { clear(); TR.why = 'not in New York'; return; }
+  TR.why = ''; const me = toS(pos);
+  for (const c of TR.parked) { if (c.dead) continue; const v = c.veh; if (!v || v.disposed) { c.dead = true; continue; } if (v.occupied || F.occupied === v || v.wrecked) { trRelease(c, 'player'); continue; } if (Math.hypot(c.x - me.x, c.z - me.z) > TRC.PARK_RADIUS + 45) trDrop(c); else trPlace(c, c.x, c.z, c.fdx, c.fdz); }
+  for (const c of TR.list) { if (!c.dead && Math.hypot(c.x - me.x, c.z - me.z) > TRC.RADIUS + 40) trDrop(c); }
+  TR.list = TR.list.filter((c) => !c.dead); TR.parked = TR.parked.filter((c) => !c.dead);
+  if (window.RRNYC_INTERIOR || TR.spawning > 1) return;
+  const ts = typeof inTS === 'function' && inTS(me.x, me.z) ? 1.5 : 1;
+  if (TR.list.length < Math.round(TR.count * ts)) trSpawn(me, false);
+  else if (TR.parkedOn && TR.parked.length < TRC.PARKED) trSpawn(me, true);
+}
+setInterval(() => { try { trTick(); } catch (e) { if (!TR._e) { TR._e = 1; N.say('[city] traffic: ' + e.message); } } }, 400);
+L.trafficCmd = function (arg) {
+  const st = N.store(); arg = String(arg || '').trim().toLowerCase();
+  if (arg === 'off') { TR.on = false; st.trafficOff = true; N.saveStore(); return 'New York traffic off.'; }
+  if (arg === 'on') { TR.on = true; st.trafficOff = false; N.saveStore(); return 'New York traffic on (' + TR.count + ' cars, ' + TRC.PARKED + ' parked).'; }
+  if (arg === 'parked off' || arg === 'noparked') { TR.parkedOn = false; st.parkedOff = true; N.saveStore(); TR.parked.forEach(trDrop); TR.parked = []; return 'No parked cars.'; }
+  if (arg === 'parked on' || arg === 'parked') { TR.parkedOn = true; st.parkedOff = false; N.saveStore(); return 'Parked cars on.'; }
+  const n = parseInt(arg, 10);
+  if (n >= 0 && n <= 40) { TR.count = n; st.trafCount = n; N.saveStore(); return 'New York traffic: ' + n + ' cars around you.'; }
+  const kinds = {}; TR.list.forEach((c) => { const k = c.model === 420 || c.model === 438 ? 'taxis' : c.model === 431 ? 'buses' : c.model >= 596 && c.model <= 599 ? 'police' : 'cars'; kinds[k] = (kinds[k] || 0) + 1; });
+  return 'Traffic ' + (TR.on ? 'on' : 'off') + (TR.why ? ' (' + TR.why + ')' : '') + ': ' + TR.list.length + ' driving (' + Object.entries(kinds).map(([k, v]) => v + ' ' + k).join(', ') + '), '
+    + TR.list.filter((c) => c.red).length + ' stopped at a red, ' + TR.parked.length + ' parked, ' + TR.made + ' spawned, ' + TR.released + ' taken over' + (TR.bad.size ? ', models skipped: ' + [...TR.bad].join(' ') : '') + '. /nyc traffic on|off|<0-40>|parked on|off';
+};
 N.say('[city] slop layer loaded');

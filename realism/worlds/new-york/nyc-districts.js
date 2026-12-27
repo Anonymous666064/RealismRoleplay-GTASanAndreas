@@ -325,7 +325,7 @@
       ytop = y0 + H;
     } else {
       var sides2 = [[x0, z0, x1, z0, b.front === 'n'], [x1, z0, x1, z1, b.front === 'e'], [x1, z1, x0, z1, b.front === 's'], [x0, z1, x0, z0, b.front === 'w']];
-      sides2.forEach(function (s) { ytop = facade(B, s[0], s[1], s[2], s[3], y0, fl, st, s[4] ? gf : (gf === 'pg' ? 'pg' : gf === 'burnt' ? 'burnt' : 'plain'), tint, R) || ytop; });
+      sides2.forEach(function (s) { ytop = facade(B, s[0], s[1], s[2], s[3], y0, fl, st, gf === 'none' ? null : s[4] ? gf : (gf === 'pg' ? 'pg' : gf === 'burnt' ? 'burnt' : 'plain'), tint, R) || ytop; });
     }
     // roof + parapet
     top(B.solid, x0, z0, x1, z1, ytop, R() < 0.5 ? COL.roof : COL.roofGravel, 4);
@@ -401,6 +401,66 @@
       if (!inKeepOut(A, p, z0, p + w, z1, 3)) { if (R() < 0.08) top(B.ground, p + 0.3, z0 + 0.3, p + w - 0.3, z1 - 0.3, g0() + Y_LOT + 0.01, COL.grassDead); else house(B, p, z0, p + w, z1, side, R); }
       p += w;
     }
+  }
+  // v9.2: brownstone Brooklyn (Park Slope / West Village look): stoops, cornices, iron railings, tree-lined
+  // sidewalks with autumn colours and cars parked along both curbs
+  var BS_TINTS = { brown: [[1.18, 0.86, 0.72], [1.10, 0.80, 0.66], [1.24, 0.92, 0.76]], grey: [[1.20, 1.12, 0.96], [1.14, 1.08, 0.94]], red: [[1.08, 0.92, 0.86], [1.0, 0.86, 0.8]] };
+  var CAR_COLS = [[0.15, 0.22, 0.45], [0.85, 0.85, 0.84], [0.10, 0.10, 0.11], [0.55, 0.56, 0.58], [0.45, 0.10, 0.10], [0.30, 0.36, 0.30], [0.72, 0.70, 0.62], [0.20, 0.20, 0.24]];
+  function parkedCar(B, x, z, alongX, R) {
+    var y = g0() + Y_ROAD, c = CAR_COLS[Math.floor(R() * CAR_COLS.length)], L = 2.2 + R() * 0.3, W = 0.9, gl = [0.12, 0.14, 0.16];
+    var hx = alongX ? L : W, hz = alongX ? W : L, cx = alongX ? 1.15 : 0.82, cz = alongX ? 0.82 : 1.15, sh = (R() - 0.5) * 0.6;
+    box(B.solid, x - hx, y + 0.3, z - hz, x + hx, y + 1.0, z + hz, c);
+    box(B.solid, x - cx + (alongX ? sh : 0), y + 1.0, z - cz + (alongX ? 0 : sh), x + cx + (alongX ? sh : 0), y + 1.5, z + cz + (alongX ? 0 : sh), gl);
+    box(B.solid, x - cx * 0.95 + (alongX ? sh : 0), y + 1.5, z - cz * 0.95 + (alongX ? 0 : sh), x + cx * 0.95 + (alongX ? sh : 0), y + 1.58, z + cz * 0.95 + (alongX ? 0 : sh), c);
+    for (var i = 0; i < 4; i++) { var wx = x + (alongX ? (i < 2 ? -1 : 1) * (L - 0.6) : (i % 2 ? -1 : 1) * W), wz = z + (alongX ? (i % 2 ? -1 : 1) * W : (i < 2 ? -1 : 1) * (L - 0.6)); box(B.solid, wx - 0.33, y, wz - 0.33, wx + 0.33, y + 0.62, wz + 0.33, [0.05, 0.05, 0.05]); }
+    colBox(B, x - hx, g0(), z - hz, x + hx, y + 1.5, z + hz);
+  }
+  function brownRow(B, A, cr, side, R) {
+    var lo = cr.x0 + SW, hi = cr.x1 - SW, SET = 3, DEP = 14, p = lo, iron = [0.07, 0.07, 0.08];
+    var fz = side === 'n' ? cr.z0 + SW : cr.z1 - SW, nz = side === 'n' ? -1 : 1; // sidewalk edge of the lot, outward normal
+    var by = fz - nz * SET; // building front line
+    var run = 0, style = 'brown', tint = BS_TINTS.brown[0];
+    while (p < hi - 5) {
+      var w = 6 + R() * 1.6; if (hi - (p + w) < 5) w = hi - p;
+      if (run <= 0) { var r = R(); style = r < 0.6 ? 'brown' : r < 0.85 ? 'grey' : 'red'; tint = BS_TINTS[style][Math.floor(R() * BS_TINTS[style].length)]; run = 2 + Math.floor(R() * 4); }
+      run--;
+      var x0 = p, x1 = p + w, z0 = side === 'n' ? by : by - DEP, z1 = side === 'n' ? by + DEP : by;
+      if (!inKeepOut(A, x0, z0 - SET, x1, z1 + SET, 2)) {
+        var fl = R() < 0.15 ? 3 : R() < 0.85 ? 4 : 5, k = 0.9 + R() * 0.15;
+        var ytop = building(B, { x0: x0, x1: x1, z0: z0, z1: z1, floors: fl, style: style, gf: 'none', front: side, tint: shade(tint, k), tank: false }, R);
+        // cornice
+        var cc = style === 'grey' ? [0.70, 0.66, 0.58] : [0.30, 0.22, 0.17];
+        if (side === 'n') box(B.solid, x0, ytop - 0.7, by - 0.55, x1, ytop + 0.15, by, cc); else box(B.solid, x0, ytop - 0.7, by, x1, ytop + 0.15, by + 0.55, cc);
+        // stoop: steps out from the door (middle of the front) to the sidewalk
+        var y0 = g0() + Y_WALK, dx = (x0 + x1) / 2, sw2 = 0.95, n = 6, rise = 0.3, runL = (SET - 0.3) / n, stc = style === 'grey' ? [0.62, 0.58, 0.52] : [0.36, 0.26, 0.20];
+        for (var i = 0; i < n; i++) {
+          var za = by + nz * (i * runL), zb = by + nz * ((i + 1) * runL), yt = y0 + rise * (n - i);
+          box(B.solid, dx - sw2, y0, Math.min(za, zb), dx + sw2, yt, Math.max(za, zb), stc);
+          [-1, 1].forEach(function (sg) { box(B.solid, dx + sg * sw2 - 0.04, yt, Math.min(za, zb), dx + sg * sw2 + 0.04, yt + 0.9, Math.max(za, zb), iron); });
+        }
+        box(B.solid, dx - 0.6, y0 + rise * n, side === 'n' ? by - 0.02 : by - 0.02, dx + 0.6, y0 + rise * n + 2.3, side === 'n' ? by + 0.02 : by + 0.02, [0.18, 0.10, 0.06]); // front door
+        colBox(B, dx - sw2, g0(), Math.min(by, by + nz * SET), dx + sw2, y0 + 1.0, Math.max(by, by + nz * SET));
+        // areaway: little garden / railing between the house and the sidewalk
+        top(B.ground, x0 + 0.1, Math.min(by, fz), dx - sw2 - 0.05, Math.max(by, fz), y0 + 0.01, R() < 0.5 ? COL.grass : COL.dirt);
+        top(B.ground, dx + sw2 + 0.05, Math.min(by, fz), x1 - 0.1, Math.max(by, fz), y0 + 0.01, R() < 0.5 ? COL.grass : COL.dirt);
+        box(B.solid, x0, y0, fz - 0.04, dx - sw2, y0 + 1.0, fz + 0.04, iron); box(B.solid, dx + sw2, y0, fz - 0.04, x1, y0 + 1.0, fz + 0.04, iron);
+        colBox(B, x0, g0(), fz - 0.1, dx - sw2, y0 + 1.0, fz + 0.1); colBox(B, dx + sw2, g0(), fz - 0.1, x1, y0 + 1.0, fz + 0.1);
+        D.stats.brownstones = (D.stats.brownstones || 0) + 1;
+      }
+      p += w;
+    }
+  }
+  function leafyStreet(B, A, cr, R) {
+    // trees on the north and south sidewalks every ~8 m, cars parked along both curbs
+    var autumn = [COL.leaf, COL.leaf2, [0.62, 0.52, 0.14], [0.66, 0.40, 0.14], [0.50, 0.46, 0.12]];
+    [['n', cr.z0 + 1.0, cr.z0 - 1.6], ['s', cr.z1 - 1.0, cr.z1 + 1.6]].forEach(function (s) {
+      for (var x = cr.x0 + 6; x < cr.x1 - 6; x += 7 + R() * 3) {
+        if (inKeepOut(A, x - 2, s[1] - 2, x + 2, s[1] + 2, 1)) continue;
+        var keep = COL.leaf; COL.leaf = autumn[Math.floor(R() * autumn.length)]; var l2 = COL.leaf2; COL.leaf2 = COL.leaf;
+        tree(B, x, s[1], 1.6 + R() * 0.9, false, R); COL.leaf = keep; COL.leaf2 = l2;
+      }
+      for (var x2 = cr.x0 + 5; x2 < cr.x1 - 5; x2 += 5.4 + R() * 1.2) { if (R() < 0.85 && !inKeepOut(A, x2 - 3, s[2] - 2, x2 + 3, s[2] + 2, 0)) parkedCar(B, x2, s[2], true, R); }
+    });
   }
   function waterTower(B, x, z, y) {
     for (var i = 0; i < 4; i++) { var lx = x + (i % 2 ? 1.6 : -1.6), lz = z + (i < 2 ? 1.6 : -1.6); box(B.solid, lx - 0.15, y, lz - 0.15, lx + 0.15, y + 4, lz + 0.15, COL.metal); }
@@ -524,6 +584,12 @@
       var ph = hash(A.seed + 1307, i, j) % 100, pct = typeof DC.PARKS_TO_HOMES === 'number' ? DC.PARKS_TO_HOMES : (type === 'park' ? 75 : 65);
       if (ph < pct) { type = (ph % 2 === 0 && lot.z1 - lot.z0 > 24 && lot.x1 - lot.x0 > 26) ? 'houses' : 'tenements'; D.stats.homesFromLots = (D.stats.homesFromLots || 0) + 1; }
     }
+    // v9.2: brownstone blocks (tree-lined, stoops, parked cars)
+    if ((type === 'rows' || type === 'mixed') && DC.BROWNSTONES !== false && hash(A.seed + 2203, i, j) % 100 < (typeof DC.BROWNSTONES === 'number' ? DC.BROWNSTONES : (A.id === 'east' ? 45 : 20)) && lot.z1 - lot.z0 > 36) type = 'brownstones';
+    if (type === 'brownstones') {
+      top(B.ground, lot.x0, lot.z0 + 17, lot.x1, lot.z1 - 17, y + Y_LOT, mix(COL.grass, COL.dirt, R() * 0.4));
+      brownRow(B, A, cr, 'n', R); brownRow(B, A, cr, 's', R); leafyStreet(B, A, cr, R);
+    } else
     if (type === 'houses') {
       top(B.ground, lot.x0, lot.z0, lot.x1, lot.z1, y + Y_LOT, mix(COL.grass, COL.grassDead, R() * 0.4));
       houseRow(B, A, lot, 'n', R); houseRow(B, A, lot, 's', R);

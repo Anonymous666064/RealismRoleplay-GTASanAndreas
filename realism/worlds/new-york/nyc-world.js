@@ -266,6 +266,7 @@
       return N.chat(LY.status() + '. Use /nyc city quality low|medium|high|auto, /nyc city time game|golden|midday|twilight|midnight.');
     }
     if (c === 'depth') { if (!N.LAYER) return N.chat(N.notReady()); var v = (a[1] || '').toLowerCase(); N.LAYER.depthOff = v === 'off' ? true : v === 'on' ? false : !N.LAYER.depthOff; return N.chat('City depth ' + (N.LAYER.depthOff ? 'off: CJ sorts against the rough city again.' : 'on: CJ sorts against every step, kiosk and bench.')); }
+    if (c === 'traffic' || c === 'cars') { if (!N.LAYER || !N.LAYER.trafficCmd) return N.chat('Traffic needs the New York city layer.'); return N.chat(N.LAYER.trafficCmd(a.slice(1).join(' '))); }
     if (c === 'peds' || c === 'people') { if (!N.LAYER || !N.LAYER.pedsCmd) return N.chat('People need the New York city layer.'); return N.chat(N.LAYER.pedsCmd(a && a[1])); }
     if (c === 'interiors' || c === 'inside') { if (!N.INT) return N.chat('Interiors are off.'); if (a && a[1] === 'leave' && N.INT.active) { N.INT.leave(); return; } if (a && a[1] === 'light' && N.INT.setLight) return N.chat(N.INT.setLight(a[2])); if (a && a[1] === 'signs' && N.INT.signs) return N.chat(N.INT.signs(a[2])); return N.chat(N.INT.status() + ' Brightness: /nyc interiors light 0.3-1.2. Building signs: /nyc interiors signs on|off.'); }
     if (c === 'ads') { if (!N.LAYER || !N.LAYER.adStatus) return N.chat(N.notReady()); return N.chat(N.LAYER.adStatus()); }
@@ -277,4 +278,239 @@
   window.__RR_EXTCMDS.nyc = { args: '[on|off|map|places|route <place>|quality|load|city|bridge here|go [spot]]', help: 'New York City: status, map (N), GPS routes, settings', fn: cmd };
 
   setInterval(function () { try { tick(); } catch (e) { if (!N._err) { N._err = 1; N.say('tick: ' + e.message); } } }, 250);
+})();
+
+/* ===== v9.2 custom player models: /skin (load your own rigged .glb) ===== */
+(function () {
+  'use strict';
+  if (window.__RR_SKIN) return;
+  var S = window.__RR_SKIN = { active: null, mode: 'auto', height: 1.8, info: '' };
+  function chat(m) { try { if (window.__RR_CHATLINE) return window.__RR_CHATLINE('info', 'Skin', m); } catch (e) {} try { console.log('[skin] ' + m); } catch (e) {} }
+  function RR() { return window.__RR || {}; }
+  function THREE() { return RR().THREE || window.THREE; }
+  function native() { var r = RR().render; return r && r.nativeCharacter; }
+  function scene() { var r = RR().render; return (r && r.scene) || (window.__WG_API && window.__WG_API.scene); }
+
+  /* ---- IndexedDB storage ---- */
+  function db() { return new Promise(function (ok, no) { var q = indexedDB.open('rr-skins', 1); q.onupgradeneeded = function () { q.result.createObjectStore('skins', { keyPath: 'name' }); }; q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }
+  function tx(mode, fn) { return db().then(function (d) { return new Promise(function (ok, no) { var t = d.transaction('skins', mode), st = t.objectStore('skins'), r = fn(st); t.oncomplete = function () { ok(r && r.result); }; t.onerror = function () { no(t.error); }; }); }); }
+  S.list = function () { return tx('readonly', function (s) { return s.getAll(); }).then(function (a) { return (a || []).map(function (x) { return x.name; }); }); };
+  S.save = function (name, buf) { return tx('readwrite', function (s) { return s.put({ name: name, data: buf, at: Date.now() }); }); };
+  S.get = function (name) { return tx('readonly', function (s) { return s.get(name); }); };
+  S.del = function (name) { return tx('readwrite', function (s) { return s.delete(name); }); };
+
+  /* ---- bone name matching (works for Mixamo, Blender/Rigify-ish, SA frames) ---- */
+  function norm(n) { n = String(n || '').toLowerCase(); n = n.split(/[:|]/).pop(); return n.replace(/mixamorig|bip01|bip001|def-|def_|armature/g, '').replace(/[^a-z0-9]/g, ''); }
+  function sides(bases, s) { var L = s === 'l' ? ['left', 'l'] : ['right', 'r'], out = []; bases.forEach(function (b) { L.forEach(function (p) { out.push(p + b, b + p); }); }); return out; }
+  var KEYS = {
+    hips: ['hips', 'pelvis', 'hip'], spine: ['spine', 'spine0', 'spine01', 'abdomen'], chest: ['spine2', 'chest', 'spine02', 'upperchest', 'spine1', 'spine03'],
+    neck: ['neck', 'neck01', 'neck1'], head: ['head']
+  };
+  [['l', 'l'], ['r', 'r']].forEach(function (x) {
+    var s = x[0];
+    KEYS[s + 'clav'] = sides(['shoulder', 'clavicle', 'collar'], s); KEYS[s + 'up'] = sides(['arm', 'upperarm', 'uparm'], s);
+    KEYS[s + 'fore'] = sides(['forearm', 'lowerarm', 'elbow'], s); KEYS[s + 'hand'] = sides(['hand', 'wrist'], s);
+    KEYS[s + 'thigh'] = sides(['upleg', 'thigh', 'upperleg'], s); KEYS[s + 'calf'] = sides(['leg', 'calf', 'lowerleg', 'shin', 'knee'], s);
+    KEYS[s + 'foot'] = sides(['foot', 'ankle'], s); KEYS[s + 'toe'] = sides(['toebase', 'toe', 'toe0', 'ball', 'toes'], s);
+  });
+  var SA_IDS = { 1: 'hips', 2: 'spine', 3: 'chest', 4: 'neck', 5: 'head', 21: 'rclav', 22: 'rup', 23: 'rfore', 24: 'rhand', 31: 'lclav', 32: 'lup', 33: 'lfore', 34: 'lhand', 41: 'lthigh', 42: 'lcalf', 43: 'lfoot', 44: 'ltoe', 51: 'rthigh', 52: 'rcalf', 53: 'rfoot', 54: 'rtoe' };
+  function mapBones(root, useIds) {
+    var byName = {}, m = {};
+    root.traverse(function (o) { var n = norm(o.name); if (n && !byName[n] && !o.isMesh) byName[n] = o; if (useIds) { var id = o.userData && o.userData.boneId != null ? o.userData.boneId : o.boneId; if (id != null && SA_IDS[id] && !m[SA_IDS[id]]) m[SA_IDS[id]] = o; } });
+    Object.keys(KEYS).forEach(function (k) { if (m[k]) return; var c = KEYS[k]; for (var i = 0; i < c.length; i++) if (byName[c[i]]) { m[k] = byName[c[i]]; break; } });
+    return m;
+  }
+  S.mapBones = mapBones; S.norm = norm;
+
+  var CHAINS = [['spine', 'chest'], ['neck', 'head'], ['lclav', 'lup'], ['lup', 'lfore'], ['lfore', 'lhand'], ['rclav', 'rup'], ['rup', 'rfore'], ['rfore', 'rhand'], ['lthigh', 'lcalf'], ['lcalf', 'lfoot'], ['lfoot', 'ltoe'], ['rthigh', 'rcalf'], ['rcalf', 'rfoot'], ['rfoot', 'rtoe']];
+
+  /* ---- build a custom character from GLB data ---- */
+  function build(buf, name) {
+    var T = THREE(), Loader = RR().GLTFLoader;
+    if (!T || !Loader) return Promise.reject(new Error('game not ready yet'));
+    return new Promise(function (ok, no) {
+      try { new Loader().parse(buf, '', function (g) { ok(g); }, function (e) { no(e instanceof Error ? e : new Error('not a valid .glb/.gltf file')); }); } catch (e) { no(e); }
+    }).then(function (g) {
+      var model = g.scene || (g.scenes && g.scenes[0]); if (!model) throw new Error('file has no scene');
+      var holder = new T.Group(); holder.name = 'rr-custom-skin'; holder.add(model);
+      var lit = false, sc = scene(); if (sc) sc.traverse(function (o) { if (o.isLight) lit = true; });
+      var skinned = 0;
+      model.traverse(function (o) {
+        if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = true; if (o.isSkinnedMesh) skinned++;
+        if (!lit) { var mats = Array.isArray(o.material) ? o.material : [o.material]; var nm = mats.map(function (mt) { if (!mt) return mt; var b = new T.MeshBasicMaterial({ map: mt.map || null, color: mt.color ? mt.color.clone().multiplyScalar(0.9) : 0xdddddd, transparent: !!mt.transparent, alphaTest: mt.alphaTest || 0, side: mt.side }); return b; }); o.material = Array.isArray(o.material) ? nm : nm[0]; }
+      });
+      model.updateMatrixWorld(true);
+      var box = new T.Box3().setFromObject(model), h = Math.max(0.1, box.max.y - box.min.y);
+      var bones = mapBones(model, false);
+      var c = { name: name, holder: holder, model: model, bones: bones, clips: g.animations || [], skinned: skinned, rawH: h, minY: box.min.y, rest: {} };
+      // rest pose (model space, before any holder transform)
+      Object.keys(bones).forEach(function (k) { var b = bones[k]; c.rest[k] = { q: b.quaternion.clone(), p: b.position.clone(), wq: b.getWorldQuaternion(new T.Quaternion()), wp: b.getWorldPosition(new T.Vector3()) }; });
+      if (c.rest.hips) c.restHipH = c.rest.hips.wp.y - box.min.y;
+      if (c.clips.length) { c.mixer = new T.AnimationMixer(model); c.actions = {}; c.clips.forEach(function (cl) { c.actions[cl.name.toLowerCase()] = c.mixer.clipAction(cl); }); }
+      return c;
+    });
+  }
+
+  /* ---- per-frame pose copy ---- */
+  var V = {}, Qs = {};
+  function tmp() { var T = THREE(); if (V.a) return; ['a', 'b', 'c', 'd', 'e', 'f', 'g'].forEach(function (k) { V[k] = new T.Vector3(); }); ['a', 'b', 'c', 'd'].forEach(function (k) { Qs[k] = new T.Quaternion(); }); V.m = new T.Matrix4(); }
+  function basisQ(up, right, out) {
+    var T = THREE(); var u = up.clone().normalize(), r = right.clone().sub(u.clone().multiplyScalar(right.dot(u))).normalize(), f = new T.Vector3().crossVectors(r, u);
+    return out.setFromRotationMatrix(new T.Matrix4().makeBasis(r, u, f));
+  }
+  function setWorldQ(bone, wq) { var T = THREE(); var pq = bone.parent ? bone.parent.getWorldQuaternion(new T.Quaternion()) : new T.Quaternion(); bone.quaternion.copy(pq.invert().multiply(wq)); bone.updateMatrixWorld(true); }
+
+  function frame(dt) {
+    var c = S.active; if (!c) return;
+    var nc = native(); if (!nc || !nc.root) return;
+    var T = THREE(); tmp();
+    if (c.nativeRoot !== nc.root) { c.nativeRoot = nc.root; c.nb = mapBones(nc.root, true); c.hidden = []; c.saHipH = 0.95; S.info = Object.keys(c.nb).length + ' game bones, ' + Object.keys(c.bones).length + ' model bones'; }
+    var sc = scene(); if (sc && c.holder.parent !== sc) sc.add(c.holder);
+    // hide the native body meshes (they may be re-shown by the game, so do it every frame)
+    nc.root.traverse(function (o) { if (o.isMesh && o.visible) { o.visible = false; if (c.hidden.indexOf(o) < 0) c.hidden.push(o); } });
+    var vis = true; for (var p = nc.root; p; p = p.parent) if (p.visible === false) { vis = false; break; }
+    c.holder.visible = vis; if (!vis) return;
+    nc.root.updateMatrixWorld(true);
+    var nb = c.nb, useCopy = (S.mode === 'copy' || (S.mode === 'auto')) && nb.hips && nb.lthigh && nb.rthigh && nb.spine && Object.keys(nb).length >= 10 && c.bones.hips && c.bones.lthigh && c.bones.rthigh;
+    var P = {}; Object.keys(nb).forEach(function (k) { P[k] = nb[k].getWorldPosition(new T.Vector3()); });
+    var rootPos = nc.root.getWorldPosition(V.a);
+    var scale = S.height / c.rawH; c.holder.scale.setScalar(scale);
+    if (useCopy) {
+      // facing
+      var right = new T.Vector3().subVectors(P.rthigh, P.lthigh); if (P.rup && P.lup) right.add(new T.Vector3().subVectors(P.rup, P.lup)); right.y = 0;
+      var gr = new T.Vector3().subVectors(c.rest.rthigh.wp, c.rest.lthigh.wp); if (c.rest.rup && c.rest.lup) gr.add(new T.Vector3().subVectors(c.rest.rup.wp, c.rest.lup.wp));
+      var yaw = Math.atan2(gr.z, gr.x) - Math.atan2(right.z, right.x);
+      c.holder.quaternion.setFromAxisAngle(new T.Vector3(0, 1, 0), yaw);
+      var feetY = Math.min(P.lfoot ? P.lfoot.y : P.hips.y - 0.9, P.rfoot ? P.rfoot.y : P.hips.y - 0.9) - 0.08;
+      var hh = P.hips.y - feetY; if (hh > c.saHipH) c.saHipH += (hh - c.saHipH) * 0.05;
+      c.holder.position.set(P.hips.x, feetY - c.minY * scale, P.hips.z);
+      // reset to rest
+      Object.keys(c.bones).forEach(function (k) { c.bones[k].quaternion.copy(c.rest[k].q); });
+      c.bones.hips.position.copy(c.rest.hips.p);
+      c.holder.updateMatrixWorld(true);
+      // hips position (keeps crouch/sit height)
+      var k = (c.restHipH * scale) / Math.max(0.3, c.saHipH);
+      var tgt = new T.Vector3(P.hips.x, feetY + hh * k, P.hips.z);
+      if (c.bones.hips.parent) { c.bones.hips.parent.worldToLocal(tgt); c.bones.hips.position.copy(tgt); }
+      // hips orientation
+      var saB = basisQ(new T.Vector3().subVectors(P.spine, P.hips), new T.Vector3().subVectors(P.rthigh, P.lthigh), new T.Quaternion());
+      var glUp = c.rest.spine ? new T.Vector3().subVectors(c.rest.spine.wp, c.rest.hips.wp) : new T.Vector3(0, 1, 0);
+      var glB = basisQ(glUp, new T.Vector3().subVectors(c.rest.rthigh.wp, c.rest.lthigh.wp), new T.Quaternion());
+      setWorldQ(c.bones.hips, saB.multiply(glB.invert()).multiply(c.rest.hips.wq));
+      // limbs: swing each bone toward the game's bone direction
+      CHAINS.forEach(function (ch) {
+        var b = c.bones[ch[0]], cb = c.bones[ch[1]]; if (!b || !cb || !P[ch[0]] || !P[ch[1]]) return;
+        var dsa = new T.Vector3().subVectors(P[ch[1]], P[ch[0]]); if (dsa.lengthSq() < 1e-8) return; dsa.normalize();
+        var dc = new T.Vector3().subVectors(cb.getWorldPosition(new T.Vector3()), b.getWorldPosition(new T.Vector3())); if (dc.lengthSq() < 1e-10) return; dc.normalize();
+        var q = new T.Quaternion().setFromUnitVectors(dc, dsa);
+        setWorldQ(b, q.multiply(b.getWorldQuaternion(new T.Quaternion())));
+      });
+    } else {
+      // no usable game skeleton: follow position and heading, play the model's own clips
+      var last = c.lastPos || rootPos.clone(); var sp = Math.hypot(rootPos.x - last.x, rootPos.z - last.z) / Math.max(dt, 1e-3); c.lastPos = rootPos.clone();
+      if (sp > 0.05) c.yaw = Math.atan2(rootPos.x - last.x, rootPos.z - last.z);
+      c.holder.position.set(rootPos.x, rootPos.y - 0.95 - c.minY * scale, rootPos.z);
+      c.holder.quaternion.setFromAxisAngle(new T.Vector3(0, 1, 0), c.yaw || 0);
+      if (c.mixer) {
+        var want = sp > 4 ? ['run', 'sprint', 'jog', 'walk'] : sp > 0.4 ? ['walk', 'jog', 'run'] : ['idle', 'stand', 'breath'];
+        var pick = null; for (var i = 0; i < want.length && !pick; i++) for (var n in c.actions) if (n.indexOf(want[i]) >= 0) { pick = c.actions[n]; break; }
+        if (!pick) pick = c.actions[Object.keys(c.actions)[0]];
+        if (pick !== c.cur) { if (c.cur) c.cur.fadeOut(0.2); pick.reset().fadeIn(0.2).play(); c.cur = pick; }
+        c.mixer.update(dt);
+      }
+    }
+  }
+  S.frame = frame;
+
+  var lastT = 0;
+  function loop(t) { requestAnimationFrame(loop); var dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0.016; lastT = t; try { frame(dt); } catch (e) { if (!S._err) { S._err = 1; chat('model error: ' + e.message); } } }
+  requestAnimationFrame(loop);
+
+  function unload() {
+    var c = S.active; if (!c) return; S.active = null;
+    if (c.holder.parent) c.holder.parent.remove(c.holder);
+    (c.hidden || []).forEach(function (o) { o.visible = true; });
+    c.model.traverse(function (o) { if (o.isMesh) { try { o.geometry.dispose(); } catch (e) {} } });
+  }
+  S.use = function (name) {
+    return S.get(name).then(function (rec) {
+      if (!rec) throw new Error('no saved model called "' + name + '"');
+      return build(rec.data, name);
+    }).then(function (c) {
+      unload(); S.active = c; S._err = 0;
+      try { localStorage.setItem('rr.skin', JSON.stringify({ glb: name, h: S.height, mode: S.mode })); } catch (e) {}
+      var msg = 'Now playing as ' + name + '.';
+      if (!c.bones.hips || !c.bones.lthigh) msg += ' Its bones have unusual names, so it follows you with its own animations' + (c.clips.length ? '' : ' (it has none, so it will slide)') + '.';
+      chat(msg); return c;
+    });
+  };
+  S.usePed = function (ped) {
+    unload(); try { localStorage.setItem('rr.skin', JSON.stringify({ ped: ped })); } catch (e) {}
+    var f = RR().swapPlayerPed; if (!f) { chat('Character switching is not ready yet.'); return; }
+    Promise.resolve(f(ped)).then(function () { chat('Now playing as ' + ped + '.'); }, function (e) { chat('Could not switch to ' + ped + ': ' + (e && e.message || e)); });
+  };
+  function pick() {
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.glb,.gltf,model/gltf-binary'; inp.style.display = 'none'; document.body.appendChild(inp);
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
+      if (f.size > 80 * 1024 * 1024) { chat('That file is over 80 MB; please use a smaller model.'); return; }
+      var name = f.name.replace(/\.(glb|gltf)$/i, '').slice(0, 40) || 'model';
+      f.arrayBuffer().then(function (buf) { return build(buf, name).then(function () { return S.save(name, buf); }); })
+        .then(function () { chat('Saved "' + name + '".'); return S.use(name); }).then(function () { panel(true); })
+        .catch(function (e) { chat('Could not load that model: ' + (e && e.message || e) + '. Use a rigged .glb (textures packed inside).'); });
+    };
+    inp.click();
+  }
+  S.pick = pick;
+
+  /* ---- small picker panel ---- */
+  function panel(refresh) {
+    var el = document.getElementById('rr-skin-panel');
+    if (el && !refresh) { el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'rr-skin-panel'; el.style.cssText = 'position:fixed;right:16px;top:80px;z-index:99999;background:rgba(10,12,18,.92);color:#fff;font:14px sans-serif;padding:12px;border-radius:10px;min-width:220px;max-height:70vh;overflow:auto;box-shadow:0 4px 18px #0008'; document.body.appendChild(el); }
+    S.list().then(function (names) {
+      function btn(label, fn, act) { return '<button data-a="' + fn + '" style="display:block;width:100%;margin:4px 0;padding:7px;border:0;border-radius:6px;cursor:pointer;background:' + (act ? '#2f7d4f' : '#2a2f3a') + ';color:#fff;text-align:left">' + label + '</button>'; }
+      var cur = S.active && S.active.name, h = '<b>Player model</b>';
+      h += btn('CJ', 'ped:cj', 0) + btn('Ryder', 'ped:ryder', 0);
+      names.forEach(function (n) { h += '<div style="display:flex;gap:4px">' + btn(n.replace(/</g, ''), 'glb:' + encodeURIComponent(n), n === cur).replace('width:100%', 'flex:1') + '<button data-a="del:' + encodeURIComponent(n) + '" style="border:0;border-radius:6px;background:#5a2a2a;color:#fff;cursor:pointer">✕</button></div>'; });
+      h += btn('+ Load .glb model…', 'load', 0) + btn('Close', 'close', 0);
+      h += '<div style="opacity:.6;font-size:11px;margin-top:6px">Saved on this device only. Height: ' + S.height + ' m</div>';
+      el.innerHTML = h;
+      el.onclick = function (ev) {
+        var a = ev.target && ev.target.getAttribute('data-a'); if (!a) return;
+        if (a === 'close') return el.remove();
+        if (a === 'load') return pick();
+        if (a.indexOf('ped:') === 0) { S.usePed(a.slice(4)); return panel(true); }
+        if (a.indexOf('glb:') === 0) { S.use(decodeURIComponent(a.slice(4))).then(function () { panel(true); }, function (e) { chat(e.message); }); return; }
+        if (a.indexOf('del:') === 0) { var n = decodeURIComponent(a.slice(4)); if (S.active && S.active.name === n) S.usePed('cj'); S.del(n).then(function () { panel(true); }); }
+      };
+    });
+  }
+  S.panel = panel;
+
+  function cmd(a) {
+    a = (a || []).map(String); var c = (a[0] || '').toLowerCase(), rest = a.slice(1).join(' ');
+    if (!c) return panel();
+    if (c === 'load' || c === 'add') return pick();
+    if (c === 'cj' || c === 'ryder') return S.usePed(c);
+    if (c === 'list') return S.list().then(function (n) { chat(n.length ? 'Saved models: ' + n.join(', ') : 'No saved models yet. Use /skin load.'); });
+    if (c === 'use') return S.use(rest).catch(function (e) { chat(e.message); });
+    if (c === 'delete' || c === 'del') return S.del(rest).then(function () { chat('Deleted ' + rest + '.'); });
+    if (c === 'height') { var h = parseFloat(rest); if (h > 0.5 && h < 3) { S.height = h; chat('Model height ' + h + ' m.'); try { var s = JSON.parse(localStorage.getItem('rr.skin') || '{}'); s.h = h; localStorage.setItem('rr.skin', JSON.stringify(s)); } catch (e) {} } else chat('Use /skin height 1.6 to 2.1'); return; }
+    if (c === 'mode') { if (/^(auto|copy|clips)$/.test(rest)) { S.mode = rest; chat('Animation mode: ' + rest); } else chat('Use /skin mode auto|copy|clips'); return; }
+    if (c === 'status') return chat(S.active ? 'Playing as ' + S.active.name + ' (' + S.info + ', ' + S.active.clips.length + ' clips, mode ' + S.mode + ')' : 'Using a game character.');
+    if (c === 'off') { S.usePed('cj'); return; }
+    return S.use(a.join(' ')).catch(function () { chat('Usage: /skin, /skin load, /skin use <name>, /skin cj, /skin ryder, /skin list, /skin height <m>'); });
+  }
+  window.__RR_EXTCMDS = window.__RR_EXTCMDS || {};
+  window.__RR_EXTCMDS.skin = { args: '[load|use <name>|cj|ryder|list|height <m>|mode auto|copy|clips]', help: 'Play as your own rigged .glb character model', fn: cmd };
+  window.__RR_EXTCMDS.model = window.__RR_EXTCMDS.skin;
+
+  // restore last choice once the game character exists
+  var tries = 0, iv = setInterval(function () {
+    if (++tries > 120) return clearInterval(iv);
+    if (!native() || !RR().GLTFLoader) return;
+    clearInterval(iv);
+    try { var s = JSON.parse(localStorage.getItem('rr.skin') || 'null'); if (s) { if (s.h) S.height = s.h; if (s.mode) S.mode = s.mode; if (s.glb) S.use(s.glb).catch(function () {}); } } catch (e) {}
+  }, 1000);
 })();
