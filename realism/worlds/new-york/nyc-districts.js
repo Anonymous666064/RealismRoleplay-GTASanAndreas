@@ -1025,7 +1025,8 @@
       var far = N.distToNyc ? N.distToNyc(pos) > 6000 : false;
       root.visible = !far; if (far) return;
       decksUp(); lights();
-      var s = N.e2s(pos.x, pos.z), view = (DC.VIEW || 1500) * (D.quality() === 'low' ? 0.67 : 1), colR = DC.COLLIDE || 260;
+      var s = N.e2s(pos.x, pos.z), view = (DC.VIEW || 1500) * (D.quality() === 'low' ? 0.67 : 1), colR = DC.COLLIDE || 260, dset = window.__RR_DIST;
+      if (dset) view = Math.min(view, Math.max(100, Math.min(400, +dset.cull || 400)) + CH * 0.5); // v9.3: cull distance
       var want = new Set(), near = [];
       D.areas.forEach(function (A) {
         if (s.x < A.x0 - view || s.x > A.x1 + view || s.z < A.z0 - view || s.z > A.z1 + view) return;

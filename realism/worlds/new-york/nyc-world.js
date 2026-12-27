@@ -280,6 +280,53 @@
   setInterval(function () { try { tick(); } catch (e) { if (!N._err) { N._err = 1; N.say('tick: ' + e.message); } } }, 250);
 })();
 
+/* ===== v9.3 cull distance fog, view / object render distance, NPC and traffic density ===== */
+(function () {
+  'use strict';
+  if (window.__RR_DIST) return;
+  var KEY = 'rr.dist', D = { cull: 400, objects: 400, peds: 1, cars: 1, fog: true, drivers: true };
+  try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) for (var k in D) if (s[k] !== undefined) D[k] = s[k]; } catch (e) {}
+  function clamp() {
+    D.cull = Math.max(100, Math.min(400, Math.round(+D.cull || 400)));
+    D.objects = Math.max(50, Math.min(D.cull, Math.round(+D.objects || D.cull)));
+    D.peds = Math.max(0, Math.min(2, +D.peds)); if (!isFinite(D.peds)) D.peds = 1;
+    D.cars = Math.max(0, Math.min(2, +D.cars)); if (!isFinite(D.cars)) D.cars = 1;
+    D.fog = D.fog !== false; D.drivers = D.drivers !== false;
+  }
+  clamp();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} }
+  // the game's fog: ends at the cull distance (and the camera sees no further), GTA IV style thick from ~30 %
+  window.__RR_FOGFN = function (start, end) {
+    var c = D.cull, ok = start >= 0 && end > Math.max(0.08, start);
+    var e2 = ok ? Math.min(end, c) : c, s2;
+    if (D.fog) s2 = Math.min(ok ? start : e2 * 0.3, e2 * 0.3); else s2 = e2 * 0.97;
+    return { start: Math.max(0, s2), end: Math.max(s2 + 1, e2) };
+  };
+  // object (LOD) draw distance: only ever lowered below the player's own Display setting
+  function applyDraw() {
+    try {
+      var api = window.__WG_API, g = window.__RR_GFX && window.__RR_GFX.get && window.__RR_GFX.get(); if (!api || !api.setDrawScale) return;
+      var mine = g && isFinite(g.drawDistance) ? g.drawDistance : 70, want = 70 * D.objects / 400;
+      if (want < mine) api.setDrawScale(want / 70); else if (D._lowered) api.setDrawScale(mine / 70);
+      D._lowered = want < mine;
+    } catch (e) {}
+  }
+  var api = window.__RR_DIST = D;
+  D.set = function (k, v) { if (!(k in D) || typeof D[k] === 'function') return false; D[k] = typeof D[k] === 'boolean' ? (v === true || v === 'on' || v === 'true' || v === 1) : +v; clamp(); save(); applyDraw(); return true; };
+  D.text = function () { return 'Cull/fog distance ' + D.cull + ' m, object distance ' + D.objects + ' m, people x' + D.peds.toFixed(2) + ', traffic x' + D.cars.toFixed(2) + ', fog ' + (D.fog ? 'on' : 'off') + ', drivers ' + (D.drivers ? 'on' : 'off'); };
+  var t = 0, iv = setInterval(function () { if (window.__WG_API && window.__RR_GFX) { applyDraw(); if (++t > 3) clearInterval(iv); } }, 3000);
+  // /dist command
+  function cmd(a) {
+    a = (a || []).map(String); var chat = function (m) { try { if (window.__RR_CHATLINE) return window.__RR_CHATLINE('info', 'Distance', m); } catch (e) {} };
+    var k = (a[0] || '').toLowerCase(), v = a[1];
+    var map = { cull: 'cull', fog: 'fog', view: 'cull', objects: 'objects', object: 'objects', peds: 'peds', people: 'peds', npcs: 'peds', cars: 'cars', traffic: 'cars', vehicles: 'cars', drivers: 'drivers' };
+    if (map[k] && v != null) { D.set(map[k], (k === 'fog' || k === 'drivers') ? (v === 'on') : v); return chat(D.text()); }
+    chat(D.text() + '. Change: /dist cull 100-400, /dist objects 50-400, /dist peds 0-2, /dist cars 0-2, /dist fog on|off, /dist drivers on|off (or the dev menu, "Distance & density").');
+  }
+  window.__RR_EXTCMDS = window.__RR_EXTCMDS || {};
+  window.__RR_EXTCMDS.dist = { args: '[cull|objects|peds|cars <n>|fog on|off]', help: 'Cull distance fog, object render distance, NPC and traffic density', fn: cmd };
+})();
+
 /* ===== v9.2 custom player models: /skin (load your own rigged .glb) ===== */
 (function () {
   'use strict';

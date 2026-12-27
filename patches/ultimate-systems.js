@@ -5485,7 +5485,7 @@
       // ---------------- developer panel ----------------
       var dp = null, tab = 'money', vq = '', acts = [];
       var TABS = [['money', 'Money', '$'], ['weapons', 'Weapons', '\u25ce'], ['tp', 'Teleport', '\u27a4'], ['worlds', 'Worlds & locations', '\u25c9'], ['fly', 'Fly & player', '\u2708'],
-        ['veh', 'Vehicles', '\u25a3'], ['glb', 'Custom GLB', '\u2605'], ['world', 'Day / night', '\u263c'], ['ui', 'Open any UI', '\u2630']];
+        ['veh', 'Vehicles', '\u25a3'], ['glb', 'Custom GLB', '\u2605'], ['world', 'Day / night', '\u263c'], ['dist', 'Distance & density', '\u25d0'], ['ui', 'Open any UI', '\u2630']];
       function A(fn) { acts.push(fn); return acts.length - 1; }
       function b(label, fn, cls) { return '<button class="b ' + (cls || '') + '" data-a="' + A(fn) + '">' + label + '</button>'; }
       function row(title, sub, btns) { return '<div class="r"><div class="t"><b>' + h(title) + '</b>' + (sub ? '<small>' + h(sub) + '</small>' : '') + '</div><div class="bs">' + btns + '</div></div>'; }
@@ -5557,6 +5557,25 @@
           o += '<p class="em">Uses the game\'s own jetpack: Space goes up, Shift goes down, WASD steers.</p>';
           o += sec('Player') + '<div class="g">' + b('Full health', function () { var p = player(); if (p) { p.health = 100; toast('Health full.', 'DEV'); } }) + b('Full armour', function () { var p = player(); if (p) { p.armour = 100; toast('Armour full.', 'DEV'); } }) +
             b('Fill hunger + thirst', function () { try { var r = RP.data(); r.needs.hunger = 100; r.needs.thirst = 100; save(); toast('Needs filled.', 'DEV'); } catch (e) {} }) + b('Fix my vehicle', function () { var v = veh(); if (!v) return toast('Get in a vehicle first.', 'DEV'); try { if (v.health != null) v.health = 1000; if (v.car && v.car.health != null) v.car.health = 1000; toast('Vehicle fixed.', 'DEV'); } catch (e) {} }) + '</div>';
+        }
+        else if (tab === 'dist') {
+          var DS = window.__RR_DIST;
+          if (!DS) o += '<p class="em">Distance settings are not loaded on this site (New York files missing). Deploy again and hard refresh (Ctrl+Shift+R).</p>';
+          else {
+            var sl = function (key, label, min, max, step, unit, sub) {
+              var v = DS[key], fmt = unit === 'm' ? v + ' m' : 'x' + (+v).toFixed(2);
+              return '<div class="r"><div class="t"><b>' + h(label) + ' <span id="dsv-' + key + '">' + fmt + '</span></b><small>' + h(sub) + '</small></div><div class="bs" style="flex:1;min-width:180px"><input type="range" style="width:100%" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '" oninput="window.__RR_DIST.set(\'' + key + '\',this.value);var e=document.getElementById(\'dsv-' + key + '\');if(e)e.textContent=' + (unit === 'm' ? 'window.__RR_DIST.' + key + '+\' m\'' : '\'x\'+(+window.__RR_DIST.' + key + ').toFixed(2)') + ';"></div></div>';
+            };
+            o += sec('View');
+            o += sl('cull', 'Cull distance (fog end)', 100, 400, 10, 'm', 'Nothing is drawn past this. The fog thickens up to it and hides the unloaded world. 400 m max.');
+            o += sl('objects', 'Object render distance', 50, 400, 10, 'm', 'Buildings, props and trees nearer than this. Lower = more FPS.');
+            o += '<div class="g">' + b((DS.fog ? '\u2713 ' : '') + 'Distance fog on', function () { DS.set('fog', true); render(); }, DS.fog ? 'acc' : '') + b((!DS.fog ? '\u2713 ' : '') + 'Fog off (hard cut)', function () { DS.set('fog', false); render(); }, !DS.fog ? 'acc' : '') + '</div>';
+            o += sec('Density');
+            o += sl('peds', 'NPC density (people)', 0, 2, 0.05, 'x', 'New York pedestrians. 0 = none, 1 = normal, 2 = double.');
+            o += sl('cars', 'Vehicle NPC density (traffic)', 0, 2, 0.05, 'x', 'Driving and parked cars. 0 = none, 1 = normal, 2 = double.');
+            o += '<div class="g">' + b((DS.drivers ? '\u2713 ' : '') + 'Drivers in moving cars', function () { DS.set('drivers', !DS.drivers); render(); }, DS.drivers ? 'acc' : '') + '</div>';
+            o += '<p class="em">Saved on this device. Same as /dist in chat.</p>';
+          }
         }
         else if (tab === 'veh') {
           o += sec('San Andreas vehicles') + '<div class="g"><input class="in wide" id="dvq" placeholder="Search (name or id)" value="' + h(vq) + '"></div>';

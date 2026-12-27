@@ -89,8 +89,13 @@ function qualityName() {
 function limits() {
   const Q = PRESETS[L.quality] || PRESETS.low; let far = Q.far, flat = Q.flat;
   try { const P = N.S && N.S.preset && N.S.preset(); if (P) { far = Math.max(far, P.far * 1.1); flat = Math.max(flat, P.far * 1.15); } } catch (e) {}
-  return { near: Q.near, far, flat, view: Math.min(CFG.VIEW_DISTANCE || 16000, Math.max(far, flat) + 600) };
+  // v9.3: never past the cull distance (fog end, 400 m max); ordinary pieces stop at the object render distance
+  const d = DST(), cull = Math.max(100, Math.min(400, +d.cull || 400)), obj = Math.max(50, Math.min(cull, +d.objects || cull));
+  far = Math.min(far, cull); flat = Math.min(flat, cull + 60);
+  return { near: Math.min(Q.near, obj), far, flat, view: Math.min(CFG.VIEW_DISTANCE || 16000, Math.max(far, flat) + 40) };
 }
+// v9.3: distance and density settings (dev menu sliders, /nyc dist)
+function DST() { return window.__RR_DIST || { cull: 400, objects: 400, peds: 1, cars: 1, fog: true }; }
 
 // ---------------------------------------------------------------- WebGPU side
 let THREE = null, TSL = null, R = null, scene = null, cam = null, pipe = null, grade = null, light = null;
@@ -408,18 +413,6 @@ void main() {
 #include <project_vertex>
 #include <logdepthbuf_vertex>
 }`;
-const FS = `
-uniform sampler2D map; uniform vec4 vp; uniform float on; uniform float lin;
-#include <logdepthbuf_pars_fragment>
-void main() {
-#include <logdepthbuf_fragment>
-  if (on < 0.5) discard;
-  vec4 t = texture2D(map, (gl_FragCoord.xy - vp.xy) / vp.zw);
-  if (t.a < 0.5) discard; // no New York here: San Andreas' sky shows through
-  vec3 c = t.rgb;
-  if (lin > 0.5) c = pow(c, vec3(2.2));
-  gl_FragColor = vec4(c, 1.0);
-}`;
 // v8.5: the city's own depth (metres, 24 bits in RGB, 1/1024 m steps) turned into this renderer's depth value
 const DEPTH_GLSL = `
 uniform highp sampler2D dmap; uniform float dOn; uniform vec2 dSize; uniform mat4 pm;
@@ -441,6 +434,27 @@ float rrDepth(float z) {
   return n * 0.5 + 0.5;
   #endif
 #endif
+}
+// v9.3: San Andreas' own distance fog (same colour, start and end) laid over the city picture
+uniform vec3 fogC; uniform vec3 fogR;
+vec3 rrFog(vec3 c, float z, float lin) {
+  if (fogR.z < 0.5 || z <= 0.0) return c;
+  vec3 f = lin > 0.5 ? fogC : pow(max(fogC, vec3(0.0)), vec3(1.0 / 2.2));
+  return mix(c, f, smoothstep(fogR.x, fogR.y, z));
+}`;
+const FS = `
+uniform sampler2D map; uniform vec4 vp; uniform float on; uniform float lin;
+#include <logdepthbuf_pars_fragment>
+${DEPTH_GLSL}
+void main() {
+#include <logdepthbuf_fragment>
+  if (on < 0.5) discard;
+  vec4 t = texture2D(map, (gl_FragCoord.xy - vp.xy) / vp.zw);
+  if (t.a < 0.5) discard; // no New York here: San Andreas' sky shows through
+  vec3 c = t.rgb;
+  if (lin > 0.5) c = pow(c, vec3(2.2));
+  if (dOn > 0.5) c = rrFog(c, rrCityZ(), lin);
+  gl_FragColor = vec4(c, 1.0);
 }`;
 // the game's rough invisible copy of New York: the picture's colour, and the picture's own depth where it has one
 const FS_CITY = `
@@ -455,9 +469,11 @@ void main() {
   if (on < 0.5) discard;
   vec4 t = texture2D(map, (gl_FragCoord.xy - vp.xy) / vp.zw);
   if (t.a < 0.5) discard;
-  if (dOn > 0.5) { float z = rrCityZ(); if (z > 0.0) gl_FragDepth = rrDepth(z); }
+  float fz = -1.0;
+  if (dOn > 0.5) { float z = rrCityZ(); fz = z; if (z > 0.0) gl_FragDepth = rrDepth(z); }
   vec3 c = t.rgb;
   if (lin > 0.5) c = pow(c, vec3(2.2));
+  c = rrFog(c, fz, lin);
   gl_FragColor = vec4(c, 1.0);
 }`;
 // a full-screen layer drawn before everything solid of the game: the city's colour at the city's depth, so every
@@ -480,16 +496,19 @@ void main() {
   gl_FragDepth = rrDepth(z);
   vec3 c = t.rgb;
   if (lin > 0.5) c = pow(c, vec3(2.2));
+  c = rrFog(c, z, lin);
   gl_FragColor = vec4(c, 1.0);
 }`;
 const FS_FB = `
 uniform sampler2D map; uniform vec4 vp; uniform float on; uniform float lin; uniform vec3 fb;
 #include <logdepthbuf_pars_fragment>
+${DEPTH_GLSL}
 void main() {
 #include <logdepthbuf_fragment>
-  vec3 c = fb;
-  if (on > 0.5) { vec4 t = texture2D(map, (gl_FragCoord.xy - vp.xy) / vp.zw); if (t.a >= 0.5) c = t.rgb; }
+  vec3 c = fb; float fz = -1.0;
+  if (on > 0.5) { vec4 t = texture2D(map, (gl_FragCoord.xy - vp.xy) / vp.zw); if (t.a >= 0.5) { c = t.rgb; if (dOn > 0.5) fz = rrCityZ(); } }
   if (lin > 0.5) c = pow(c, vec3(2.2));
+  c = rrFog(c, fz, lin);
   gl_FragColor = vec4(c, 1.0);
 }`;
 const SKY_VS = `
@@ -513,7 +532,7 @@ function makeGL() {
   const mkD = () => { const d = new T.CanvasTexture(canvas); d.generateMipmaps = false; d.minFilter = T.NearestFilter; d.magFilter = T.NearestFilter; if ('colorSpace' in d) d.colorSpace = T.NoColorSpace || ''; return d; };
   let dtex = mkD(); const dState = { on: 0 };
   const vp = new T.Vector4(), main = () => N.camera();
-  const dUni = () => ({ dmap: { value: dtex }, dOn: { value: 0 }, dSize: { value: new T.Vector2(texW, texH) }, pm: { value: new T.Matrix4() } });
+  const dUni = () => ({ dmap: { value: dtex }, dOn: { value: 0 }, dSize: { value: new T.Vector2(texW, texH) }, pm: { value: new T.Matrix4() }, fogC: { value: new T.Vector3(0.7, 0.75, 0.8) }, fogR: { value: new T.Vector3(150, 400, 0) } });
   const prep = (m, sky) => {
     m.onBeforeRender = function (renderer, sc, camera) {
       const ok = L.on && camera === main() && (!sky || L.skyOn);
@@ -522,6 +541,7 @@ function makeGL() {
         renderer.getCurrentViewport(vp); m.uniforms.vp.value.copy(vp);
         const rt = renderer.getRenderTarget(); m.uniforms.lin.value = rt && rt.texture && rt.texture.type !== T.UnsignedByteType ? 1 : 0;
         if (sky) { m.uniforms.farD.value = (camera.far || 3000) * 0.995; m.uniforms.invProj.value.copy(camera.projectionMatrixInverse); }
+        if (m.uniforms.fogR) { const fg = sc && sc.fog; if (fg && fg.isFog && fg.color) { m.uniforms.fogC.value.set(fg.color.r, fg.color.g, fg.color.b); m.uniforms.fogR.value.set(fg.near, Math.max(fg.near + 1, fg.far), 1); } else m.uniforms.fogR.value.z = 0; }
         if (m.uniforms.dOn) { m.uniforms.dOn.value = dState.on; m.uniforms.dmap.value = dtex; m.uniforms.dSize.value.set(texW, texH); m.uniforms.pm.value.copy(camera.projectionMatrix); }
       } else if (m.uniforms.dOn) m.uniforms.dOn.value = 0;
       m.uniformsNeedUpdate = true;
@@ -538,10 +558,10 @@ function makeGL() {
   // the city draws nothing (instead of a hole)
   const extra = [];
   L.pictureMat = (rgb) => {
-    const m = prep(new T.ShaderMaterial({ uniforms: { map: { value: tex }, vp: { value: new T.Vector4(0, 0, 1, 1) }, on: { value: 0 }, lin: { value: 0 }, fb: { value: new T.Vector3(rgb[0], rgb[1], rgb[2]) } }, vertexShader: VS, fragmentShader: FS_FB, fog: false, toneMapped: false, side: T.DoubleSide }));
+    const m = prep(new T.ShaderMaterial({ uniforms: { map: { value: tex }, vp: { value: new T.Vector4(0, 0, 1, 1) }, on: { value: 0 }, lin: { value: 0 }, fb: { value: new T.Vector3(rgb[0], rgb[1], rgb[2]) }, ...dUni() }, vertexShader: VS, fragmentShader: FS_FB, fog: false, toneMapped: false, side: T.DoubleSide }));
     m.name = 'RR_US_PICTURE'; extra.push(m); return m;
   };
-  const skyMat = prep(new T.ShaderMaterial({ uniforms: { map: { value: tex }, vp: { value: new T.Vector4(0, 0, 1, 1) }, on: { value: 0 }, lin: { value: 0 }, farD: { value: 2000 }, invProj: { value: new T.Matrix4() } }, vertexShader: SKY_VS, fragmentShader: FS, fog: false, toneMapped: false, transparent: true, blending: T.NoBlending, depthWrite: false, depthTest: true, depthFunc: T.LessEqualDepth }), true); // drawn after everything, also after a see-through sky
+  const skyMat = prep(new T.ShaderMaterial({ uniforms: { map: { value: tex }, vp: { value: new T.Vector4(0, 0, 1, 1) }, on: { value: 0 }, lin: { value: 0 }, farD: { value: 2000 }, invProj: { value: new T.Matrix4() }, ...dUni() }, vertexShader: SKY_VS, fragmentShader: FS, fog: false, toneMapped: false, transparent: true, blending: T.NoBlending, depthWrite: false, depthTest: true, depthFunc: T.LessEqualDepth }), true); // drawn after everything, also after a see-through sky
   const sky = new T.Mesh(new T.PlaneGeometry(2, 2), skyMat); sky.name = 'RR_NYC_SKY'; sky.frustumCulled = false; sky.renderOrder = 1e9; sky.matrixAutoUpdate = false;
   // drawn first every frame with the game camera: renders the city for this frame
   const tg = new T.BufferGeometry(); tg.setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3));
@@ -1048,7 +1068,8 @@ function pedTick() {
   }
   PEDS.list = PEDS.list.filter((p) => !p.dead);
   if (window.RRNYC_INTERIOR) return; // no new people while the player is indoors
-  const want = Math.round(PEDS.count * (PEDS.inTS ? PEDC.TIMES_SQUARE : 1));
+  const want = Math.round(PEDS.count * (PEDS.inTS ? PEDC.TIMES_SQUARE : 1) * Math.max(0, Math.min(2, DST().peds == null ? 1 : +DST().peds)));
+  if (PEDS.list.length > want + 1) { let far = null, fd = -1; for (const p of PEDS.list) { const q = pedPos(p); if (!q) continue; const dd = Math.hypot(q.x - me.x, q.z - me.z); if (dd > fd) { fd = dd; far = p; } } if (far) pedDrop(far); }
   if (PEDS.list.length + PEDS.spawning < want && PEDS.spawning < 2) pedSpawn(me.x, me.z);
 }
 setInterval(() => { try { pedTick(); } catch (e) { if (!PEDS._e) { PEDS._e = 1; N.say('[city] people: ' + e.message); } } }, 300);
@@ -1154,22 +1175,50 @@ function trPlace(c, x, z, dx, dz) {
   const g = toE(x, 0, z), f = toE(x + dx, 0, z + dz); let fx = f.x - g.x, fz = f.z - g.z; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
   let a = Math.atan2(-fx, -fz); if (c.yaw != null) { let d = a - c.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; a = c.yaw + d * Math.min(1, 0.35); }
   c.yaw = a; c.ex = g.x; c.ez = g.z;
-  const p = { x: g.x, y: g.y + c.off, z: g.z }, q = { x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) };
+  // v9.3: sit on the real road like a car the player drives: ground under the car + the car's own ride height
+  if (c.gx0 == null || Math.hypot(g.x - c.gx0, g.z - c.gz0) > 3) { c.gx0 = g.x; c.gz0 = g.z; const gy = trGroundY(g.x, g.z, c.gy != null ? c.gy : g.y); c.gy = c.gy == null || Math.abs(gy - c.gy) > 3 ? gy : c.gy + (gy - c.gy) * 0.5; }
+  const p = { x: g.x, y: (c.gy != null ? c.gy : g.y) + (c.rh != null ? c.rh : c.off), z: g.z }, q = { x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) };
   try { if (body.setNextKinematicTranslation) { body.setNextKinematicTranslation(p); body.setNextKinematicRotation(q); } else { body.setTranslation(p, true); body.setRotation(q, true); } } catch (e) {}
+}
+function trGroundY(x, z, guess) { // engine frame: the solid ground (road) under x, z
+  try {
+    const R = N.rapier(), w = N.world(); if (!R || !w || !w.castRay) return guess;
+    const top = guess + 6, hit = w.castRay(new R.Ray({ x, y: top, z }, { x: 0, y: -1, z: 0 }), 14, true, R.QueryFilterFlags ? R.QueryFilterFlags.ONLY_FIXED : undefined);
+    const toi = hit && (hit.timeOfImpact != null ? hit.timeOfImpact : hit.toi);
+    return Number.isFinite(toi) ? top - toi : guess;
+  } catch (e) { return guess; }
+}
+function trRide(veh) { // how high the car's body sits above the ground (the game puts cars on the ground this way)
+  try { const b = (veh.assets || (veh.car && veh.car.assets)).collision.bounds.min[2]; if (Number.isFinite(b) && b < 0 && b > -3) return -b + 0.03; } catch (e) {}
+  return null;
 }
 function trKinematic(c) {
   const R = N.rapier(), body = c.veh && c.veh.car && c.veh.car.body; if (!body) return;
-  try { const t = body.translation && body.translation(); if (t && Number.isFinite(t.y)) { const g = toE(c.x, 0, c.z).y, o = t.y - g; c.off = o > 0.35 && o < 2.4 ? o : 0.9; } } catch (e) { c.off = 0.9; }
+  c.rh = trRide(c.veh);
+  try { const t = body.translation && body.translation(); if (t && Number.isFinite(t.y)) { const g = toE(c.x, 0, c.z).y, o = t.y - g; c.off = o > 0.35 && o < 1.6 ? o : 0.75; } } catch (e) { c.off = 0.75; }
   try { if (R && R.RigidBodyType) body.setBodyType(R.RigidBodyType.KinematicPositionBased, true); } catch (e) {}
   try { body.setLinvel && body.setLinvel({ x: 0, y: 0, z: 0 }, true); body.setAngvel && body.setAngvel({ x: 0, y: 0, z: 0 }, true); } catch (e) {}
 }
 function trRelease(c, why) { // hand the car back to the game (player got in, it was wrecked, ...)
-  const R = N.rapier(), body = c.veh && c.veh.car && c.veh.car.body; c.dead = true; TR.released++;
+  const R = N.rapier(), body = c.veh && c.veh.car && c.veh.car.body; c.dead = true; c.released = true; TR.released++;
+  if (c.rider) { const r = c.rider, v = c.veh; TR.handed = (TR.handed || []).concat([{ r, v, t: performance.now() }]); c.rider = null; }
   if (why === 'gone' || !body) return;
   try { if (R && R.RigidBodyType) body.setBodyType(R.RigidBodyType.Dynamic, true); } catch (e) {}
   try { if (c.v && body.setLinvel) { const f = toE(c.x + c.fdx, 0, c.z + c.fdz), g = toE(c.x, 0, c.z); body.setLinvel({ x: (f.x - g.x) * c.v, y: 0, z: (f.z - g.z) * c.v }, true); } } catch (e) {}
 }
-function trDrop(c) { const F = trFleet(); c.dead = true; try { if (F && c.veh && F.removeVehicle) F.removeVehicle(c.veh); } catch (e) {} }
+function trDrop(c) { const F = trFleet(); c.dead = true; trNoDriver(c); try { if (F && c.veh && F.removeVehicle) F.removeVehicle(c.veh); } catch (e) {} }
+// v9.3: a person at the wheel of every moving car (parked cars stay empty)
+const TR_DRIVERS = ['BMYST', 'WMYST', 'HMYST', 'BMORI', 'WMORI', 'HMORI', 'BMOST', 'WMOST', 'OMYST', 'BFYST', 'WFYST'];
+function trDriver(c) {
+  if (c.parked || c.rider || c.riderAsk || DST().drivers === false || !c.veh) return;
+  const S = window.__RR_SEAT; if (!S || !S.add) { TR.noHost = true; return; }
+  TR.noHost = false; c.riderAsk = true;
+  const model = c.model >= 596 && c.model <= 599 ? 'LAPD1' : TR_DRIVERS[(Math.random() * TR_DRIVERS.length) | 0];
+  let r; try { window.__RR_SEATOPT = { seat: 'driver', drag: true }; r = S.add(c.veh, model); } catch (e) {} finally { window.__RR_SEATOPT = undefined; }
+  if (r && r.seat === 'driver') { c.rider = r; TR.drivers = (TR.drivers || 0) + 1; }
+  else { if (r) try { S.remove(r); } catch (e) {} TR.noHost = !r ? TR.noHost : true; }
+}
+function trNoDriver(c) { const r = c.rider; c.rider = null; if (!r) return; if (c.riderAsk !== undefined && !c.released) TR.drivers = Math.max(0, (TR.drivers || 1) - 1); try { r.gone = true; if (window.__RR_SEAT && window.__RR_SEAT.remove) window.__RR_SEAT.remove(r); } catch (e) {} }
 function trSpawn(me, parked) {
   const F = trFleet(); if (!F || !TR.net) return false;
   const rMin = parked ? 25 : TRC.MIN_SPAWN, rMax = parked ? TRC.PARK_RADIUS : TRC.RADIUS - 15;
@@ -1193,6 +1242,7 @@ function trSpawn(me, parked) {
       if (!TR.on) { trDrop(c); return; }
       trKinematic(c); trPlace(c, x, z, c.fdx, c.fdz);
       (parked ? TR.parked : TR.list).push(c);
+      if (!parked) trDriver(c);
     }).catch(() => { if (!c.counted) TR.spawning = Math.max(0, TR.spawning - 1); if (!c.veh) { TR.bad.add(model); TR.failed++; } });
     return true;
   }
@@ -1246,6 +1296,8 @@ function trFrame(t) {
 requestAnimationFrame(trFrame);
 function trTick() {
   const F = trFleet();
+  if (TR.handed && TR.handed.length) TR.handed = TR.handed.filter((h) => { if (!h.v || h.v.disposed || h.r.gone) return false; if (h.v.occupied && performance.now() - h.t > 6000) { if (h.r.seat === 'driver' && !h.r.exitingSeat) trNoDriver({ rider: h.r }); return false; } return performance.now() - h.t < 60000; });
+  for (const c of TR.list) if (!c.dead && !c.rider && !c.riderAsk) trDriver(c);
   const clear = () => { if (TR.list.length || TR.parked.length) { TR.list.forEach(trDrop); TR.parked.forEach(trDrop); TR.list = []; TR.parked = []; } };
   if (!TR.on || !F || L.state !== 'ready' || !TR.net || !G) { clear(); TR.why = !F ? 'no car engine' : !TR.on ? 'off' : 'city not ready'; return; }
   const pos = N.pos(); if (!pos) return;
@@ -1255,9 +1307,12 @@ function trTick() {
   for (const c of TR.list) { if (!c.dead && Math.hypot(c.x - me.x, c.z - me.z) > TRC.RADIUS + 40) trDrop(c); }
   TR.list = TR.list.filter((c) => !c.dead); TR.parked = TR.parked.filter((c) => !c.dead);
   if (window.RRNYC_INTERIOR || TR.spawning > 1) return;
-  const ts = typeof inTS === 'function' && inTS(me.x, me.z) ? 1.5 : 1;
-  if (TR.list.length < Math.round(TR.count * ts)) trSpawn(me, false);
-  else if (TR.parkedOn && TR.parked.length < TRC.PARKED) trSpawn(me, true);
+  const ts = typeof inTS === 'function' && inTS(me.x, me.z) ? 1.5 : 1, dens = Math.max(0, Math.min(2, DST().cars == null ? 1 : +DST().cars));
+  const wantM = Math.round(TR.count * ts * dens), wantP = Math.round(TRC.PARKED * dens);
+  const dropFar = (arr) => { let f = null, fd = -1; for (const c of arr) { const dd = Math.hypot(c.x - me.x, c.z - me.z); if (dd > fd) { fd = dd; f = c; } } if (f) trDrop(f); };
+  if (TR.list.length > wantM + 1) dropFar(TR.list); if (TR.parked.length > wantP + 1) dropFar(TR.parked);
+  if (TR.list.length < wantM) trSpawn(me, false);
+  else if (TR.parkedOn && TR.parked.length < wantP) trSpawn(me, true);
 }
 setInterval(() => { try { trTick(); } catch (e) { if (!TR._e) { TR._e = 1; N.say('[city] traffic: ' + e.message); } } }, 400);
 L.trafficCmd = function (arg) {
@@ -1270,6 +1325,6 @@ L.trafficCmd = function (arg) {
   if (n >= 0 && n <= 40) { TR.count = n; st.trafCount = n; N.saveStore(); return 'New York traffic: ' + n + ' cars around you.'; }
   const kinds = {}; TR.list.forEach((c) => { const k = c.model === 420 || c.model === 438 ? 'taxis' : c.model === 431 ? 'buses' : c.model >= 596 && c.model <= 599 ? 'police' : 'cars'; kinds[k] = (kinds[k] || 0) + 1; });
   return 'Traffic ' + (TR.on ? 'on' : 'off') + (TR.why ? ' (' + TR.why + ')' : '') + ': ' + TR.list.length + ' driving (' + Object.entries(kinds).map(([k, v]) => v + ' ' + k).join(', ') + '), '
-    + TR.list.filter((c) => c.red).length + ' stopped at a red, ' + TR.parked.length + ' parked, ' + TR.made + ' spawned, ' + TR.released + ' taken over' + (TR.bad.size ? ', models skipped: ' + [...TR.bad].join(' ') : '') + '. /nyc traffic on|off|<0-40>|parked on|off';
+    + TR.list.filter((c) => c.red).length + ' stopped at a red, ' + TR.parked.length + ' parked, ' + (TR.drivers || 0) + ' drivers' + (TR.noHost ? ' (driver seats not available in this game build)' : '') + ', ' + TR.made + ' spawned, ' + TR.released + ' taken over' + (TR.bad.size ? ', models skipped: ' + [...TR.bad].join(' ') : '') + '. /nyc traffic on|off|<0-40>|parked on|off';
 };
 N.say('[city] slop layer loaded');
